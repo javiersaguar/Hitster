@@ -1,3 +1,9 @@
+import { PauseIcon, PlayIcon } from '@phosphor-icons/react';
+import { domAnimation, LazyMotion, useReducedMotion } from 'motion/react';
+import * as m from 'motion/react-m';
+import { useState, type CSSProperties } from 'react';
+import { FuegosArtificiales } from '../componentes/FuegosArtificiales';
+import { PortadaEscena } from '../componentes/PortadaEscena';
 import { Reglas } from '../componentes/Reglas';
 import type { GameView } from '../contrato/tipos';
 import { BRAND } from '../marca';
@@ -5,34 +11,74 @@ import { BRAND } from '../marca';
 const listed = new Intl.ListFormat('es', { type: 'conjunction' });
 
 export function Inicio({ saved, onCreate, onResume }: { saved: GameView | null; onCreate: () => void; onResume: () => void }) {
+  const still = !!useReducedMotion();
+  const [paused, setPaused] = useState(false);
+
   return (
-    <main className="inicio">
-      <div className="inicio-texto">
-        <h1>{BRAND}</h1>
-        <p>Escuchad diez segundos de una canción y colocadla en su año.</p>
-        <div className="inicio-botones">
-          {saved && (
-            <button type="button" className="boton-principal" onClick={onResume}>
-              Continuar partida
-            </button>
-          )}
-          <button type="button" className={saved ? 'boton' : 'boton-principal'} onClick={onCreate}>
-            Crear partida
-          </button>
-          <Reglas
-            trigger={
-              <button type="button" className="boton">
-                Ver las reglas
-              </button>
-            }
-          />
+    <LazyMotion features={domAnimation} strict>
+      <main className="inicio" data-quieto={still || paused || undefined}>
+        <FuegosArtificiales still={still} paused={paused} />
+        <div className="inicio-ecualizador" aria-hidden="true">
+          {Array.from({ length: 32 }, (_, i) => (
+            <i key={i} style={{ '--i': i, '--alto': 0.35 + ((i * 37) % 60) / 100 } as CSSProperties} />
+          ))}
         </div>
-        {saved && <p className="nota">Guardada: {listed.format(saved.teams.map((t) => `${t.name} (${t.cards.length})`))}.</p>}
-      </div>
-      <div className="inicio-plato" aria-hidden="true">
-        <span className="inicio-vinilo" />
-        <span className="inicio-brazo" />
-      </div>
-    </main>
+        <div className="inicio-texto">
+          <h1>
+            <span className="solo-lector">{`${BRAND.name}-${BRAND.edition}`}</span>
+            <span className="inicio-letras" aria-hidden="true">
+              {[...BRAND.name].map((letter, i) => (
+                <m.span
+                  key={i}
+                  initial={still ? false : { opacity: 0, transform: 'translateY(-90%) rotate(-18deg) scale(0.9)' }}
+                  animate={{ opacity: 1, transform: 'translateY(0%) rotate(0deg) scale(1)' }}
+                  transition={{ type: 'spring', duration: 0.7, bounce: 0.3, delay: i * 0.06 }}
+                >
+                  <span style={{ '--i': i } as CSSProperties}>{letter}</span>
+                </m.span>
+              ))}
+            </span>
+            <m.span
+              className="inicio-edicion"
+              aria-hidden="true"
+              initial={still ? false : { opacity: 0, transform: 'translateX(-12%)' }}
+              animate={{ opacity: 1, transform: 'translateX(0%)' }}
+              transition={{ type: 'spring', duration: 0.7, bounce: 0.2, delay: 0.45 }}
+            >
+              <span>{BRAND.edition}</span>
+            </m.span>
+          </h1>
+          <div className="inicio-botones">
+            {saved && (
+              <button type="button" className="boton-principal" onClick={onResume}>
+                Continuar partida
+              </button>
+            )}
+            <button type="button" className={saved ? 'boton' : 'boton-principal'} onClick={onCreate}>
+              Crear partida
+            </button>
+            <Reglas
+              trigger={
+                <button type="button" className="boton">
+                  Ver las reglas
+                </button>
+              }
+            />
+          </div>
+          {saved && <p className="nota">Guardada: {listed.format(saved.teams.map((t) => `${t.name} (${t.cards.length})`))}.</p>}
+        </div>
+        <PortadaEscena still={still} paused={paused} />
+        {!still && (
+          <button
+            type="button"
+            className="inicio-pausa"
+            aria-label={paused ? 'Reanudar la animación' : 'Pausar la animación'}
+            onClick={() => setPaused((value) => !value)}
+          >
+            {paused ? <PlayIcon weight="fill" aria-hidden /> : <PauseIcon weight="fill" aria-hidden />}
+          </button>
+        )}
+      </main>
+    </LazyMotion>
   );
 }

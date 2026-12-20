@@ -25,6 +25,7 @@ async function everyScreen(page: Page, names: string[]) {
   await prepare(page, { script: names.map((_, i) => `demo-${String(8 + i * 7).padStart(2, '0')}`) });
   const mesa = new Mesa(page);
   await page.goto('/');
+  await page.waitForTimeout(2_600); // La primera carta de la portada cae y descubre su año.
   await audit(page, 'inicio');
   await mesa.create(names);
   await audit(page, 'entre turnos');

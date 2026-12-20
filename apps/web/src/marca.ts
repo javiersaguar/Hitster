@@ -1,5 +1,5 @@
-/** Nombre provisional. Es el único sitio donde aparece escrito. */
-export const BRAND = 'Microsurco';
+/** Nombre del juego. También está en el título de `index.html`. */
+export const BRAND = { name: 'HITSTER', edition: 'Festival edition' };
 
 /**
  * Color de cada distintivo. Todos son claros para leer tinta encima y ninguno

@@ -17,8 +17,11 @@
     "@base-ui/react": "^1.10.0",
     "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.1",
     "@fontsource-variable/bricolage-grotesque": "^5.3.2",
+    "@fontsource/bungee": "^5.3.1",
+    "@fontsource/shrikhand": "^5.3.1",
     "@phosphor-icons/react": "^2.1.10",
     "clsx": "^2.1.1",
+    "motion": "^15.0.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

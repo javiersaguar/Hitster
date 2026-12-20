@@ -4,7 +4,7 @@ Partida completa para una tableta compartida y de 2 a 8 equipos. Las pantallas h
 con `GameClient`: en local pueden usar el simulador o la API. La carta del turno se arrastra
 hasta un hueco; el artista y el título se dicen en voz alta.
 
-«Microsurco» es un nombre provisional. Se cambia en `src/marca.ts` y en `index.html`.
+El nombre, HITSTER-Festival edition, está en `src/marca.ts` y en `index.html`.
 
 ## Ejecutar la demo simulada
 
@@ -100,4 +100,7 @@ No entran en la versión de producción.
 - **Fichas** es la palabra que ve la mesa para los comodines.
 - **Movimiento.** Solo en eventos de la partida: escucha, hueco abierto, HITSTER, revelación,
   acierto, fallo y victoria. Con movimiento reducido quedan los fundidos.
+- **La portada es la noche del festival.** Fuegos artificiales, disco en marcha y cartas que caen en
+  su hueco, en bucle. Un toque lanza un cohete y el disco se puede empujar. El botón de la esquina
+  pausa todo, y con movimiento reducido queda una imagen fija.
 - Las referencias visuales están en `referencias-diseno/`.
