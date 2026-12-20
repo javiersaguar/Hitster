@@ -11,7 +11,7 @@ const proxy = {
 export default defineConfig({
   plugins: [react()],
   // Puerto propio para poder levantar a la vez la API del otro worktree.
-  server: { port: 5273, strictPort: true, proxy },
+  server: { port: 5283, strictPort: true, proxy },
   preview: { port: 5274, strictPort: true, proxy },
   test: { include: ['src/**/*.test.ts'] },
 });

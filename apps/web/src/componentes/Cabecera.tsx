@@ -1,3 +1,4 @@
+import { SignOutIcon } from '@phosphor-icons/react';
 import clsx from 'clsx';
 import type { CSSProperties } from 'react';
 import type { GameView } from '../contrato/tipos';
@@ -5,8 +6,8 @@ import { badgeColor } from '../marca';
 import { Fichas } from './Ficha';
 import { Galleta } from './Galleta';
 
-/** Placa del equipo en juego y marcador de todos. */
-export function Cabecera({ game, kicker }: { game: GameView; kicker: string }) {
+/** Placa del equipo en juego, marcador de todos y salida. La partida queda guardada. */
+export function Cabecera({ game, kicker, onExit }: { game: GameView; kicker: string; onExit: () => void }) {
   const active = game.teams.find((t) => t.id === game.activeTeamId)!;
   return (
     <header className="cabecera">
@@ -29,6 +30,9 @@ export function Cabecera({ game, kicker }: { game: GameView; kicker: string }) {
           </li>
         ))}
       </ul>
+      <button type="button" className="boton-plano salir" onClick={onExit}>
+        <SignOutIcon aria-hidden /> Salir
+      </button>
     </header>
   );
 }

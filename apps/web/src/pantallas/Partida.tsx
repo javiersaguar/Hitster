@@ -43,7 +43,7 @@ export function Partida({ gameId, onExit, onRematch }: Props) {
   const active = game.teams.find((t) => t.id === game.activeTeamId)!;
   return (
     <main className="mesa" data-fase={phase} style={{ '--equipo': badgeColor(active.badge) } as CSSProperties}>
-      <Cabecera game={game} kicker={phase === 'between_turns' ? 'Siguiente' : 'Turno de'} />
+      <Cabecera game={game} kicker={phase === 'between_turns' ? 'Siguiente' : 'Turno de'} onExit={onExit} />
       {error && (
         <div className="aviso aviso-mesa" role="alert">
           <p>{error.message}</p>

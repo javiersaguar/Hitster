@@ -142,7 +142,8 @@ export async function reportAnswer(
       return rejected('not_allowed', 'Solo puedes avisar sobre una respuesta revelada en esta ronda.', view);
     }
     const answer = round.result.answer.submitted[report.field];
-    if (!answer || round.result.answer[report.field === 'artist' ? 'artistCorrect' : 'titleCorrect']) {
+    // Sin respuesta escrita se dijo en voz alta y la mesa decide si valía.
+    if (answer && round.result.answer[report.field === 'artist' ? 'artistCorrect' : 'titleCorrect']) {
       return rejected('not_allowed', 'No hay una respuesta pendiente de revisar en ese campo.', view);
     }
     await client.query(`

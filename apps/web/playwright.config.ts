@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const api = process.env.HITSTER_E2E === 'api';
-const port = api ? 5275 : 5273;
+const port = api ? 5275 : 5283;
 
 export default defineConfig({
   testDir: './e2e',
@@ -22,6 +22,9 @@ export default defineConfig({
     { name: 'escritorio', use: { ...devices['Desktop Chrome'], viewport: { width: 1366, height: 768 } } },
     { name: 'movil', testMatch: api ? /$^/ : /(accesibilidad|ronda-tres)\.spec\.ts/, use: { ...devices['Pixel 7'] } },
     { name: 'tableta', testMatch: api ? /$^/ : /(accesibilidad|ronda-tres)\.spec\.ts/, use: { ...devices['Desktop Chrome'], viewport: { width: 1180, height: 820 }, hasTouch: true } },
+    // WebKit se parece a Safari, pero no sustituye a un iPhone real.
+    { name: 'firefox', testMatch: api ? /$^/ : /(audio|partida|salida-y-vuelta)\.spec\.ts/, use: { ...devices['Desktop Firefox'], viewport: { width: 1366, height: 768 } } },
+    { name: 'webkit', testMatch: api ? /$^/ : /(audio|partida|salida-y-vuelta)\.spec\.ts/, use: { ...devices['Desktop Safari'], viewport: { width: 1366, height: 768 } } },
   ],
   webServer: {
     command: api ? 'npx vite --mode api --port 5275 --strictPort' : 'npm run dev',

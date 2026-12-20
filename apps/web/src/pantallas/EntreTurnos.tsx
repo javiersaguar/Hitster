@@ -1,10 +1,11 @@
 import { AlertDialog } from '@base-ui/react/alert-dialog';
 import clsx from 'clsx';
-import { useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { coverUrl } from '../caratulas';
 import { fichas, Fichas, Precio } from '../componentes/Ficha';
 import { Galleta } from '../componentes/Galleta';
 import { Titular } from '../componentes/Titular';
+import { anotarSalida, salidaPendiente, sinMovimiento, Vuelo, type Viaje } from '../componentes/Vuelo';
 import type { GameView, TeamView } from '../contrato/tipos';
 import { badgeColor } from '../marca';
 import type { GameSession } from '../partida/usePartida';
@@ -17,6 +18,16 @@ export function EntreTurnos({ game, session }: { game: GameView; session: GameSe
   const cost = game.config.costs.purchase;
   const bought = game.lastPurchase;
   const boughtBy = bought && game.teams.find((t) => t.id === bought.teamId);
+
+  const [flight, setFlight] = useState<Viaje | null>(salidaPendiente);
+  const list = useRef<HTMLUListElement>(null);
+  const seen = useRef(bought?.card.id);
+  useEffect(() => anotarSalida(null), []);
+  useLayoutEffect(() => {
+    if (!bought || seen.current === bought.card.id) return;
+    seen.current = bought.card.id;
+    if (!sinMovimiento()) setFlight({ card: bought.card, from: null });
+  }, [bought]);
 
   const whyNot = (team: TeamView) => {
     if (game.purchasedThisWindow.includes(team.id)) return 'Compra hecha';
@@ -37,7 +48,7 @@ export function EntreTurnos({ game, session }: { game: GameView; session: GameSe
               ? `Cuesta ${fichas(cost)} y llega ya colocada en la línea. Solo antes de empezar el turno.`
               : 'Ningún equipo puede comprar ahora.'}
         </p>
-        <ul className="entre-lineas">
+        <ul ref={list} className="entre-lineas">
           {game.teams.map((team) => {
             const reason = whyNot(team);
             return (
@@ -56,7 +67,11 @@ export function EntreTurnos({ game, session }: { game: GameView; session: GameSe
                 </div>
                 <ol className="entre-anios" aria-label={`Cartas de ${team.name}`}>
                   {team.cards.map((card) => (
-                    <li key={card.id} className={clsx(card.id === bought?.card.id && 'es-nueva')} title={`${card.title}, ${card.artist}`}>
+                    <li
+                      key={card.id}
+                      data-carta={card.id}
+                      className={clsx(card.id === bought?.card.id && 'es-nueva', card.id === flight?.card.id && 'es-llegando')}
+                      title={`${card.title}, ${card.artist}`}>
                       {coverUrl(card) && <img src={coverUrl(card)!} alt="" />}
                       {card.year}
                       <span className="solo-lector">
@@ -84,6 +99,15 @@ export function EntreTurnos({ game, session }: { game: GameView; session: GameSe
           })}
         </ul>
       </div>
+
+      {flight && (
+        <Vuelo
+          key={flight.card.id}
+          viaje={flight}
+          target={() => list.current?.querySelector<HTMLElement>(`[data-carta="${CSS.escape(flight.card.id)}"]`) ?? null}
+          onDone={() => setFlight(null)}
+        />
+      )}
 
       <footer className="accion">
         <p>

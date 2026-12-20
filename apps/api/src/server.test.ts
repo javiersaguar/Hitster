@@ -133,6 +133,14 @@ describe.skipIf(!url)('API con PostgreSQL', () => {
     expect((await app.inject(report)).statusCode).toBe(200);
     expect((await pool.query('SELECT count(*)::int AS count FROM answer_reports')).rows[0].count).toBe(1);
 
+    // Lo dicho en voz alta no llega escrito, y la mesa también puede avisar.
+    await pool.query(`UPDATE games SET state = jsonb_set(state, '{round,result,answer,submitted,artist}', '""') WHERE id = $1`, [game.id]);
+    expect((await app.inject({ ...report, payload: { roundId: game.round!.id, field: 'artist' } })).statusCode).toBe(200);
+    expect((await pool.query("SELECT answer FROM answer_reports WHERE field = 'artist'")).rows[0].answer).toBe('');
+
+    const times = await pool.query('SELECT count(*)::int AS count FROM game_commands WHERE created_at IS NULL');
+    expect(times.rows[0].count).toBe(0);
+
     const counts = await pool.query('SELECT count(*)::int AS count FROM group_exposures WHERE game_id = $1', [game.id]);
     expect(counts.rows[0].count).toBe(5);
 

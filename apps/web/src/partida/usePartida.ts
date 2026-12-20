@@ -61,15 +61,21 @@ export function useGame(client: GameClient, gameId: string): GameSession {
       const found = await client.getGame(gameId);
       if (!alive) return;
       if (found) accept(found);
-      else setMissing(true);
+      // Al despertar el móvil puede no haber red todavía: la partida que ya se ve no se pierde.
+      else if (!current.current) setMissing(true);
     };
     void refresh();
     // Si la partida avanzó en otra pestaña, al volver se ve al día.
     const onFocus = () => void refresh();
+    const onVisible = () => {
+      if (!document.hidden) void refresh();
+    };
     window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onVisible);
     return () => {
       alive = false;
       window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onVisible);
     };
   }, [client, gameId, accept]);
 

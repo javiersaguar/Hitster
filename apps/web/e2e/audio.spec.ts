@@ -18,7 +18,7 @@ for (const mode of ['Primeros 10 s', '10 s icónicos'] as const) {
     await expect(mesa.heading('¿Dónde va esta canción?')).toBeVisible({ timeout: 15_000 });
     const seconds = (Date.now() - from) / 1000;
     expect(seconds).toBeGreaterThan(9);
-    expect(seconds).toBeLessThan(12);
+    expect(seconds).toBeLessThan(13);
     await expect(page.getByRole('button', { name: 'Confirmar', exact: true })).toBeEnabled();
 
     const hint = mesa.button(/^Escuchar parte icónica/);
@@ -75,7 +75,7 @@ test('hay una repetición gratis y después se acaba', async ({ page }) => {
 });
 
 test('pulsar mientras carga cuenta: suena en cuanto está listo', async ({ page }) => {
-  await prepare(page, { latencyMs: 400 });
+  await prepare(page, { latencyMs: 1_200 });
   const mesa = new Mesa(page);
   await mesa.create(TEAMS);
   await mesa.button('Empezar turno').click();

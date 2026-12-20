@@ -35,6 +35,11 @@ jobs:
       - if: hashFiles('apps/web/package.json') != ''
         run: npm test -w @hitster/web
       - if: hashFiles('apps/web/package.json') != ''
-        run: npm exec -- playwright install --with-deps chromium
+        run: npm exec -- playwright install --with-deps chromium firefox webkit
+      # Firefox da error al reproducir si el sistema no tiene salida de sonido.
+      - if: hashFiles('apps/web/package.json') != ''
+        run: |
+          sudo apt-get install -y pulseaudio
+          pulseaudio --start --exit-idle-time=-1
       - if: hashFiles('apps/web/package.json') != ''
         run: npm run test:e2e -w @hitster/web

@@ -12,7 +12,7 @@ La cookie `hitster_group` se establece en la primera creación. Para que el nave
 | Consultar partida | `GET /games/:id` | `GameView`. `404` con respuesta vacía si no pertenece al grupo. |
 | Aplicar acción | `POST /games/:id/commands` con `CommandEnvelope` | `CommandResult` con la versión vigente. |
 | Escuchar clip | `GET /games/:id/audio/:ref` | Audio WAV o MP3. Admite rangos de bytes. |
-| Avisar sobre una respuesta | `POST /games/:id/answer-reports` con `{ roundId, field }` | `CommandResult` sin cambiar de versión. `field` es `artist` o `title`. |
+| Avisar sobre una respuesta | `POST /games/:id/answer-reports` con `{ roundId, field }` | `CommandResult` sin cambiar de versión. `field` es `artist` o `title`. Sin respuesta escrita se toma como dicha en voz alta. |
 | Crear otro grupo habitual | `POST /groups` | `{ ok: true }` y nueva cookie. Las partidas anteriores quedan en el grupo previo. |
 
 ## Ejemplos de entrada

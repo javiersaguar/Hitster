@@ -46,7 +46,7 @@ envía la canción oculta antes de revelar.
 
 ```bash
 npm test                         # reglas del simulador y cliente HTTP
-npx playwright install chromium  # solo la primera vez
+npx playwright install --with-deps chromium firefox webkit  # solo la primera vez
 npm run test:e2e                 # partidas simuladas en el navegador
 npm run test:e2e:api             # el mismo guion contra la API
 npm run build                    # tipos y versión de producción
@@ -60,15 +60,18 @@ npm run build                    # tipos y versión de producción
 | `e2e/recuperacion.spec.ts` | Recargas a media escucha y a medio desafío, y respuestas perdidas sin doble cobro. |
 | `e2e/teclado.spec.ts` | Una ronda entera sin ratón. |
 | `e2e/accesibilidad.spec.ts` | Axe AA en cada pantalla, 320 px con ocho equipos, tamaño táctil y movimiento reducido. |
+| `e2e/salida-y-vuelta.spec.ts` | Cambio de pestaña, salir y continuar, volumen en móvil, sitio elegido a la vista, aviso de respuesta y viaje de la carta. |
 | `e2e/api.spec.ts` | El guion de la sección 8 contra la API: dos y tres equipos, ambos modos, fallo de audio, recarga, teclado y revancha. |
 
-`accesibilidad` y `ronda-tres` se ejecutan también con un móvil emulado. `test:e2e:api` necesita la
+`accesibilidad` y `ronda-tres` se ejecutan también con un móvil emulado. `audio`, `partida` y
+`salida-y-vuelta`, también en Firefox y WebKit. Lo que pide aparatos y personas está en
+[PRUEBAS-MESA.md](PRUEBAS-MESA.md). `test:e2e:api` necesita la
 API, PostgreSQL y el contenedor `hitster-motor-db-1` para leer la canción oculta solo en la prueba.
 
 ## Cómo está montado
 
 ```
-src/contrato/      Tipos, interfaz GameClient y cálculo de huecos
+src/contrato/      Tipos de `@hitster/contracts`, interfaz GameClient y cálculo de huecos
 src/api/           Cliente HTTP de la partida
 src/simulador/     Motor, catálogo inventado, sintetizador y cliente simulado
 src/audio/         Reproductor único y su unión con el turno
@@ -97,6 +100,10 @@ No entran en la versión de producción.
   El sitio sigue siendo un botón de opción nativo, con toque, ratón, flechas y lector de pantalla.
 - **HITSTER y solución son carteles.** Tras colocar, cada rival decide en un cartel teñido con su
   color. Al revelar, la funda gira y enseña año, título y artista.
+- **Salir es el único control fijo durante la partida.** La partida queda guardada y el audio se pausa.
+- **La pestaña oculta pausa el disco.** Al volver sigue donde estaba y no gasta la repetición.
+- **La carta viaja a su equipo** al comprarla y al aceptar el resultado. Si cambia de manos, se ve a dónde va.
+- **Tablero para la TV.** Desde 1600 x 850 crecen el equipo, las cartas, las fichas y el año.
 - **Se puede elegir hueco mientras suena.** Confirmar se activa al terminar la primera escucha.
 - **Fichas** es la palabra que ve la mesa para los comodines.
 - **Movimiento.** Solo en eventos de la partida: escucha, hueco abierto, HITSTER, revelación,

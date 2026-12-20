@@ -36,6 +36,10 @@ La fase de una partida y los identificadores de comando se guardan en la base de
 
 Si se crea otra partida con una abierta, la anterior se cierra sin ganador y el grupo sigue igual. Tras revelar, la mesa puede sumar la ficha de artista y título con `AwardSpokenAnswer`. `GET /catalog` dice cuántas familias hay; con menos de `equipos + 3 × (objetivo − 1)` conviene avisar antes de empezar. Una familia entra en el historial al repartir la carta inicial, al comprarla o al oír el primer clip del turno.
 
+## Pruebas de mesa
+
+`npm run playtest:report` resume las últimas partidas: duración de los turnos, uso de fichas y fallos de audio. La hoja para apuntar el resto está en `apps/web/PRUEBAS-MESA.md`.
+
 ## Copia de seguridad
 
 Con la base en marcha:

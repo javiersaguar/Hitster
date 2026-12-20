@@ -48,6 +48,9 @@ export class ClipPlayer {
   private context: AudioContext | null = null;
   private analyser: AnalyserNode | null = null;
   private hooked = false;
+  private gain: GainNode | null = null;
+  /** Safari en iPhone ignora `audio.volume`. Allí manda la ganancia del grafo. */
+  private ownVolume = true;
 
   constructor() {
     const saved = Number(localStorage.getItem(VOLUME_KEY) ?? 0.8);
@@ -55,8 +58,17 @@ export class ClipPlayer {
     this.state = { ref: null, status: 'idle', second: 0, failures: 0, volume };
     this.audio.preload = 'auto';
     this.audio.crossOrigin = 'anonymous';
+    this.audio.volume = 0.5;
+    this.ownVolume = this.audio.volume === 0.5;
     this.audio.volume = volume;
+    // Con la pestaña oculta no se oye el corte entero: se queda en pausa y no gasta nada.
+    document.addEventListener('visibilitychange', () => document.hidden && this.hide());
+    window.addEventListener('pagehide', () => this.hide());
 
+    // El sistema también puede pausar por su cuenta, al bloquear el móvil o quitar los cascos.
+    this.audio.addEventListener('pause', () => {
+      if (this.state.status === 'playing' && this.audio.paused && !this.audio.ended) this.rest();
+    });
     this.audio.addEventListener('canplay', () => {
       if (this.state.status === 'loading' && !this.wantsToPlay) this.update({ status: 'ready' });
     });
@@ -127,10 +139,25 @@ export class ClipPlayer {
 
   pause() {
     if (this.state.status !== 'playing') return;
+    this.audio.pause();
+    this.rest();
+  }
+
+  private rest() {
     this.wantsToPlay = false;
     this.clearStall();
+    this.savePosition();
+    this.update({ status: 'paused', second: Math.floor(this.audio.currentTime) });
+  }
+
+  private hide() {
+    if (!this.source) return;
+    this.pause();
+    this.wantsToPlay = false;
+    this.clearStall();
+    if (this.state.status !== 'loading' || !this.sourced) return;
     this.audio.pause();
-    this.update({ status: 'paused' });
+    if (this.audio.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) this.update({ status: 'ready' });
   }
 
   /** Corta el sonido y suelta la descarga pendiente. */
@@ -150,6 +177,7 @@ export class ClipPlayer {
 
   setVolume(volume: number) {
     this.audio.volume = volume;
+    if (this.gain && !this.ownVolume) this.gain.gain.value = volume;
     localStorage.setItem(VOLUME_KEY, String(volume));
     this.update({ volume });
   }
@@ -213,14 +241,17 @@ export class ClipPlayer {
     try {
       this.context ??= new AudioContext();
       if (this.context.state !== 'running') {
-        await Promise.race([this.context.resume(), new Promise((resolve) => window.setTimeout(resolve, 250))]);
+        await Promise.race([this.context.resume(), new Promise((resolve) => window.setTimeout(resolve, this.hooked ? 1_000 : 250))]);
       }
       if (this.hooked || this.context.state !== 'running') return;
       const source = this.context.createMediaElementSource(this.audio);
       const analyser = this.context.createAnalyser();
       analyser.fftSize = 64;
       source.connect(analyser);
-      analyser.connect(this.context.destination);
+      this.gain = this.context.createGain();
+      this.gain.gain.value = this.ownVolume ? 1 : this.state.volume;
+      analyser.connect(this.gain);
+      this.gain.connect(this.context.destination);
       this.analyser = analyser;
       this.hooked = true;
     } catch {
@@ -232,6 +263,14 @@ export class ClipPlayer {
     this.watchStall();
     try {
       await this.prepareAnalyser();
+      if (!this.wantsToPlay) return;
+      if (this.hooked && this.context?.state !== 'running') {
+        // Sonaría en silencio y gastaría la escucha. Mejor pedir otro toque.
+        this.wantsToPlay = false;
+        this.clearStall();
+        this.update({ status: 'blocked' });
+        return;
+      }
       await this.audio.play();
     } catch (error) {
       const name = error instanceof DOMException ? error.name : '';
@@ -266,10 +305,13 @@ export class ClipPlayer {
     this.emitFrame(at);
     if (Math.floor(at) !== this.state.second) {
       this.update({ second: Math.floor(at) });
-      if (this.source) sessionStorage.setItem(POSITION_KEY, JSON.stringify({ ref: this.source.ref, at }));
+      this.savePosition();
     }
     this.frame = requestAnimationFrame(this.tick);
   };
+  private savePosition() {
+    if (this.source) sessionStorage.setItem(POSITION_KEY, JSON.stringify({ ref: this.source.ref, at: this.audio.currentTime }));
+  }
   private emitFrame(seconds: number) {
     for (const listener of this.frameListeners) listener(seconds);
   }

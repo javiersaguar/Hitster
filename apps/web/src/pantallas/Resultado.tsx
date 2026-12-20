@@ -1,10 +1,12 @@
 import { CheckCircleIcon, HandPalmIcon, ProhibitIcon } from '@phosphor-icons/react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { coverUrl } from '../caratulas';
+import { AvisoRespuesta } from '../componentes/AvisoRespuesta';
 import { Confeti } from '../componentes/Confeti';
 import { FichaIcono, Precio, fichas } from '../componentes/Ficha';
 import { Linea } from '../componentes/Linea';
 import { Titular } from '../componentes/Titular';
+import { anotarSalida } from '../componentes/Vuelo';
 import { gapLabel, lowerFirst } from '../contrato/huecos';
 import type { GameView, RoundResult, RoundView, TokenMovement } from '../contrato/tipos';
 import type { GameSession } from '../partida/usePartida';
@@ -44,12 +46,17 @@ export function Resultado({ game, round, result, session, onFinish }: Props) {
   };
 
   const cover = coverUrl(card);
+  const sleeve = useRef<HTMLDivElement>(null);
+  const next = async () => {
+    if (result.awardedTo) anotarSalida({ card, from: sleeve.current!.getBoundingClientRect() });
+    if (!(await session.send({ type: 'Continue' }))) anotarSalida(null);
+  };
 
   return (
     <>
       <div className="cartel cartel-solucion" data-tono={tone}>
         {result.placementCorrect && <Confeti tone="acierto" />}
-        <div className="resultado-funda">
+        <div ref={sleeve} className="resultado-funda">
           {cover && <img className="resultado-caratula" src={cover} alt="" />}
           <b>{card.year}</b>
           <strong>{card.title}</strong>
@@ -99,6 +106,7 @@ export function Resultado({ game, round, result, session, onFinish }: Props) {
               ))}
             </ul>
           )}
+          <AvisoRespuesta gameId={game.id} roundId={round.id} />
         </div>
       </div>
 
@@ -111,7 +119,7 @@ export function Resultado({ game, round, result, session, onFinish }: Props) {
             Ver el final
           </button>
         ) : (
-          <button type="button" className="boton-principal" disabled={session.busy} onClick={() => void session.send({ type: 'Continue' })}>
+          <button type="button" className="boton-principal" disabled={session.busy} onClick={() => void next()}>
             Aceptar
           </button>
         )}

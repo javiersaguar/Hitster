@@ -94,10 +94,9 @@
 .marcador:not([data-equipos='2'], [data-equipos='3']) .marcador-cartas span[aria-hidden] {
   display: none;
 }
-.accesos {
-  display: flex;
-  align-items: center;
-  padding-right: 0.75rem;
+.salir {
+  align-self: center;
+  margin-right: 0.5rem;
 }
 
 .aviso-mesa {
@@ -108,7 +107,7 @@
   flex: 1;
   display: grid;
   grid-template: 'disco texto' auto 'disco guia' auto / auto minmax(0, 34rem);
-  place-content: center;
+  place-content: safe center;
   align-items: center;
   gap: 0.85rem clamp(2rem, 5vw, 5rem);
   padding: 1.25rem 1.5rem;
@@ -575,7 +574,7 @@
 .desafio,
 .entre {
   display: grid;
-  align-content: center;
+  align-content: safe center;
   gap: 0.75rem;
 }
 .rivales {
@@ -683,6 +682,30 @@
 .entre-anios .es-nueva {
   background: var(--lima-fondo);
 }
+.entre-anios li {
+  transition: opacity 140ms var(--salida);
+}
+.entre-anios .es-llegando {
+  opacity: 0;
+}
+.vuelo {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 40;
+  width: 11rem;
+  pointer-events: none;
+}
+.vuelo .carta {
+  display: flex;
+  align-items: stretch;
+  --ancho: 11rem;
+  width: 100%;
+}
+.vuelo .carta-funda {
+  width: 100%;
+  max-height: none;
+}
 .entre-lineas .boton,
 .entre-motivo {
   justify-self: end;
@@ -732,6 +755,7 @@
 }
 .resultado-texto {
   display: grid;
+  justify-items: start;
   gap: 0.75rem;
 }
 .resultado-marca {
@@ -779,6 +803,11 @@
 }
 .resultado-respuesta [data-ok='true'] svg {
   color: var(--lima);
+}
+.aviso-respuesta {
+  padding-inline: 0;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 .resultado-aviso {
   display: flex;
@@ -846,7 +875,7 @@
   position: relative;
   flex: 1;
   display: grid;
-  align-content: center;
+  align-content: safe center;
   justify-items: start;
   gap: 1rem;
   width: min(52rem, 100%);
@@ -1032,16 +1061,6 @@
   }
 }
 
-@media (max-width: 1500px) {
-  .accesos span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-}
-
 @media (max-width: 760px) {
   .cabecera {
     flex-wrap: wrap;
@@ -1061,11 +1080,8 @@
   .placa b {
     font-size: 1.5rem;
   }
-  .accesos {
-    padding-right: 0.25rem;
-  }
-  .accesos .boton-plano {
-    padding-inline: 0.6rem;
+  .salir {
+    margin-right: 0.25rem;
   }
   .marcador,
   .marcador:is([data-equipos='5'], [data-equipos='6'], [data-equipos='7'], [data-equipos='8']) {
@@ -1141,7 +1157,10 @@
     padding: 0.5rem 1rem 1.25rem;
   }
   .guia .volumen {
-    display: none;
+    flex: 1 1 100%;
+  }
+  .guia .volumen input {
+    flex: 1;
   }
 
   .cortes label {
@@ -1205,6 +1224,15 @@
     width: 100%;
     min-height: 3rem;
     padding: 0.35rem 0.9rem;
+    /* Ni el disco fijo de arriba ni la barra de abajo tapan el sitio elegido. */
+    scroll-margin-block: 5rem 2.5rem;
+  }
+  .hueco.es-elegido {
+    background: var(--papel);
+    box-shadow: inset 0 0 0 3px var(--violeta);
+  }
+  [data-tono='desafiar'] .hueco.es-elegido {
+    box-shadow: inset 0 0 0 3px var(--coral);
   }
   .hueco-texto {
     position: static;
@@ -1285,6 +1313,100 @@
   .accion .boton {
     flex: none;
     min-height: 2.75rem;
+  }
+}
+
+/*
+ * Tablero para la TV: a tres metros se leen el equipo, sus cartas, las fichas y el año.
+ * Amazon pide al menos 28 px a 1080p para el texto de lectura en Fire TV.
+ * https://developer.amazon.com/docs/fire-tv/design-and-user-experience-guidelines.html
+ */
+@media (min-width: 1600px) and (min-height: 850px) {
+  html {
+    font-size: calc(0.6vw + 0.88vh);
+  }
+  .nota,
+  .entradilla,
+  .marcador,
+  .linea-cabecera p,
+  .entre-equipo > span:not(.fichas),
+  .entre-motivo,
+  .mesa .boton,
+  .salir {
+    font-size: 1.33rem;
+  }
+  .escenario {
+    grid-template-columns: auto minmax(0, 60rem);
+    padding-block: 0.75rem;
+  }
+  .carta-oculta {
+    min-height: 8rem;
+  }
+  .accion p,
+  .entre-equipo .fichas {
+    font-size: 1.33rem;
+  }
+  .linea-cabecera h2,
+  .entre-equipo b {
+    font-size: 1.5rem;
+  }
+  .entre {
+    width: min(88rem, 100%);
+  }
+  .placa {
+    max-width: 30%;
+  }
+  .placa span {
+    font-size: 1.33rem;
+  }
+  .placa b {
+    font-size: 2.3rem;
+  }
+  .marcador-nombre {
+    max-width: 11rem;
+  }
+  .marcador-cartas b {
+    font: 800 2.1rem/1 var(--titular);
+  }
+  .marcador .galleta {
+    width: 2.1rem;
+  }
+  .marcador .fichas {
+    font-size: 1.5rem;
+  }
+  .marcador:is([data-equipos='5'], [data-equipos='6'], [data-equipos='7'], [data-equipos='8']) .marcador-cartas b {
+    font-size: 1.6rem;
+  }
+  .carta {
+    --ancho: clamp(4rem, (100cqi - (var(--n) + 1) * var(--ancho-hueco) - (var(--n) + 1) * 2 * var(--aire)) / var(--n) - 1px, 10.5rem);
+  }
+  .carta-anio {
+    font-size: min(2.6rem, (var(--ancho) - 0.8rem) / 2.45);
+  }
+  .carta-titulo,
+  .carta-artista {
+    font-size: 1.2rem;
+  }
+  .entre-anios li {
+    font-size: 1.35rem;
+  }
+  .cartel-solucion {
+    width: min(84rem, 100%);
+    grid-template-columns: auto minmax(0, 50rem);
+    padding-block: 0.75rem;
+  }
+  .cartel-solucion .titular {
+    font-size: 4rem;
+  }
+  .cartel-solucion .resultado-funda {
+    width: 17rem;
+    aspect-ratio: auto;
+  }
+  .resultado-caratula {
+    aspect-ratio: 16 / 9;
+  }
+  .resultado-funda b {
+    font-size: 6.4rem;
   }
 }
 

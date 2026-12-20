@@ -129,7 +129,7 @@ export class SimulatedClient implements GameClient {
     }
     const answer = round.result.answer.submitted[report.field];
     const correct = report.field === 'artist' ? round.result.answer.artistCorrect : round.result.answer.titleCorrect;
-    if (!answer || correct) {
+    if (answer && correct) {
       return { ok: false, error: { code: 'not_allowed', message: 'No hay una respuesta pendiente de revisar en ese campo.' }, game: view };
     }
     return { ok: true, game: view };

@@ -1,6 +1,6 @@
 import { CheckIcon, XIcon } from '@phosphor-icons/react';
 import clsx from 'clsx';
-import { Fragment, useId, type CSSProperties, type ReactNode } from 'react';
+import { Fragment, useEffect, useId, useRef, type CSSProperties, type ReactNode } from 'react';
 import { gapKey, gapLabel, gapsOf, lowerFirst, sameGap } from '../contrato/huecos';
 import type { GapRef, RoundView, TeamView } from '../contrato/tipos';
 import { badgeColor } from '../marca';
@@ -25,6 +25,21 @@ interface Props {
   openGap?: GapRef | null;
 }
 
+/** Trae el sitio elegido a la vista. La página solo se mueve cuando la línea es vertical. */
+function show(track: HTMLElement, target: HTMLElement, vertical: boolean) {
+  const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+  if (getComputedStyle(track).flexDirection.startsWith('column')) {
+    if (vertical) target.scrollIntoView({ block: 'nearest', behavior });
+    return;
+  }
+  const box = target.getBoundingClientRect();
+  const view = track.getBoundingClientRect();
+  // Deja ver también parte de las vecinas.
+  const margin = Math.min(120, view.width / 4);
+  const left = Math.min(0, box.left - view.left - margin) || Math.max(0, box.right - view.right + margin);
+  if (left) track.scrollBy({ left, behavior });
+}
+
 /**
  * Línea temporal. El sitio de la carta es el espacio entre dos vecinas, o un
  * extremo. El tabulador y las flechas siguen recorriendo esos sitios. Al
@@ -45,6 +60,16 @@ export function Linea({ team, teams, round, choice, note, openGap }: Props) {
   ];
   const awardedClaim = result && claims.find((c) => c.teamId === result.awardedTo);
   const revealAt = result && (awardedClaim?.gap ?? result.validGaps[0] ?? null);
+
+  const track = useRef<HTMLFieldSetElement>(null);
+  const chosenKey = choice?.value ? gapKey(choice.value) : null;
+  const placedKey = round?.placement ? gapKey(round.placement.gap) : null;
+  useEffect(() => {
+    const target = track.current?.querySelector<HTMLElement>(
+      chosenKey ? '.es-elegido' : result ? '.linea-revelada' : '.hueco-fijo',
+    );
+    if (target) show(track.current!, target, !!chosenKey);
+  }, [chosenKey, placedKey, result?.card.id]);
 
   const renderGap = (gap: GapRef): ReactNode => {
     const label = gapLabel(cards, gap);
@@ -121,7 +146,7 @@ export function Linea({ team, teams, round, choice, note, openGap }: Props) {
         <h2>Línea de {team.name}</h2>
         {note && <p>{note}</p>}
       </header>
-      <fieldset className="linea-pista">
+      <fieldset ref={track} className="linea-pista">
         <legend className="solo-lector">{choice?.legend ?? `Cartas de ${team.name}, de la más antigua a la más reciente`}</legend>
         {gaps.map((gap, i) => (
           <Fragment key={gapKey(gap)}>
