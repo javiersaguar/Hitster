@@ -1,0 +1,458 @@
+/*
+ * Microsurco. Tinta azul de fondo y fundas claras encima.
+ * Cada color significa una sola cosa: violeta actúa, lima acierta, coral
+ * desafía, ámbar son fichas y el color del equipo dice de quién es.
+ */
+:root {
+  --fondo: #0f1335;
+  --panel: #181e4c;
+  --panel-alto: #232a62;
+  --raya: #4a5394;
+  --vinilo: #080a1f;
+  --texto: #f3f3fb;
+  --suave: #bcc1e4;
+  --papel: #f4f4fb;
+  --tinta: #14183c;
+  --tinta-suave: #50557c;
+  --violeta: #a896ff;
+  --lima: #b9ec4a;
+  --coral: #ff8f79;
+  --ambar: #ffc247;
+
+  /* Todo lo rectangular comparte radio. Lo redondo es un disco. */
+  --radio: 0.75rem;
+  --titular: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  --cuerpo: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
+
+  --salida: cubic-bezier(0.23, 1, 0.32, 1);
+  --pulsar: 140ms;
+  --entrar: 200ms;
+}
+
+/* En una tele se lee desde el sofá: todo crece junto. Nunca baja del tamaño que pida el navegador. */
+html {
+  font-size: clamp(100%, 0.6vw + 0.7vh, 150%);
+  color-scheme: dark;
+  scroll-padding-block: 6rem;
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  min-width: 20rem;
+  background: var(--fondo);
+  color: var(--texto);
+  font-family: var(--cuerpo);
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+}
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+dl,
+dd,
+fieldset,
+legend {
+  margin: 0;
+  padding: 0;
+}
+ul,
+ol {
+  list-style: none;
+}
+fieldset {
+  border: 0;
+  min-width: 0;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+h1,
+h2,
+h3 {
+  font-family: var(--titular);
+  line-height: 1.1;
+  text-wrap: balance;
+}
+h1:focus {
+  outline: none;
+}
+:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+.solo-lector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Botones */
+.boton,
+.boton-principal,
+.boton-plano {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 1.1rem;
+  border: 2px solid transparent;
+  border-radius: var(--radio);
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform var(--pulsar) var(--salida);
+}
+.boton:active:not(:disabled),
+.boton-principal:active:not(:disabled),
+.boton-plano:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.boton svg,
+.boton-plano svg {
+  flex: none;
+  width: 1.3em;
+  height: 1.3em;
+}
+.boton {
+  background: var(--panel-alto);
+  border-color: var(--raya);
+}
+.boton-plano {
+  background: none;
+  padding-inline: 0.75rem;
+}
+.boton-principal {
+  min-height: 3.5rem;
+  padding-inline: 1.75rem;
+  background: var(--violeta);
+  color: var(--tinta);
+  font-size: 1.2rem;
+}
+.boton-coral {
+  background: var(--coral);
+}
+.boton-ficha {
+  border-color: var(--ambar);
+}
+.boton-desafio {
+  border-color: var(--coral);
+}
+.boton-desafio svg {
+  color: var(--coral);
+}
+.boton-desafio[aria-pressed='true'] {
+  background: var(--coral);
+  color: var(--tinta);
+}
+.boton-desafio[aria-pressed='true'] svg {
+  color: inherit;
+}
+.boton:disabled,
+.boton-principal:disabled,
+.boton-plano:disabled {
+  cursor: not-allowed;
+  background: var(--panel);
+  border-color: var(--raya);
+  color: var(--suave);
+}
+.boton-plano:disabled {
+  border-color: transparent;
+  background: none;
+  color: var(--raya);
+}
+@media (hover: hover) and (pointer: fine) {
+  .boton:hover:not(:disabled) {
+    background: var(--raya);
+  }
+  .boton-desafio[aria-pressed='true']:hover:not(:disabled) {
+    background: var(--coral);
+  }
+  .boton-plano:hover:not(:disabled) {
+    background: var(--panel-alto);
+  }
+  .boton-principal:hover:not(:disabled) {
+    filter: brightness(1.08);
+  }
+}
+
+/* Fichas */
+.ficha-icono {
+  flex: none;
+  width: 1.25em;
+  height: 1.25em;
+  color: var(--ambar);
+}
+.fichas {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.precio {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  padding-left: 0.65em;
+  border-left: 2px solid currentColor;
+}
+.boton-principal .ficha-icono {
+  color: var(--tinta);
+}
+.boton-principal .ficha-icono g {
+  fill: var(--coral);
+}
+.boton-principal:disabled .ficha-icono {
+  color: var(--suave);
+}
+.boton-principal:disabled .ficha-icono g {
+  fill: var(--panel);
+}
+.dialogo .boton-principal .ficha-icono g {
+  fill: var(--violeta);
+}
+
+/* Campos */
+.campo {
+  display: grid;
+  align-content: start;
+  gap: 0.35rem;
+  min-width: 0;
+}
+.campo label {
+  font-weight: 650;
+}
+.campo input {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.85rem;
+  background: var(--vinilo);
+  border: 2px solid var(--raya);
+  border-radius: var(--radio);
+}
+.campo input[aria-invalid='true'] {
+  border-color: var(--coral);
+}
+.campo-error {
+  color: var(--coral);
+}
+.nota {
+  color: var(--suave);
+  font-size: 0.95rem;
+}
+.entradilla {
+  font-size: 1.1rem;
+  color: var(--suave);
+  max-width: 72ch;
+  text-wrap: pretty;
+}
+.entradilla b {
+  color: var(--texto);
+}
+.aviso {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  padding: 0.85rem 1.1rem;
+  border: 2px solid var(--coral);
+  border-radius: var(--radio);
+  background: var(--panel);
+}
+.aviso p {
+  flex: 1 1 16rem;
+}
+.aviso .boton {
+  white-space: normal;
+}
+
+.volumen {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.75rem;
+}
+.volumen svg {
+  width: 1.4em;
+  height: 1.4em;
+}
+.volumen input {
+  appearance: none;
+  width: 8rem;
+  height: 2.75rem;
+  margin: 0;
+  background: linear-gradient(to right, var(--violeta) var(--nivel), var(--raya) var(--nivel)) center / 100% 0.4rem no-repeat;
+  cursor: pointer;
+}
+.volumen input::-webkit-slider-thumb {
+  appearance: none;
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 50%;
+  background: var(--papel);
+}
+.volumen input::-moz-range-thumb {
+  width: 1.4rem;
+  height: 1.4rem;
+  border: 0;
+  border-radius: 50%;
+  background: var(--papel);
+}
+.prueba {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+}
+
+/* Diálogos */
+.velo,
+.dialogo {
+  z-index: 10;
+}
+.velo {
+  position: fixed;
+  inset: 0;
+  background: rgb(8 10 31 / 0.72);
+  transition: opacity var(--entrar) var(--salida);
+}
+.dialogo {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  width: min(38rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  display: grid;
+  gap: 1.25rem;
+  padding: 1.5rem;
+  border: 2px solid var(--raya);
+  border-radius: var(--radio);
+  background: var(--panel);
+  transition:
+    opacity var(--entrar) var(--salida),
+    transform var(--entrar) var(--salida);
+}
+.dialogo-corto {
+  width: min(30rem, calc(100vw - 2rem));
+}
+.velo[data-starting-style],
+.velo[data-ending-style],
+.dialogo[data-starting-style],
+.dialogo[data-ending-style] {
+  opacity: 0;
+}
+.dialogo[data-starting-style],
+.dialogo[data-ending-style] {
+  transform: scale(0.97);
+}
+.dialogo[data-ending-style],
+.velo[data-ending-style] {
+  transition-duration: 130ms;
+}
+.dialogo-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.dialogo-cabecera h2 {
+  font-size: 1.6rem;
+}
+.dialogo-cabecera .galleta {
+  width: 3rem;
+}
+.dialogo-botones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.75rem;
+}
+.reglas {
+  display: grid;
+  gap: 0.75rem;
+}
+.reglas h3 {
+  margin-top: 0.5rem;
+  font-size: 1.2rem;
+}
+.reglas ol {
+  display: grid;
+  gap: 0.35rem;
+  padding-left: 1.4rem;
+  list-style: decimal;
+}
+.reglas dl {
+  display: grid;
+  gap: 0.35rem;
+}
+.reglas dl div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 1.5rem;
+}
+.reglas dt {
+  font-weight: 650;
+}
+.reglas dd {
+  color: var(--suave);
+}
+.opciones {
+  display: grid;
+  gap: 1.1rem;
+  justify-items: start;
+}
+.simulador {
+  width: 100%;
+  padding-top: 1rem;
+  border-top: 2px solid var(--raya);
+}
+.simulador summary {
+  min-height: 2.75rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+.simulador label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 1rem;
+  margin-bottom: 0.75rem;
+}
+.simulador select {
+  min-height: 2.75rem;
+  max-width: 100%;
+  padding: 0.35rem 0.6rem;
+  background: var(--vinilo);
+  border: 2px solid var(--raya);
+  border-radius: var(--radio);
+}
+
+/* Con movimiento reducido quedan los fundidos y desaparecen los desplazamientos. */
+@media (prefers-reduced-motion: reduce) {
+  .boton:active:not(:disabled),
+  .boton-principal:active:not(:disabled),
+  .boton-plano:active:not(:disabled),
+  .dialogo[data-starting-style],
+  .dialogo[data-ending-style] {
+    transform: none;
+  }
+}

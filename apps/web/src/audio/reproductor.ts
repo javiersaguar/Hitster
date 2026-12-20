@@ -1,0 +1,243 @@
+/**
+ * Un único elemento de audio para toda la partida. Guarda su propio estado y
+ * avisa a quien se suscriba. No conoce las reglas: informa de que un clip
+ * empieza, termina o falla, y la pantalla decide qué comando enviar.
+ */
+export type PlayerStatus = 'idle' | 'loading' | 'ready' | 'playing' | 'paused' | 'ended' | 'blocked' | 'error';
+
+export interface PlayerState {
+  ref: string | null;
+  status: PlayerStatus;
+  /** Segundo entero en curso. El avance fino va por `onFrame`. */
+  second: number;
+  /** Fallos seguidos del clip cargado. */
+  failures: number;
+  volume: number;
+}
+
+export interface ClipSource {
+  ref: string;
+  /** Pide la URL al cliente. Se vuelve a llamar en cada reintento. */
+  url: () => Promise<string>;
+  /** Segundo en el que se quedó una escucha a medias. */
+  resume?: boolean;
+  onStarted: () => void;
+  onCompleted: () => void;
+  onFailed: (failures: number, reason: string) => void;
+}
+
+/** Sin sonido tras pulsar o con la descarga parada durante este tiempo, se da por fallo. */
+const STALL_MS = 8_000;
+const POSITION_KEY = 'microsurco.audio.posicion';
+const VOLUME_KEY = 'microsurco.audio.volumen';
+
+export class ClipPlayer {
+  private audio = new Audio();
+  private source: ClipSource | null = null;
+  /** Crece con cada petición, para descartar la respuesta de una que ya no interesa. */
+  private request = 0;
+  /** El elemento ya tiene el archivo de la petición en curso. */
+  private sourced = false;
+  private wantsToPlay = false;
+  private seeking = false;
+  private stall: number | undefined;
+  private frame = 0;
+  private listeners = new Set<() => void>();
+  private frameListeners = new Set<(seconds: number) => void>();
+  private state: PlayerState;
+
+  constructor() {
+    const saved = Number(localStorage.getItem(VOLUME_KEY) ?? 0.8);
+    const volume = Number.isFinite(saved) ? Math.min(1, Math.max(0, saved)) : 0.8;
+    this.state = { ref: null, status: 'idle', second: 0, failures: 0, volume };
+    this.audio.preload = 'auto';
+    this.audio.volume = volume;
+
+    this.audio.addEventListener('canplay', () => {
+      if (this.state.status === 'loading' && !this.wantsToPlay) this.update({ status: 'ready' });
+    });
+    this.audio.addEventListener('playing', () => {
+      if (!this.source) return;
+      this.clearStall();
+      const first = this.state.status !== 'playing';
+      this.update({ status: 'playing', failures: 0 });
+      this.tick();
+      if (first) this.source.onStarted();
+    });
+    this.audio.addEventListener('waiting', () => this.watchStall());
+    this.audio.addEventListener('ended', () => {
+      this.wantsToPlay = false;
+      this.clearStall();
+      sessionStorage.removeItem(POSITION_KEY);
+      this.emitFrame(this.audio.duration);
+      this.update({ status: 'ended', second: Math.round(this.audio.duration) });
+      this.source?.onCompleted();
+    });
+    this.audio.addEventListener('error', () => {
+      if (this.source && this.audio.getAttribute('src')) this.fail(`media-${this.audio.error?.code ?? 0}`);
+    });
+  }
+
+  subscribe = (listener: () => void) => {
+    this.listeners.add(listener);
+    return () => void this.listeners.delete(listener);
+  };
+  getState = () => this.state;
+
+  /** Avance continuo para el anillo, sin volver a pintar React en cada fotograma. */
+  onFrame(listener: (seconds: number) => void) {
+    this.frameListeners.add(listener);
+    listener(this.audio.currentTime || 0);
+    return () => void this.frameListeners.delete(listener);
+  }
+
+  /** Deja un clip preparado. Repetir la misma referencia no hace nada. */
+  load(source: ClipSource) {
+    if (this.source?.ref === source.ref) {
+      this.source = source;
+      return;
+    }
+    this.stop();
+    this.source = source;
+    this.update({ ref: source.ref, failures: 0 });
+    void this.fetch();
+  }
+
+  async play() {
+    if (!this.source || this.state.status === 'playing') return;
+    this.wantsToPlay = true;
+    if (this.state.status === 'error') return this.fetch();
+    if (this.state.status === 'ended') this.audio.currentTime = 0;
+    // Con el archivo puesto se arranca ya, salvo si aún se está recuperando la posición.
+    if ((this.state.status !== 'loading' || this.sourced) && !this.seeking) await this.start();
+  }
+
+  pause() {
+    if (this.state.status !== 'playing') return;
+    this.wantsToPlay = false;
+    this.clearStall();
+    this.audio.pause();
+    this.update({ status: 'paused' });
+  }
+
+  /** Corta el sonido y suelta la descarga pendiente. */
+  stop() {
+    this.wantsToPlay = false;
+    this.clearStall();
+    this.request++;
+    this.source = null;
+    this.audio.pause();
+    if (this.audio.getAttribute('src')) {
+      this.audio.removeAttribute('src');
+      this.audio.load();
+    }
+    this.emitFrame(0);
+    this.update({ ref: null, status: 'idle', second: 0, failures: 0 });
+  }
+
+  setVolume(volume: number) {
+    this.audio.volume = volume;
+    localStorage.setItem(VOLUME_KEY, String(volume));
+    this.update({ volume });
+  }
+
+  private async fetch() {
+    const source = this.source;
+    if (!source) return;
+    const request = ++this.request;
+    this.sourced = false;
+    this.update({ status: 'loading', second: 0 });
+    this.emitFrame(0);
+    // Si se carga y se suelta en el mismo instante, no llega a pedirse nada.
+    await Promise.resolve();
+    if (request !== this.request) return;
+    try {
+      const url = await source.url();
+      if (request !== this.request) return;
+      this.audio.src = url;
+      this.audio.load();
+      this.sourced = true;
+      const saved = JSON.parse(sessionStorage.getItem(POSITION_KEY) ?? 'null') as { ref: string; at: number } | null;
+      if (source.resume && saved?.ref === source.ref) {
+        this.seeking = true;
+        await this.seekWhenReady(saved.at, request);
+        this.seeking = false;
+        if (request !== this.request) return;
+      }
+      if (this.wantsToPlay) await this.start();
+    } catch {
+      if (request === this.request) this.fail('sin-respuesta');
+    }
+  }
+
+  /** `currentTime` solo se sostiene cuando el archivo ya tiene duración. */
+  private seekWhenReady(at: number, request: number) {
+    const apply = () => {
+      if (request !== this.request) return;
+      this.audio.currentTime = at;
+      this.emitFrame(at);
+      this.update({ second: Math.floor(at) });
+    };
+    if (this.audio.readyState >= 1) {
+      apply();
+      return Promise.resolve();
+    }
+    return new Promise<void>((done) => {
+      const onReady = () => {
+        this.audio.removeEventListener('loadedmetadata', onReady);
+        apply();
+        done();
+      };
+      this.audio.addEventListener('loadedmetadata', onReady);
+    });
+  }
+
+  private async start() {
+    this.watchStall();
+    try {
+      await this.audio.play();
+    } catch (error) {
+      const name = error instanceof DOMException ? error.name : '';
+      if (name !== 'NotAllowedError') return; // El evento `error` ya cuenta los fallos del archivo.
+      this.wantsToPlay = false;
+      this.clearStall();
+      this.update({ status: 'blocked' });
+    }
+  }
+
+  private fail(reason: string) {
+    this.wantsToPlay = false;
+    this.clearStall();
+    this.audio.pause();
+    const failures = this.state.failures + 1;
+    this.update({ status: 'error', failures });
+    this.source?.onFailed(failures, reason);
+  }
+
+  private watchStall() {
+    this.clearStall();
+    this.stall = window.setTimeout(() => this.fail('sin-sonido'), STALL_MS);
+  }
+  private clearStall() {
+    window.clearTimeout(this.stall);
+  }
+
+  private tick = () => {
+    cancelAnimationFrame(this.frame);
+    if (this.state.status !== 'playing') return;
+    const at = this.audio.currentTime;
+    this.emitFrame(at);
+    if (Math.floor(at) !== this.state.second) {
+      this.update({ second: Math.floor(at) });
+      if (this.source) sessionStorage.setItem(POSITION_KEY, JSON.stringify({ ref: this.source.ref, at }));
+    }
+    this.frame = requestAnimationFrame(this.tick);
+  };
+  private emitFrame(seconds: number) {
+    for (const listener of this.frameListeners) listener(seconds);
+  }
+  private update(changes: Partial<PlayerState>) {
+    this.state = { ...this.state, ...changes };
+    for (const listener of this.listeners) listener();
+  }
+}

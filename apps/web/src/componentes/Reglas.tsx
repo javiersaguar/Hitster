@@ -1,0 +1,33 @@
+import type { ReactElement } from 'react';
+import { Dialogo } from './Dialogo';
+
+export function Reglas({ trigger }: { trigger: ReactElement }) {
+  return (
+    <Dialogo trigger={trigger} title="Cómo se juega">
+      <div className="reglas">
+        <h3>El turno</h3>
+        <ol>
+          <li>Escuchad diez segundos de una canción.</li>
+          <li>Arrastrad la carta al hueco de vuestra línea donde encaja su año.</li>
+          <li>Los demás equipos pueden hacer HITSTER si creen que va en otro sitio.</li>
+          <li>Se revela el año, el título y el artista. Si acertasteis, la carta es vuestra.</li>
+        </ol>
+        <p>Si el año coincide con el de una carta de la línea, valen los dos lados.</p>
+        <h3>Las fichas</h3>
+        <dl>
+          <div><dt>Comprar una carta</dt><dd>2 fichas, entre turnos</dd></div>
+          <div><dt>HITSTER</dt><dd>1 ficha, aciertes o no</dd></div>
+          <div><dt>Escuchar la parte icónica</dt><dd>1 ficha, en Primeros 10 s</dd></div>
+          <div><dt>Acertar artista y título</dt><dd>Se dicen en voz alta. Al ver la solución, sumáis 1 ficha, hasta un máximo de 5</dd></div>
+        </dl>
+        <h3>El HITSTER</h3>
+        <p>
+          Cada rival puede elegir un hueco libre. Si el equipo del turno falla, la carta se la lleva el primer rival que confirmó un hueco
+          correcto. Si nadie acierta, se descarta.
+        </p>
+        <h3>Ganar</h3>
+        <p>Gana el primer equipo que reúne 10 cartas, contando la inicial.</p>
+      </div>
+    </Dialogo>
+  );
+}

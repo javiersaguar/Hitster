@@ -1,0 +1,323 @@
+/* Inicio */
+.inicio {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-items: center;
+  min-height: 100dvh;
+  overflow: hidden;
+  padding: clamp(1.25rem, 5vw, 5rem);
+}
+.surcos-arte {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+}
+.surcos-arte path {
+  stroke: var(--panel-alto);
+}
+.surcos-arte .surco-vivo {
+  stroke: var(--violeta);
+  stroke-width: 4;
+}
+.arte-galleta {
+  fill: var(--violeta);
+}
+.arte-agujero {
+  fill: var(--fondo);
+}
+.inicio-texto {
+  display: grid;
+  gap: 1.25rem;
+  justify-items: start;
+  width: fit-content;
+  max-width: 38rem;
+}
+.inicio h1 {
+  font-size: clamp(3.2rem, 8vw, 6rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 0.95;
+}
+.inicio p:not(.nota) {
+  max-width: 28ch;
+  font-size: 1.35rem;
+}
+.inicio-botones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+.inicio-botones .boton {
+  min-height: 3.5rem;
+}
+
+/* Configuración */
+.configuracion {
+  display: grid;
+  grid-template: 'cabecera cabecera' auto 'equipos modo' 1fr 'accion accion' auto / minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1.5rem clamp(1.5rem, 5vw, 5rem);
+  min-height: 100dvh;
+}
+.configuracion > header {
+  grid-area: cabecera;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+  padding: 1.25rem 1.5rem 0;
+}
+.configuracion h1 {
+  font-size: 2.4rem;
+}
+.configuracion h2,
+.config-modo legend {
+  margin-bottom: 0.9rem;
+  font: 700 1.4rem/1.1 var(--titular);
+}
+.config-equipos {
+  grid-area: equipos;
+  padding-left: 1.5rem;
+}
+.config-equipos ul {
+  display: grid;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+.config-equipos li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.9rem;
+}
+.config-equipos li .galleta {
+  width: 2.75rem;
+  margin-top: 1.75rem;
+}
+.config-equipos li .boton-plano {
+  margin-top: 1.75rem;
+}
+.config-modo {
+  grid-area: modo;
+  display: grid;
+  align-content: start;
+  gap: 1.75rem;
+  padding-right: 1.5rem;
+}
+.modo {
+  position: relative;
+  display: grid;
+  gap: 0.35rem;
+  margin-bottom: 0.75rem;
+  padding: 1rem 1.1rem;
+  border: 2px solid var(--raya);
+  border-radius: var(--radio);
+  cursor: pointer;
+}
+.modo input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.modo strong {
+  font: 700 1.25rem/1.2 var(--titular);
+}
+.modo > span {
+  color: var(--suave);
+}
+.modo:has(:checked) {
+  border-color: var(--violeta);
+  background: var(--panel);
+}
+.modo:has(:checked) strong::after {
+  content: 'Elegido';
+  margin-left: 0.75rem;
+  color: var(--violeta);
+  font: 650 0.95rem var(--cuerpo);
+}
+.modo:has(:focus-visible) {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+.modo-esquema {
+  width: 100%;
+  height: auto;
+  margin-top: 0.5rem;
+}
+.esquema-cancion {
+  fill: var(--raya);
+}
+.esquema-corte {
+  fill: var(--suave);
+}
+.modo:has(:checked) .esquema-corte {
+  fill: var(--violeta);
+}
+.config-sonido {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+}
+.config-sonido h2 {
+  margin: 0;
+}
+.configuracion .accion {
+  grid-area: accion;
+}
+
+/* Final */
+.final {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  min-height: 100dvh;
+}
+.final-placa {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.5rem 2rem;
+  padding: clamp(1.5rem, 6vh, 4rem) clamp(1rem, 5vw, 5rem);
+  background: var(--panel);
+}
+.final[data-ganador='true'] .final-placa {
+  background: var(--equipo);
+  color: var(--tinta);
+}
+.final-placa .galleta {
+  width: clamp(5rem, 18vh, 9rem);
+  outline: 6px solid var(--tinta);
+  transition:
+    opacity 280ms var(--salida),
+    transform 280ms var(--salida);
+}
+.final-placa .titular {
+  font-size: clamp(2.4rem, 7vw, 5.5rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+.final-placa p {
+  margin-top: 0.5rem;
+  font-size: 1.25rem;
+}
+.final-cartas {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 0.5rem;
+  padding: 0 clamp(1rem, 5vw, 5rem);
+}
+.final-cartas .carta {
+  --ancho: 7rem;
+  width: 100%;
+  height: 100%;
+}
+/* Las diez cartas se reparten una detrás de otra. Ocurre una vez por partida. */
+.final-cartas li {
+  transition:
+    opacity 280ms var(--salida),
+    transform 280ms var(--salida);
+}
+.final-cartas li:nth-child(2) { transition-delay: 40ms; }
+.final-cartas li:nth-child(3) { transition-delay: 80ms; }
+.final-cartas li:nth-child(4) { transition-delay: 120ms; }
+.final-cartas li:nth-child(5) { transition-delay: 160ms; }
+.final-cartas li:nth-child(6) { transition-delay: 200ms; }
+.final-cartas li:nth-child(7) { transition-delay: 240ms; }
+.final-cartas li:nth-child(8) { transition-delay: 280ms; }
+.final-cartas li:nth-child(9) { transition-delay: 320ms; }
+.final-cartas li:nth-child(10) { transition-delay: 360ms; }
+@starting-style {
+  .final-placa .galleta {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  .final-cartas li {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+}
+.final-resto {
+  flex: 1;
+  align-content: start;
+  margin: 0;
+  padding: 0 clamp(1rem, 5vw, 5rem);
+}
+.final-resto > li {
+  grid-template-columns: 17rem minmax(0, 1fr);
+}
+
+.vacio {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1rem;
+  min-height: 100dvh;
+  padding: 1.5rem;
+  text-align: center;
+}
+
+@media (max-width: 1200px) {
+  .final-cartas {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .final-placa {
+    gap: 1rem;
+  }
+  .final-placa .galleta {
+    width: 4rem;
+    outline-width: 4px;
+  }
+  .final-cartas {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.35rem;
+  }
+  .configuracion h1 {
+    padding-inline: 0.5rem;
+  }
+  .inicio {
+    align-items: end;
+    padding-bottom: 2rem;
+  }
+  .surcos-arte {
+    height: 50%;
+  }
+  .inicio-texto {
+    width: auto;
+  }
+  .configuracion {
+    grid-template: 'cabecera' auto 'equipos' auto 'modo' 1fr 'accion' auto / minmax(0, 1fr);
+  }
+  .config-equipos,
+  .config-modo {
+    padding-inline: 1rem;
+  }
+  .configuracion > header {
+    padding-inline: 0.5rem;
+  }
+  .configuracion h1 {
+    font-size: 1.9rem;
+  }
+  .final-resto > li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .final-cartas li {
+    transition-delay: 0ms;
+  }
+  @starting-style {
+    .final-placa .galleta,
+    .final-cartas li {
+      transform: none;
+    }
+  }
+}

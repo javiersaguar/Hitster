@@ -1,0 +1,115 @@
+import { CheckCircleIcon, HandPalmIcon, ProhibitIcon } from '@phosphor-icons/react';
+import { useState } from 'react';
+import { FichaIcono, Precio, fichas } from '../componentes/Ficha';
+import { Linea } from '../componentes/Linea';
+import { Titular } from '../componentes/Titular';
+import { gapLabel, lowerFirst } from '../contrato/huecos';
+import type { GameView, RoundResult, RoundView, TokenMovement } from '../contrato/tipos';
+import type { GameSession } from '../partida/usePartida';
+
+const reasons: Record<TokenMovement['reason'], string> = {
+  answer: 'por acertar artista y título',
+  challenge: 'por el HITSTER',
+  hint: 'por la parte icónica',
+  hint_refund: 'devuelta, la pista no cargó',
+  purchase: 'por comprar una carta',
+};
+
+interface Props {
+  game: GameView;
+  round: RoundView;
+  result: RoundResult;
+  session: GameSession;
+  onFinish: (() => void) | null;
+}
+
+export function Resultado({ game, round, result, session, onFinish }: Props) {
+  const nameOf = (id: string) => game.teams.find((t) => t.id === id)!.name;
+  const active = game.teams.find((t) => t.id === round.teamId)!;
+  const before = active.cards.filter((c) => c.id !== result.card.id);
+  const { card, answer } = result;
+  const winner = result.awardedTo && nameOf(result.awardedTo);
+  const late = result.challenges.filter((c) => c.correct && !c.won && !result.placementCorrect);
+  const tone = result.placementCorrect ? 'acierto' : winner ? 'desafio' : 'descarte';
+  const Icon = result.placementCorrect ? CheckCircleIcon : winner ? HandPalmIcon : ProhibitIcon;
+  const [awardError, setAwardError] = useState<string | null>(null);
+  const canAward = !answer.tokenAwarded && !answer.atTokenCap;
+
+  const award = async () => {
+    setAwardError(null);
+    const ok = await session.send({ type: 'AwardSpokenAnswer' });
+    if (!ok) setAwardError('No se ha podido sumar la ficha.');
+  };
+
+  return (
+    <>
+      <div className="cartel cartel-solucion" data-tono={tone}>
+        <div className="resultado-funda">
+          <b>{card.year}</b>
+          <strong>{card.title}</strong>
+          <span>{card.artist}</span>
+        </div>
+        <div className="resultado-texto">
+          <p className="resultado-marca">
+            <Icon weight="fill" aria-hidden />
+            {result.placementCorrect ? 'Acierto' : winner ? 'Gana el HITSTER' : 'Carta descartada'}
+          </p>
+          <Titular>{winner ? `Carta para ${winner}` : 'Nadie se lleva la carta'}</Titular>
+          <p className="entradilla">
+            Es de {card.year} y estaba puesta {lowerFirst(gapLabel(before, round.placement!.gap))}. {result.placementCorrect ? 'Encaja.' : 'No encaja.'}
+            {late.map((c) => ` El hueco de ${nameOf(c.teamId)} también valía, pero se confirmó después.`)}
+          </p>
+          {canAward && (
+            <button type="button" className="boton boton-ficha" disabled={session.busy} onClick={() => void award()}>
+              Sumar 1 ficha <Precio n={1} />
+            </button>
+          )}
+          {answer.tokenAwarded && (
+            <p className="nota" role="status">
+              Ficha sumada: artista y título acertados.
+            </p>
+          )}
+          {answer.atTokenCap && (
+            <p className="nota">
+              Artista y título correctos, pero {active.name} ya está en el máximo de {fichas(game.config.maxTokens)}
+            </p>
+          )}
+          {awardError && (
+            <p className="campo-error" role="alert">
+              {awardError}
+            </p>
+          )}
+          {(result.movements.length > 0 || answer.atTokenCap) && (
+            <ul className="resultado-fichas" aria-label="Fichas de este turno">
+              {result.movements.map((m, i) => (
+                <li key={i}>
+                  <FichaIcono />
+                  <b>
+                    {m.amount > 0 ? '+' : '-'}
+                    {fichas(Math.abs(m.amount))}
+                  </b>{' '}
+                  {nameOf(m.teamId)}, {reasons[m.reason]}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+
+      <Linea team={active} teams={game.teams} round={round} note={result.awardedTo && !result.placementCorrect ? `La carta pasa a la línea de ${winner}` : undefined} />
+
+      <footer className="accion">
+        <p>{onFinish ? `${winner}: ${game.config.targetCards} de ${game.config.targetCards} cartas.` : winner ? `Al aceptar, la carta pasa a la línea de ${winner}.` : ''}</p>
+        {onFinish ? (
+          <button type="button" className="boton-principal" onClick={onFinish}>
+            Ver el final
+          </button>
+        ) : (
+          <button type="button" className="boton-principal" disabled={session.busy} onClick={() => void session.send({ type: 'Continue' })}>
+            Aceptar
+          </button>
+        )}
+      </footer>
+    </>
+  );
+}

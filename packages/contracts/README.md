@@ -1,0 +1,53 @@
+# Contrato HTTP v1 para la interfaz
+
+Los tipos públicos están en `@hitster/contracts`. El flujo mantiene las fases, los campos y los comandos que usa el simulador de la interfaz. Importar con `import type` al consumir únicamente tipos.
+
+La cookie `hitster_group` se establece en la primera creación. Para que el navegador la use también al pedir audio, configurar un proxy en Vite para `/games` y `/groups` al puerto `5174` y usar URLs relativas. Durante desarrollo, la prueba de sonido puede seguir usando su audio propio en la web.
+
+| Operación | Petición | Respuesta |
+| --- | --- | --- |
+| Crear partida | `POST /games` con `CreateGameInput` | `201` y `CommandResult` |
+| Recuperar partida en curso | `GET /games/current` | `GameView` o `null` |
+| Consultar partida | `GET /games/:id` | `GameView`. `404` con respuesta vacía si no pertenece al grupo. |
+| Aplicar acción | `POST /games/:id/commands` con `CommandEnvelope` | `CommandResult` con la versión vigente. |
+| Escuchar clip | `GET /games/:id/audio/:ref` | Audio WAV o MP3. Admite rangos de bytes. |
+| Avisar sobre una respuesta | `POST /games/:id/answer-reports` con `{ roundId, field }` | `CommandResult` sin cambiar de versión. `field` es `artist` o `title`. |
+| Crear otro grupo habitual | `POST /groups` | `{ ok: true }` y nueva cookie. Las partidas anteriores quedan en el grupo previo. |
+
+## Ejemplos de entrada
+
+```json
+{
+  "mode": "intro",
+  "teams": [
+    { "name": "Salón", "badge": 0 },
+    { "name": "Cocina", "badge": 1 }
+  ]
+}
+```
+
+```json
+{
+  "commandId": "accion-local-001",
+  "expectedVersion": 1,
+  "command": { "type": "StartGame" }
+}
+```
+
+```json
+{
+  "commandId": "accion-local-003",
+  "expectedVersion": 3,
+  "command": { "type": "ReportPlayback", "clip": "main", "event": "started", "roundId": "turno-1" }
+}
+```
+
+El equipo activo se sortea. La versión inicial es 1. Para reproducir la primera ronda, crear la partida, ejecutar `StartGame` y `StartTurn`, leer `round.main.ref` y servir la URL de audio.
+
+## Recuperación y errores
+
+- Tras un fallo de transporte, reenviar el mismo `commandId` con el mismo comando. Si ya fue aplicado, devuelve el estado actual y el saldo queda intacto.
+- En `version_conflict` se indica la versión vigente. La interfaz puede actualizar la vista y pedir confirmación. Al notificar reproducción, incluir `roundId` para que una respuesta atrasada no modifique otro turno.
+- La pista aparece en `round.hint` en modo `intro`. Antes de cobrar se comprueba que existe el archivo. Tras dos fallos, el cliente puede enviar `ReportHintFailure`. `ReplaceCard` reemplaza un clip principal que falla en `listening`.
+- `pendingRivals` contiene los rivales que aún pueden decidir. `Reveal` se acepta cuando la lista queda vacía. La vista incluye `round.result` con el año, los huecos válidos, el resultado de cada desafío y los movimientos de fichas.
+- Las escrituras devuelven `400` para configuración inválida, `404` para partida ajena o ausente, `409` para conflicto de versión y `422` para una acción rechazada por reglas. En respuestas de partida, el cliente debe leer `CommandResult` también en esos estados.

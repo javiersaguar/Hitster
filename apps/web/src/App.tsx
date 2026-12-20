@@ -1,0 +1,68 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import { ClientProvider } from './componentes/Cliente';
+import type { GameClient } from './contrato/cliente';
+import type { GameView } from './contrato/tipos';
+import { Configuracion, type Setup } from './pantallas/Configuracion';
+import { Inicio } from './pantallas/Inicio';
+import { Partida } from './pantallas/Partida';
+
+/** Rutas en el fragmento de la URL: recargar a mitad de turno vuelve a la partida. */
+const routes = { home: '#/', setup: '#/nueva', game: (id: string) => `#/partida/${id}` };
+
+function useHash(): string {
+  const [hash, setHash] = useState(location.hash || routes.home);
+  useEffect(() => {
+    const update = () => setHash(location.hash || routes.home);
+    window.addEventListener('hashchange', update);
+    return () => window.removeEventListener('hashchange', update);
+  }, []);
+  return hash;
+}
+
+const go = (hash: string) => {
+  location.hash = hash;
+};
+
+/** `tools` son los controles del simulador. Con la API real no se pasan. */
+export function App({ client, tools }: { client: GameClient; tools?: ReactNode }) {
+  const hash = useHash();
+  const [saved, setSaved] = useState<GameView | null>(null);
+  const [previous, setPrevious] = useState<Setup | null>(null);
+  const gameId = hash.match(/^#\/partida\/(.+)$/)?.[1];
+
+  useEffect(() => {
+    if (gameId) return;
+    let alive = true;
+    void client
+      .getCurrentGame()
+      .then((game) => alive && setSaved(game))
+      .catch(() => alive && setSaved(null));
+    return () => {
+      alive = false;
+    };
+  }, [client, gameId, hash]);
+
+  const rematch = (game: GameView) => {
+    setPrevious({ mode: game.mode, teams: game.teams.map(({ name, badge }) => ({ name, badge })) });
+    go(routes.setup);
+  };
+
+  return (
+    <ClientProvider value={client}>
+      {gameId ? (
+        <Partida key={gameId} gameId={gameId} tools={tools} onExit={() => go(routes.home)} onRematch={rematch} />
+      ) : hash === routes.setup ? (
+        <Configuracion previous={previous} replacesSavedGame={!!saved} onStart={(id) => go(routes.game(id))} onBack={() => go(routes.home)} />
+      ) : (
+        <Inicio
+          saved={saved}
+          onCreate={() => {
+            setPrevious(null);
+            go(routes.setup);
+          }}
+          onResume={() => saved && go(routes.game(saved.id))}
+        />
+      )}
+    </ClientProvider>
+  );
+}

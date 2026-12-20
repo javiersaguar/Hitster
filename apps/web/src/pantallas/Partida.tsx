@@ -1,0 +1,63 @@
+import { useState, type CSSProperties, type ReactNode } from 'react';
+import { Cabecera } from '../componentes/Cabecera';
+import { useClient } from '../componentes/Cliente';
+import type { GameView } from '../contrato/tipos';
+import { badgeColor } from '../marca';
+import { useGame } from '../partida/usePartida';
+import { Desafio } from './Desafio';
+import { EntreTurnos } from './EntreTurnos';
+import { Final } from './Final';
+import { Resultado } from './Resultado';
+import { Ronda } from './Ronda';
+
+interface Props {
+  gameId: string;
+  tools?: ReactNode;
+  onExit: () => void;
+  onRematch: (game: GameView) => void;
+}
+
+/** Elige la pantalla según la fase. Toda la partida pasa por aquí. */
+export function Partida({ gameId, tools, onExit, onRematch }: Props) {
+  const session = useGame(useClient(), gameId);
+  const { game, missing, error, retry } = session;
+  const [sawLastRound, setSawLastRound] = useState(false);
+
+  if (missing) {
+    return (
+      <main className="vacio">
+        <h1>Esta partida ya no está</h1>
+        <p>Puede que se haya cerrado al empezar otra.</p>
+        <button type="button" className="boton-principal" onClick={onExit}>
+          Volver al inicio
+        </button>
+      </main>
+    );
+  }
+  if (!game) return <main className="vacio" aria-busy="true" />;
+
+  const { round, phase } = game;
+  const result = round?.result ?? null;
+  if (phase === 'finished' && (!result || sawLastRound)) return <Final game={game} onRematch={() => onRematch(game)} onExit={onExit} />;
+
+  const active = game.teams.find((t) => t.id === game.activeTeamId)!;
+  return (
+    <main className="mesa" data-fase={phase} style={{ '--equipo': badgeColor(active.badge) } as CSSProperties}>
+      <Cabecera game={game} kicker={phase === 'between_turns' ? 'Siguiente' : 'Turno de'} tools={tools} onExit={onExit} />
+      {error && (
+        <div className="aviso aviso-mesa" role="alert">
+          <p>{error.message}</p>
+          <button type="button" className="boton" onClick={retry ?? session.clearError}>
+            {retry ? 'Reintentar' : 'Entendido'}
+          </button>
+        </div>
+      )}
+      {phase === 'between_turns' && <EntreTurnos game={game} session={session} />}
+      {round && (phase === 'listening' || phase === 'placing') && <Ronda key={round.id} game={game} round={round} session={session} />}
+      {round && phase === 'challenging' && <Desafio game={game} round={round} session={session} />}
+      {round && result && (
+        <Resultado game={game} round={round} result={result} session={session} onFinish={phase === 'finished' ? () => setSawLastRound(true) : null} />
+      )}
+    </main>
+  );
+}

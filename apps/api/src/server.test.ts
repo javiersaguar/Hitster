@@ -1,0 +1,135 @@
+import { randomUUID } from 'node:crypto';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import type { FastifyInstance } from 'fastify';
+import { Pool } from 'pg';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { Command, CommandResult, GameView } from '@hitster/contracts';
+import { demoSongs } from '../../../fixtures/songs.ts';
+import { demoWave } from '../../../fixtures/wave.ts';
+import { migrate } from './database.ts';
+import { buildServer } from './server.ts';
+
+const url = process.env.HITSTER_TEST_DATABASE_URL;
+
+describe.skipIf(!url)('API con PostgreSQL', () => {
+  const schema = `hitster_test_${randomUUID().replaceAll('-', '')}`;
+  let admin: Pool;
+  let pool: Pool;
+  let dir: string;
+  let app: FastifyInstance;
+
+  beforeAll(async () => {
+    admin = new Pool({ connectionString: url });
+    await admin.query(`CREATE SCHEMA ${schema}`);
+    pool = new Pool({ connectionString: url, options: `-c search_path=${schema}` });
+    await migrate(pool);
+    dir = await mkdtemp(join(tmpdir(), 'hitster-audio-test-'));
+    await writeFile(join(dir, 'test-intro.wav'), demoWave(1, false));
+    await writeFile(join(dir, 'test-iconic.wav'), demoWave(1, true));
+    for (const song of demoSongs) {
+      await pool.query(`
+        INSERT INTO catalog_songs (id, family_id, metadata, intro_file, iconic_file)
+        VALUES ($1, $2, $3, $4, $5)
+      `, [song.id, song.familyId, { ...song, familyFriendly: true }, 'test-intro.wav', 'test-iconic.wav']);
+    }
+    app = await buildServer(pool, dir);
+  });
+
+  afterAll(async () => {
+    await app?.close();
+    await pool?.end();
+    if (admin) {
+      await admin.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`);
+      await admin.end();
+    }
+    if (dir) await rm(dir, { recursive: true, force: true });
+  });
+
+  it('conserva estado, distingue sesiones, sirve audio por rango y evita doble gasto o revelación', async () => {
+    const input = {
+      mode: 'intro',
+      teams: [{ name: 'Salón', badge: 0 }, { name: 'Cocina', badge: 1 }, { name: 'Terraza', badge: 2 }],
+    };
+    expect((await app.inject('/games/current')).json()).toBeNull();
+
+    const creation = await app.inject({ method: 'POST', url: '/games', payload: input });
+    expect(creation.statusCode).toBe(201);
+    const cookie = (creation.headers['set-cookie'] as string).split(';')[0]!;
+    const headers = { cookie };
+    let game = creation.json<{ game: GameView }>().game;
+    const gamePath = `/games/${game.id}`;
+
+    const send = async (command: Command, commandId = randomUUID() as string, version = game.version) =>
+      app.inject({
+        method: 'POST',
+        url: `${gamePath}/commands`,
+        headers,
+        payload: { commandId, expectedVersion: version, command },
+      });
+    const commit = async (command: Command): Promise<void> => {
+      const result = (await send(command)).json<CommandResult>();
+      if (!result.ok) throw new Error(result.error.message);
+      game = result.game;
+    };
+
+    expect((await app.inject(gamePath)).statusCode).toBe(404);
+    expect((await app.inject({ url: '/games/current', headers })).json().id).toBe(game.id);
+    expect((await app.inject({ method: 'POST', url: '/games', headers, payload: input })).statusCode).toBe(422);
+    await commit({ type: 'StartGame' });
+
+    const teamId = game.activeTeamId;
+    const version = game.version;
+    const commandId = 'purchase-once';
+    const buy: Command = { type: 'BuyCard', teamId };
+    const [left, right] = await Promise.all([send(buy, commandId, version), send(buy, commandId, version)]);
+    expect(left.json()).toEqual(right.json());
+    game = left.json<{ game: GameView }>().game;
+    expect(game.teams.find((team) => team.id === teamId)?.tokens).toBe(0);
+    expect(game.teams.find((team) => team.id === teamId)?.cards).toHaveLength(2);
+    expect((await send({ type: 'StartTurn' }, 'old-version', version)).statusCode).toBe(409);
+
+    await commit({ type: 'StartTurn' });
+    const clip = `${gamePath}/audio/${game.round!.main.ref}`;
+    expect(game.round?.hint?.ref).toBeNull();
+    expect((await app.inject(clip)).statusCode).toBe(404);
+    const audio = await app.inject({ url: clip, headers: { ...headers, range: 'bytes=0-43' } });
+    expect(audio.statusCode).toBe(206);
+    expect(audio.rawPayload.length).toBe(44);
+    expect(audio.rawPayload.subarray(0, 4).toString()).toBe('RIFF');
+    expect((await app.inject({ url: clip, headers: { ...headers, range: 'bytes=900000-' } })).statusCode).toBe(416);
+
+    await commit({ type: 'ReportPlayback', clip: 'main', event: 'started' });
+    const restored = await buildServer(pool, dir);
+    try {
+      expect((await restored.inject({ url: gamePath, headers })).json().round.main.status).toBe('in_progress');
+    } finally {
+      await restored.close();
+    }
+    await commit({ type: 'ReportPlayback', clip: 'main', event: 'completed' });
+    const visible = game.teams.find((team) => team.id === teamId)!.cards;
+    await commit({
+      type: 'SubmitPlacement',
+      gap: { leftCardId: visible[0]!.id, rightCardId: visible[1]!.id },
+      answer: { artist: 'posible artista', title: 'posible título' },
+    });
+    expect((await app.inject({ url: clip, headers })).statusCode).toBe(404);
+    expect(game.round?.result).toBeNull();
+    expect(JSON.stringify(game)).not.toContain('posible artista');
+    const [rival1, rival2] = game.round!.pendingRivals;
+    await commit({ type: 'Challenge', teamId: rival1!, gap: { leftCardId: null, rightCardId: visible[0]!.id } });
+    await commit({ type: 'PassChallenge', teamId: rival2! });
+    await commit({ type: 'Reveal' });
+    expect(game.round?.result?.card.year).toBeGreaterThanOrEqual(1950);
+    expect(game.round?.result?.challenges).toHaveLength(1);
+
+    const report = { method: 'POST' as const, url: `${gamePath}/answer-reports`, headers, payload: { roundId: game.round!.id, field: 'title' } };
+    expect((await app.inject(report)).statusCode).toBe(200);
+    expect((await app.inject(report)).statusCode).toBe(200);
+    expect((await pool.query('SELECT count(*)::int AS count FROM answer_reports')).rows[0].count).toBe(1);
+
+    const counts = await pool.query('SELECT count(*)::int AS count FROM group_exposures WHERE game_id = $1', [game.id]);
+    expect(counts.rows[0].count).toBe(5);
+  });
+});

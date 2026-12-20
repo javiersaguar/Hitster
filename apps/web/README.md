@@ -1,0 +1,99 @@
+# Interfaz del juego
+
+Partida completa para una tableta compartida y de 2 a 8 equipos. Las pantallas hablan solo
+con `GameClient`: en local pueden usar el simulador o la API. La carta del turno se arrastra
+hasta un hueco; el artista y el título se dicen en voz alta.
+
+«Microsurco» es un nombre provisional. Se cambia en `src/marca.ts` y en `index.html`.
+
+## Ejecutar la demo simulada
+
+```bash
+cd apps/web
+npm install --no-package-lock
+npm run dev
+```
+
+Abre http://localhost:5273. El lockfile lo genera el agente 2 desde la raíz, por eso aquí no se crea.
+
+Para enseñarla desde otro dispositivo de la misma red: `npm run dev -- --host`.
+
+Las canciones y los artistas son inventados y el audio se sintetiza en el navegador.
+
+## Jugar contra la API
+
+La API tiene que estar en `http://127.0.0.1:5174`. Vite reenvía `/games` y `/groups` a ese puerto
+para que la cookie de grupo y el audio viajen por el mismo origen.
+
+```bash
+cd apps/web
+npm run dev:api
+```
+
+Abre http://localhost:5273. La prueba de sonido sigue usando el audio propio de la web.
+
+## Probar casos difíciles
+
+En **Opciones > Simulador**, durante una partida simulada, se puede hacer fallar el siguiente
+fragmento una vez o siempre, acortar la escucha a 2 segundos en partidas nuevas y ver la solución
+del turno.
+
+La solución está en el almacenamiento del navegador. Es aceptable en la demo, y la API real no
+envía la canción oculta antes de revelar.
+
+## Pruebas
+
+```bash
+npm test                         # reglas del simulador y cliente HTTP
+npx playwright install chromium  # solo la primera vez
+npm run test:e2e                 # partidas simuladas en el navegador
+npm run test:e2e:api             # el mismo guion contra la API
+npm run build                    # tipos y versión de producción
+```
+
+| Archivo | Qué comprueba |
+| --- | --- |
+| `e2e/partida.spec.ts` | Dos equipos hasta la décima carta, con compras, desafío y revancha. Victoria por compra. |
+| `e2e/ronda-tres.spec.ts` | Tres equipos con dos desafíos. Empate de año y orden de confirmación. |
+| `e2e/audio.spec.ts` | Diez segundos en cada modo, repetición, reintento, cambio de canción y devolución de la pista. |
+| `e2e/recuperacion.spec.ts` | Recargas a media escucha y a medio desafío, y respuestas perdidas sin doble cobro. |
+| `e2e/teclado.spec.ts` | Una ronda entera sin ratón. |
+| `e2e/accesibilidad.spec.ts` | Axe AA en cada pantalla, 320 px con ocho equipos, tamaño táctil y movimiento reducido. |
+| `e2e/api.spec.ts` | El guion de la sección 8 contra la API: dos y tres equipos, ambos modos, fallo de audio, recarga, teclado y revancha. |
+
+`accesibilidad` y `ronda-tres` se ejecutan también con un móvil emulado. `test:e2e:api` necesita la
+API, PostgreSQL y el contenedor `hitster-motor-db-1` para leer la canción oculta solo en la prueba.
+
+## Cómo está montado
+
+```
+src/contrato/      Tipos, interfaz GameClient y cálculo de huecos
+src/api/           Cliente HTTP de la partida
+src/simulador/     Motor, catálogo inventado, sintetizador y cliente simulado
+src/audio/         Reproductor único y su unión con el turno
+src/partida/       Estado de la partida y envío de comandos
+src/pantallas/     Una pantalla por fase
+src/componentes/   Disco, línea temporal, cartas, fichas y diálogos
+src/estilos/       base, mesa y pantallas
+prototipos/        Las tres direcciones visuales exploradas
+```
+
+Las pantallas solo conocen `GameClient`. `src/main.tsx` elige el simulador o `HttpClient` según
+`VITE_HITSTER_API`. Lo que falta por acordar está en [PETICIONES.md](PETICIONES.md).
+
+Los prototipos se ven en http://localhost:5273/prototipos/ronda.html mientras corre `npm run dev`.
+No entran en la versión de producción.
+
+## Decisiones de interfaz
+
+- **Color con un solo significado.** Violeta actúa, lima acierta, coral desafía o avisa, ámbar son
+  fichas. El color del equipo tiñe su placa y su línea, siempre con un dibujo propio y su nombre.
+- **El disco es el botón de escucha.** El aro tiene diez tramos, uno por segundo.
+- **La carta se arrastra al hueco.** Las cartas vecinas se apartan para dejar sitio. Los huecos
+  siguen siendo botones de opción nativos, con toque, ratón, flechas y lector de pantalla.
+- **HITSTER y solución son carteles.** Tras colocar, cada rival decide en un cartel. Al aceptar
+  la solución, la carta pasa a la línea de quien se la haya llevado.
+- **Se puede elegir hueco mientras suena.** Confirmar se activa al terminar la primera escucha.
+- **Fichas** es la palabra que ve la mesa para los comodines.
+- **Movimiento.** Giro del disco mientras suena, entrada de la carta revelada o comprada, diálogos y
+  reparto de las diez cartas al ganar. Elegir hueco no se anima. Con movimiento reducido quedan los fundidos.

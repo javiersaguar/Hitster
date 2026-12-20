@@ -1,1 +1,35 @@
 # Hitster
+
+Juego local de cronología musical para una mesa familiar. La primera instalación usa el navegador del ordenador anfitrión, PostgreSQL local y una carpeta de clips fuera de Git.
+
+## Ejecutar el motor con canciones inventadas
+
+Requiere Node.js 22, npm y Docker Compose. Desde el worktree del motor:
+
+```bash
+nvm use
+npm ci
+docker compose up -d --wait db
+npm run seed:demo
+HITSTER_CATALOG=demo npm run dev:api
+```
+
+La API escucha en `http://127.0.0.1:5174`. La semilla genera 67 canciones y melodías ficticias con dos cortes cada una. `HITSTER_CATALOG=demo` selecciona ese mazo. Sin esa variable, la API ofrece el catálogo familiar local importado.
+
+La configuración de base de datos, puerto y carpeta de clips se puede cambiar copiando `.env.example` a `.env`. El servidor escucha en la interfaz local del anfitrión. La interfaz puede conectarse a través de un proxy del mismo origen durante desarrollo.
+
+- [Contrato HTTP e integración de interfaz](packages/contracts/README.md)
+- [Preparación de una biblioteca de audio local](tools/catalog/README.md)
+
+## Verificar el motor
+
+```bash
+npm run typecheck
+npm test
+npm run simulate:deck
+HITSTER_TEST_DATABASE_URL=postgres://hitster:hitster@127.0.0.1:5547/hitster npm test
+```
+
+La simulación ejecuta 10.000 partidas sintéticas usando las cuotas del piloto. El último comando añade las pruebas HTTP con PostgreSQL. Usan un esquema propio que se elimina al finalizar. La migración se aplica automáticamente al arrancar la API, cargar la demo o importar canciones.
+
+La fase de una partida y los identificadores de comando se guardan en la base de datos. Recargar el navegador o reiniciar la API conserva el turno. La cookie del anfitrión identifica el grupo. El historial persiste para una revancha.

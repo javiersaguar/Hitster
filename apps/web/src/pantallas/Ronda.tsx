@@ -1,0 +1,169 @@
+import { useState } from 'react';
+import { DEFINITIVE_FAILURES, usePlayer, useRoundAudio, type ClipName } from '../audio/useReproductor';
+import { CartaOculta } from '../componentes/CartaOculta';
+import { useClient } from '../componentes/Cliente';
+import { Disco } from '../componentes/Disco';
+import { Precio } from '../componentes/Ficha';
+import { Linea } from '../componentes/Linea';
+import { Titular } from '../componentes/Titular';
+import { useArrastre } from '../componentes/useArrastre';
+import { Volumen } from '../componentes/Volumen';
+import { gapLabel, lowerFirst } from '../contrato/huecos';
+import type { ClipView, GameView, GapRef, RoundView } from '../contrato/tipos';
+import type { GameSession } from '../partida/usePartida';
+
+const clipTitle = (clip: ClipView) => (clip.kind === 'intro' ? 'el principio de la canción' : 'la parte icónica');
+const blank = { artist: '', title: '' };
+
+/** Escucha y colocación. Comparten pantalla para poder decidir mientras suena. */
+export function Ronda({ game, round, session }: { game: GameView; round: RoundView; session: GameSession }) {
+  const client = useClient();
+  const { clip, clipName, selectClip } = useRoundAudio(client, game, session.send);
+  const { state: audio } = usePlayer();
+  const [gap, setGap] = useState<GapRef | null>(null);
+  const [openGap, setOpenGap] = useState<GapRef | null>(null);
+
+  const team = game.teams.find((t) => t.id === round.teamId)!;
+  const heard = game.phase === 'placing';
+  const hint = round.hint;
+  const cost = game.config.costs.hint;
+
+  const submit = (chosen = gap) => {
+    if (!chosen) return;
+    void session.send({ type: 'SubmitPlacement', gap: chosen, answer: blank });
+  };
+  const unlock = async () => {
+    if (await session.send({ type: 'UnlockHint' })) selectClip('hint', true);
+  };
+  const drop = (next: GapRef) => {
+    setGap(next);
+    if (heard && !session.busy) submit(next);
+  };
+  const drag = useArrastre({
+    enabled: !session.busy,
+    onHover: setOpenGap,
+    onDrop: drop,
+  });
+
+  return (
+    <>
+      <div className="escenario">
+        <div className="plato">
+          <div className="plato-disco">
+            {clip && <Disco clip={clip} name={clipTitle(clip)} />}
+          </div>
+          <div className="plato-texto">
+            <Titular>
+              {heard ? '¿Dónde va esta canción?' : audio.status === 'error' ? 'No se oye nada' : audio.status === 'playing' ? 'Escuchad bien' : 'Pulsad el disco'}
+            </Titular>
+            <EstadoAudio game={game} round={round} clip={clip} clipName={clipName} session={session} />
+          {hint?.ref && (
+            <fieldset className="cortes">
+              <legend className="solo-lector">Qué suena en el disco</legend>
+              {(['main', 'hint'] as ClipName[]).map((name) => (
+                <label key={name}>
+                  <input type="radio" name="corte" checked={clipName === name} onChange={() => selectClip(name)} />
+                  <span>{name === 'main' ? 'Principio' : 'Parte icónica'}</span>
+                </label>
+              ))}
+            </fieldset>
+          )}
+          </div>
+        </div>
+
+        <div className="guia">
+          <CartaOculta disabled={session.busy} dragging={drag.dragging} style={drag.ghostStyle} {...drag.bind} />
+          <p className="nota">El artista y el título se dicen en voz alta. Si acertáis los dos, sumáis la ficha al ver la solución.</p>
+          <div className="guia-pie">
+            {hint && hint.status === 'locked' && (
+              <div className="pista-extra">
+                <button type="button" className="boton boton-ficha" disabled={!heard || team.tokens < cost || session.busy} onClick={() => void unlock()}>
+                  Escuchar parte icónica <Precio n={cost} />
+                </button>
+                {!heard && <p className="nota">Disponible cuando termine el principio.</p>}
+                {heard && team.tokens < cost && <p className="nota">No os quedan fichas.</p>}
+              </div>
+            )}
+            <Volumen />
+          </div>
+        </div>
+      </div>
+
+      <Linea
+        team={team}
+        teams={game.teams}
+        choice={{ value: gap, onChange: setGap, legend: 'Elegid el hueco de la canción', tone: 'colocar' }}
+        openGap={openGap}
+        note={`${team.cards.length} de ${game.config.targetCards} cartas`}
+      />
+
+      <footer className="accion">
+        <p role="status">
+          {gap ? (
+            <>
+              Vuestra carta va <b>{lowerFirst(gapLabel(team.cards, gap))}</b>.{!heard && ' Podréis confirmar cuando termine el fragmento.'}
+            </>
+          ) : (
+            'Arrastrad la carta a un hueco, o elegidlo en la línea.'
+          )}
+        </p>
+        <button type="button" className="boton-principal" disabled={!gap || !heard || session.busy} onClick={() => submit()}>
+          Confirmar posición
+        </button>
+      </footer>
+    </>
+  );
+}
+
+interface EstadoProps {
+  game: GameView;
+  round: RoundView;
+  clip: ClipView | null;
+  clipName: ClipName;
+  session: GameSession;
+}
+
+/** Una frase con lo que pasa en el disco y, si falla, la salida que hay. */
+function EstadoAudio({ game, round, clip, clipName, session }: EstadoProps) {
+  const { state } = usePlayer();
+
+  if (state.status === 'error') {
+    const giveUp = state.failures >= DEFINITIVE_FAILURES;
+    const canReplace = giveUp && clipName === 'main' && game.phase === 'listening';
+    return (
+      <div className="aviso" role="alert">
+        <p>
+          {canReplace
+            ? 'Este fragmento sigue sin sonar. Podéis cambiar de canción sin perder el turno ni fichas.'
+            : giveUp
+              ? 'La repetición no carga. Podéis seguir con lo que ya habéis oído.'
+              : 'No se ha podido cargar el fragmento. Pulsad el disco para reintentar.'}
+        </p>
+        {canReplace && (
+          <button type="button" className="boton" disabled={session.busy} onClick={() => void session.send({ type: 'ReplaceCard', reason: 'audio' })}>
+            Cambiar canción por fallo de audio
+          </button>
+        )}
+      </div>
+    );
+  }
+
+  const text = (() => {
+    if (state.status === 'loading') return 'Preparando el fragmento.';
+    if (state.status === 'blocked') return 'El navegador pide otro toque. Pulsad el disco.';
+    if (!clip) return '';
+    if (state.status === 'playing') return `Suena ${clipTitle(clip)}.`;
+    if (clip.status === 'in_progress') return 'Está en pausa. Pulsad el disco para seguir.';
+    if (clip.status === 'ready') {
+      if (round.replacements && clipName === 'main') return 'Canción nueva. El turno sigue siendo vuestro.';
+      return `Va a sonar ${clipTitle(clip)}.`;
+    }
+    return clip.replaysLeft ? 'Podéis repetirla una vez antes de confirmar.' : 'Ya habéis usado la repetición.';
+  })();
+
+  return (
+    <p className="entradilla" role="status">
+      {round.hint?.refunded ? 'La parte icónica no carga. Os devolvemos la ficha y seguís con lo que habéis oído.' : text}
+    </p>
+  );
+}

@@ -1,0 +1,39 @@
+name: Pruebas
+on: [push, pull_request]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: hitster
+          POSTGRES_PASSWORD: hitster
+          POSTGRES_DB: hitster
+        ports:
+          - 5547:5432
+        options: >-
+          --health-cmd "pg_isready -U hitster -d hitster"
+          --health-interval 3s
+          --health-timeout 2s
+          --health-retries 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+        env:
+          HITSTER_TEST_DATABASE_URL: postgres://hitster:hitster@127.0.0.1:5547/hitster
+      - if: hashFiles('apps/web/package.json') != ''
+        run: npm run build -w @hitster/web
+      - if: hashFiles('apps/web/package.json') != ''
+        run: npm test -w @hitster/web
+      - if: hashFiles('apps/web/package.json') != ''
+        run: npm exec -- playwright install --with-deps chromium
+      - if: hashFiles('apps/web/package.json') != ''
+        run: npm run test:e2e -w @hitster/web

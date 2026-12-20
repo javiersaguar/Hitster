@@ -1,0 +1,16 @@
+{
+  "name": "@hitster/api",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "dependencies": {
+    "@fastify/cookie": "^11.0.0",
+    "@hitster/contracts": "*",
+    "@hitster/game": "*",
+    "fastify": "^5.12.10",
+    "pg": "^8.16.0"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.15.0"
+  }
+}

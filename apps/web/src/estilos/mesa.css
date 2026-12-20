@@ -1,0 +1,1145 @@
+/* La mesa: placa del equipo arriba, lo que toca hacer en medio, línea debajo y acción siempre en el mismo sitio. */
+.mesa {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.fase {
+  display: contents;
+}
+
+/* Cabecera */
+.cabecera {
+  display: flex;
+  align-items: stretch;
+  background: var(--panel);
+}
+.placa {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  flex: none;
+  max-width: 45%;
+  padding: 0.7rem 2rem 0.7rem 1.5rem;
+  background: var(--equipo);
+  color: var(--tinta);
+}
+.galleta {
+  display: block;
+  flex: none;
+  width: 1.75rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+.placa .galleta {
+  width: 3.25rem;
+  /* Sobre su propio color, el aro de tinta recorta la galleta. */
+  outline: 3px solid var(--tinta);
+}
+.placa p {
+  min-width: 0;
+  line-height: 1.05;
+}
+.placa span {
+  display: block;
+  font-size: 1.05rem;
+}
+.placa b {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding-bottom: 0.1em;
+  font: 800 2.2rem/1.05 var(--titular);
+}
+.marcador {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: center;
+  justify-content: flex-end;
+  gap: 0.35rem 1.5rem;
+  padding: 0.5rem 1.25rem;
+}
+.marcador li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.marcador .es-turno .marcador-nombre {
+  font-weight: 750;
+}
+.marcador-nombre {
+  overflow: hidden;
+  max-width: 9rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.marcador-cartas {
+  font-variant-numeric: tabular-nums;
+  color: var(--suave);
+}
+.marcador-cartas b {
+  font-size: 1.25rem;
+  color: var(--texto);
+}
+.marcador:is([data-equipos='5'], [data-equipos='6'], [data-equipos='7'], [data-equipos='8']) {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  justify-content: stretch;
+  gap: 0.2rem 1rem;
+}
+.marcador:is([data-equipos='5'], [data-equipos='6'], [data-equipos='7'], [data-equipos='8']) .marcador-nombre {
+  flex: 1;
+  max-width: none;
+}
+/* Con la cabecera llena sobra el «/10»: la meta es la misma para todos. */
+.marcador:not([data-equipos='2'], [data-equipos='3']) .marcador-cartas span[aria-hidden] {
+  display: none;
+}
+.accesos {
+  display: flex;
+  align-items: center;
+  padding-right: 0.75rem;
+}
+
+.aviso-mesa {
+  margin: 1rem 1.5rem 0;
+}
+
+/* Escenario */
+.escenario {
+  flex: 1;
+  display: grid;
+  grid-template: 'disco texto' auto 'disco guia' auto / auto minmax(0, 34rem);
+  place-content: center;
+  align-items: center;
+  gap: 0.85rem clamp(2rem, 5vw, 5rem);
+  padding: 1.25rem 1.5rem;
+}
+.titular {
+  font-size: clamp(1.7rem, 1.2rem + 1.4vw, 2.4rem);
+  font-weight: 750;
+}
+.plato {
+  display: contents;
+}
+.plato-disco {
+  grid-area: disco;
+}
+.plato-texto {
+  grid-area: texto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 0.6rem;
+}
+.guia {
+  grid-area: guia;
+  display: grid;
+  gap: 0.85rem;
+}
+.campos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem 0.9rem;
+}
+.campos .nota {
+  grid-column: 1 / -1;
+}
+.guia-pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+.guia-pie .volumen input {
+  width: 6rem;
+}
+.pista-extra {
+  display: grid;
+  gap: 0.25rem;
+}
+
+/* Disco */
+.disco {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(12rem, 38vh, 19rem);
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--vinilo);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform var(--pulsar) var(--salida);
+}
+.disco:active:not(:disabled) {
+  transform: scale(0.98);
+}
+.disco:disabled {
+  cursor: default;
+}
+.disco-surcos {
+  position: absolute;
+  inset: 6%;
+  border-radius: 50%;
+  /* El brillo cruzado hace visible el giro mientras suena. */
+  background:
+    conic-gradient(from 20deg, transparent 0 8%, rgb(188 193 228 / 0.16) 13%, transparent 18% 58%, rgb(188 193 228 / 0.16) 63%, transparent 68%),
+    repeating-radial-gradient(circle, #1a1f48 0 1.5px, var(--vinilo) 1.5px 6px);
+  /* En pausa se queda donde estaba, en vez de saltar al punto de partida. */
+  animation: girar 1.8s linear infinite paused;
+}
+.disco[data-estado='sonando'] .disco-surcos {
+  animation-play-state: running;
+}
+@keyframes girar {
+  to {
+    transform: rotate(1turn);
+  }
+}
+.disco-aro {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+.disco-aro circle {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 8;
+}
+.disco-aro .aro-fondo {
+  stroke: var(--raya);
+}
+.disco-aro .aro-oido {
+  stroke: var(--violeta);
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+.disco-galleta {
+  position: relative;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.1rem;
+  width: 50%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--violeta);
+  color: var(--tinta);
+  font-weight: 750;
+  font-size: 1.1rem;
+}
+.disco-galleta svg {
+  width: 2.4rem;
+  height: 2.4rem;
+}
+.disco-cuenta {
+  font: 800 3.2rem/0.95 var(--titular);
+  font-variant-numeric: tabular-nums;
+}
+.disco[data-estado='sonando'] .disco-galleta {
+  background: var(--papel);
+}
+/* Tras la primera escucha el violeta pasa a los huecos y a confirmar. */
+.disco[data-estado='repetible'] .disco-galleta {
+  background: var(--panel-alto);
+  color: var(--texto);
+  outline: 3px solid var(--violeta);
+}
+.disco[data-estado='gastado'] .disco-galleta {
+  background: var(--panel-alto);
+  color: var(--suave);
+}
+.disco[data-estado='fallo'] .disco-galleta {
+  background: var(--coral);
+}
+.cortes {
+  display: flex;
+  padding: 3px;
+  border-radius: var(--radio);
+  background: var(--vinilo);
+}
+.cortes label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 2.75rem;
+  padding: 0 0.9rem;
+  border-radius: calc(var(--radio) - 3px);
+  font-weight: 650;
+  cursor: pointer;
+}
+.cortes label:has(:checked) {
+  background: var(--panel-alto);
+}
+.cortes label:has(:focus-visible) {
+  outline: 3px solid #fff;
+  outline-offset: 1px;
+}
+.cortes input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* Línea temporal: los surcos del disco, estirados y del color del equipo. */
+.linea {
+  /* Con la línea casi llena los huecos se estrechan, sin bajar de lo que pide un dedo. */
+  --ancho-hueco: clamp(2.75rem, 5.45rem - var(--n) * 0.3rem, 3.5rem);
+  --aire: 0.3rem;
+  padding: 0.9rem 0 1rem;
+  background: color-mix(in oklab, var(--equipo) 9%, var(--fondo));
+}
+.linea-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 1.5rem;
+  padding: 0 1.5rem 0.6rem;
+}
+.linea-cabecera h2 {
+  font-size: 1.15rem;
+}
+.linea-cabecera p {
+  color: var(--suave);
+}
+.linea-pista {
+  container-type: inline-size;
+  display: flex;
+  align-items: stretch;
+  gap: var(--aire);
+  overflow-x: auto;
+  padding: 0.6rem 1.5rem;
+  scroll-padding-inline: 5rem;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent 0 0.55rem,
+    color-mix(in oklab, var(--equipo) 32%, var(--fondo)) 0.55rem calc(0.55rem + 1.5px)
+  );
+}
+/* Centra la línea cuando cabe y deja desplazarla entera cuando no. */
+.linea-pista::before,
+.linea-pista::after {
+  content: '';
+  margin: auto;
+}
+.carta-sitio {
+  flex: none;
+  transition: transform 200ms var(--salida);
+}
+.linea[data-abre] .carta-sitio[data-lado='antes'] {
+  transform: translateX(-0.85rem);
+}
+.linea[data-abre] .carta-sitio[data-lado='despues'] {
+  transform: translateX(0.85rem);
+}
+.carta {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  /* Lo que queda tras repartir los huecos, para que diez cartas quepan en un portátil. */
+  --ancho: clamp(4.75rem, (100cqi - (var(--n) + 1) * var(--ancho-hueco) - (var(--n) + 1) * 2 * var(--aire)) / var(--n) - 1px, 8.5rem);
+  width: var(--ancho);
+  min-height: 8.25rem;
+  padding: 0.65rem 0.55rem;
+  border-radius: var(--radio);
+  background: var(--papel);
+  color: var(--tinta);
+  line-height: 1.15;
+}
+.carta-anio {
+  font: 800 min(2rem, (var(--ancho) - 1.1rem) / 2.45) / 1 var(--titular);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+.carta-titulo {
+  margin-top: 0.5rem;
+  font-size: 0.95rem;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+.carta-artista {
+  margin-top: 0.15rem;
+  font-size: 0.88rem;
+  color: var(--tinta-suave);
+}
+.hueco,
+.hueco-fijo,
+.hueco-mudo {
+  flex: none;
+  width: var(--ancho-hueco);
+  border-radius: var(--radio);
+}
+.hueco {
+  position: relative;
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--suave);
+  background: var(--fondo);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.hueco input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.hueco svg {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+.hueco:has(:focus-visible) {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+.hueco.es-elegido {
+  border: 2px solid var(--violeta);
+  background: var(--violeta);
+  color: var(--tinta);
+}
+.hueco.es-abierto {
+  border-style: solid;
+  border-color: var(--violeta);
+  transform: scale(1.08);
+  transition: transform 200ms var(--salida);
+}
+[data-tono='desafiar'] .hueco.es-abierto {
+  border-color: var(--coral);
+}
+[data-tono='desafiar'] .hueco {
+  border-color: var(--coral);
+}
+[data-tono='desafiar'] .hueco.es-elegido {
+  background: var(--coral);
+}
+@media (hover: hover) and (pointer: fine) {
+  .hueco:hover:not(.es-elegido) {
+    background: var(--panel-alto);
+  }
+}
+.hueco-fijo {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.35rem;
+  border: 2px solid var(--equipo);
+  background: var(--fondo);
+}
+.hueco-fijo svg:not(.galleta) {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+.hueco-fijo .galleta {
+  width: 2.1rem;
+}
+.hueco-fijo.es-fallo {
+  border-color: var(--coral);
+  color: var(--coral);
+}
+.hueco-fijo.es-valido {
+  border-color: var(--lima);
+  color: var(--lima);
+}
+.hueco-texto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.hueco-mudo {
+  width: 1rem;
+}
+
+/* Carta revelada en su hueco */
+.linea-revelada {
+  display: grid;
+}
+.linea-revelada .carta {
+  --ancho: 8.5rem;
+  outline: 4px solid var(--suave);
+  margin-inline: 4px;
+  transition:
+    opacity 220ms var(--salida),
+    transform 220ms var(--salida);
+}
+.linea-revelada .carta-acierto {
+  outline-color: var(--lima);
+}
+.linea-revelada .carta-desafio {
+  outline-color: var(--coral);
+}
+.carta-destino {
+  margin-top: auto;
+  padding-top: 0.5rem;
+  font-size: 0.88rem;
+  font-weight: 750;
+}
+@starting-style {
+  .linea-revelada .carta {
+    opacity: 0;
+    transform: translateY(-0.75rem);
+  }
+}
+
+/* Acción */
+.accion {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  min-height: 5rem;
+  padding: 0.75rem 1.5rem;
+  background: var(--panel);
+  /* Con desplazamientos de medio píxel asomaría el contenido por debajo. */
+  box-shadow: 0 0.25rem 0 var(--panel);
+}
+.accion p {
+  flex: 1;
+  font-size: 1.2rem;
+  text-wrap: balance;
+}
+
+/* Desafío */
+.desafio,
+.entre,
+.resultado {
+  flex: 1;
+  width: min(82rem, 100%);
+  margin-inline: auto;
+  padding: 1.5rem;
+}
+.desafio,
+.entre {
+  display: grid;
+  align-content: center;
+  gap: 0.75rem;
+}
+.rivales {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(28rem, 100%), 1fr));
+  gap: 0.5rem 1.5rem;
+  margin-top: 0.5rem;
+}
+.rivales li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3.75rem;
+  padding: 0.45rem 0.75rem;
+  border-radius: var(--radio);
+  background: var(--panel);
+}
+.rivales .galleta {
+  width: 2.25rem;
+}
+.rivales b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 1.15rem;
+}
+.rivales-botones {
+  display: flex;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+.rivales-estado {
+  margin-left: auto;
+  text-align: right;
+  color: var(--suave);
+}
+.rivales .es-eligiendo {
+  outline: 3px solid var(--coral);
+}
+
+/* Entre turnos */
+.entre-lineas {
+  display: grid;
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+}
+.entre-lineas > li {
+  display: grid;
+  grid-template-columns: 17rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1rem;
+  min-height: 3.75rem;
+  padding: 0.4rem 0.9rem;
+  border-radius: var(--radio);
+  background: var(--panel);
+}
+/* Con siete u ocho equipos las filas se aprietan para que se vean todas de un vistazo. */
+.entre-lineas:has(> li:nth-child(7)) {
+  gap: 0.25rem;
+}
+.entre-lineas:has(> li:nth-child(7)) > li {
+  min-height: 3.25rem;
+  padding-block: 0.2rem;
+}
+.entre-lineas > .es-turno {
+  background: color-mix(in oklab, var(--equipo) 22%, var(--fondo));
+}
+.entre-equipo {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+.entre-equipo b {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 1.1rem;
+}
+.entre-equipo > span:not(.fichas) {
+  color: var(--suave);
+  white-space: nowrap;
+}
+.entre-anios {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.entre-anios li {
+  padding: 0.15rem 0.5rem;
+  border-radius: 0.4rem;
+  background: var(--papel);
+  color: var(--tinta);
+  font: 750 1.05rem/1.35 var(--titular);
+  font-variant-numeric: tabular-nums;
+}
+.entre-anios .es-nueva {
+  background: var(--ambar);
+  transition:
+    opacity 220ms var(--salida),
+    transform 220ms var(--salida);
+}
+@starting-style {
+  .entre-anios .es-nueva {
+    opacity: 0;
+    transform: translateY(-0.5rem);
+  }
+}
+.entre-lineas .boton,
+.entre-motivo {
+  justify-self: end;
+}
+.entre-motivo {
+  color: var(--suave);
+}
+
+/* Resultado */
+.resultado {
+  display: grid;
+  grid-template-columns: auto minmax(0, 40rem);
+  align-content: center;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(1.5rem, 4vw, 4rem);
+}
+.resultado-funda {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  width: clamp(13rem, 38vh, 19rem);
+  aspect-ratio: 1;
+  padding: 1.1rem;
+  border-radius: var(--radio);
+  /* La funda lleva impreso un cuarto del disco que ha sonado. */
+  background:
+    repeating-radial-gradient(circle at 100% 0, transparent 0 0.7rem, rgb(20 24 60 / 0.1) 0.7rem calc(0.7rem + 1.5px)),
+    var(--papel);
+  color: var(--tinta);
+  line-height: 1.15;
+  transition:
+    opacity 220ms var(--salida),
+    transform 220ms var(--salida);
+}
+@starting-style {
+  .resultado-funda {
+    opacity: 0;
+    transform: translateY(1rem);
+  }
+}
+.resultado-funda b {
+  font: 800 clamp(4rem, 12vh, 6rem) / 0.9 var(--titular);
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.resultado-funda strong {
+  margin-top: 0.6rem;
+  font-size: 1.25rem;
+}
+.resultado-texto {
+  display: grid;
+  gap: 0.75rem;
+}
+.resultado-marca {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.2rem;
+  font-weight: 750;
+}
+.resultado-marca svg {
+  width: 1.8rem;
+  height: 1.8rem;
+}
+.resultado[data-tono='acierto'] .resultado-marca {
+  color: var(--lima);
+}
+.resultado[data-tono='desafio'] .resultado-marca {
+  color: var(--coral);
+}
+.resultado-respuesta,
+.resultado-fichas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1.5rem;
+}
+.resultado-fichas {
+  display: grid;
+}
+.resultado-respuesta li,
+.resultado-fichas li {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.resultado-fichas li b {
+  white-space: nowrap;
+}
+.resultado-respuesta svg {
+  flex: none;
+  width: 1.35rem;
+  height: 1.35rem;
+  color: var(--coral);
+}
+.resultado-respuesta [data-ok='true'] svg {
+  color: var(--lima);
+}
+.resultado-aviso {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.8rem;
+}
+
+/* Carta oculta y carteles de HITSTER y solución, pensados para una tableta en la mesa. */
+.carta-oculta {
+  position: relative;
+  display: grid;
+  align-content: end;
+  justify-items: start;
+  gap: 0.25rem;
+  width: clamp(9.5rem, 22vw, 12.5rem);
+  min-height: 13.5rem;
+  padding: 1rem;
+  border: 0;
+  border-radius: var(--radio);
+  background:
+    repeating-radial-gradient(circle at 100% 0, transparent 0 0.7rem, rgb(243 243 251 / 0.08) 0.7rem calc(0.7rem + 1.5px)),
+    var(--panel-alto);
+  color: var(--texto);
+  text-align: left;
+  cursor: grab;
+  touch-action: none;
+  transition: transform 160ms var(--salida);
+}
+.carta-oculta b {
+  font: 800 1.35rem/1.05 var(--titular);
+}
+.carta-oculta span:last-child {
+  color: var(--suave);
+  font-size: 0.95rem;
+}
+.carta-oculta-disco {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  width: 3.4rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, var(--violeta) 0 28%, transparent 29%),
+    repeating-radial-gradient(circle, #1a1f48 0 1.5px, var(--vinilo) 1.5px 5px);
+}
+.carta-oculta.es-arrastrando {
+  z-index: 4;
+  cursor: grabbing;
+  pointer-events: none;
+}
+.carta-oculta:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
+.cartel {
+  flex: 1;
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 1rem;
+  width: min(52rem, 100%);
+  margin-inline: auto;
+  padding: clamp(1.25rem, 4vw, 3rem);
+}
+.cartel-hitster {
+  background:
+    radial-gradient(circle at 100% 0, rgb(255 143 121 / 0.18), transparent 42%),
+    var(--fondo);
+}
+.cartel-kicker {
+  font-weight: 750;
+  color: var(--coral);
+}
+.cartel .titular,
+.cartel h1 {
+  font-size: clamp(2.6rem, 8vw, 5.2rem);
+  letter-spacing: -0.04em;
+}
+.cartel-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.cartel-botones .boton,
+.cartel-botones .boton-principal {
+  min-width: 10rem;
+  min-height: 3.75rem;
+  font-size: 1.2rem;
+}
+.cartel-solucion {
+  grid-template-columns: auto minmax(0, 36rem);
+  align-items: center;
+  width: min(72rem, 100%);
+}
+.cartel-solucion .resultado-funda {
+  width: clamp(14rem, 34vh, 20rem);
+}
+
+@media (min-width: 761px) and (max-width: 1280px) {
+  .disco {
+    width: clamp(11.5rem, 30vh, 16.5rem);
+  }
+  .hueco,
+  .hueco-fijo {
+    min-height: 3.5rem;
+  }
+  .boton,
+  .boton-principal {
+    min-height: 3.25rem;
+  }
+  .accion .boton-principal {
+    min-height: 3.75rem;
+    padding-inline: 2rem;
+  }
+}
+
+/* Portátil bajo: se aprieta el aire, no el texto. */
+@media (max-height: 700px) and (min-width: 761px) {
+  .placa {
+    padding-block: 0.4rem;
+  }
+  .escenario,
+  .resultado,
+  .desafio,
+  .entre {
+    padding-block: 0.75rem;
+  }
+  .accion {
+    min-height: 4.25rem;
+    padding-block: 0.4rem;
+  }
+}
+
+@media (max-width: 1500px) {
+  .accesos span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* Móvil y zoom alto: todo en una columna, el disco a mano y la línea en vertical con los huecos escritos. */
+@media (max-width: 760px) {
+  .cabecera {
+    flex-wrap: wrap;
+  }
+  .placa {
+    flex: 1;
+    max-width: none;
+    min-width: 0;
+    padding: 0.5rem 0.75rem 0.5rem 1rem;
+  }
+  .placa .galleta {
+    width: 2.5rem;
+  }
+  .placa span {
+    font-size: 0.95rem;
+  }
+  .placa b {
+    font-size: 1.5rem;
+  }
+  .accesos {
+    padding-right: 0.25rem;
+  }
+  .accesos .boton-plano {
+    padding-inline: 0.6rem;
+  }
+  .marcador,
+  .marcador:is([data-equipos='5'], [data-equipos='6'], [data-equipos='7'], [data-equipos='8']) {
+    display: grid;
+    flex: 0 0 100%;
+    order: 3;
+    grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+    gap: 0.25rem 0.9rem;
+    padding: 0.5rem 1rem;
+    font-size: 0.95rem;
+  }
+  .marcador li {
+    gap: 0.35rem;
+  }
+  .marcador .galleta {
+    width: 1.4rem;
+  }
+  .marcador-nombre {
+    flex: 1;
+    max-width: none;
+  }
+  .marcador-cartas span {
+    display: none;
+  }
+  .marcador-cartas .solo-lector {
+    display: block;
+  }
+
+  .escenario {
+    display: contents;
+  }
+  .plato {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 1rem;
+    padding: 0.75rem 1rem;
+    background: var(--fondo);
+  }
+  .plato-disco,
+  .plato-texto {
+    grid-area: auto;
+  }
+  .plato .titular {
+    font-size: 1.45rem;
+  }
+  .plato .entradilla {
+    font-size: 1rem;
+  }
+  .disco {
+    width: 7.5rem;
+  }
+  .disco-galleta {
+    width: 72%;
+    font-size: 0.88rem;
+  }
+  .disco-galleta svg {
+    width: 1.6rem;
+    height: 1.6rem;
+  }
+  .disco-cuenta {
+    font-size: 2rem;
+  }
+  .guia {
+    padding: 0.5rem 1rem 1.25rem;
+  }
+  .guia .volumen {
+    display: none;
+  }
+
+  .cortes label {
+    padding-inline: 0.6rem;
+  }
+  .linea {
+    flex: 1;
+  }
+  .linea-pista {
+    flex-direction: column;
+    overflow: visible;
+    padding: 0.6rem 1rem;
+    gap: 0.4rem;
+  }
+  .linea-cabecera {
+    padding-inline: 1rem;
+  }
+  .carta-sitio {
+    width: 100%;
+  }
+  .linea[data-abre] .carta-sitio[data-lado='antes'] {
+    transform: translateY(-0.45rem);
+  }
+  .linea[data-abre] .carta-sitio[data-lado='despues'] {
+    transform: translateY(0.45rem);
+  }
+  .carta,
+  .linea-revelada .carta {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    column-gap: 0.9rem;
+    --ancho: 8.5rem;
+    width: 100%;
+    padding-inline: 0.75rem;
+    min-height: 0;
+  }
+  .carta-anio {
+    grid-row: 1 / 3;
+  }
+  .carta-titulo,
+  .carta-artista {
+    margin: 0;
+    grid-column: 2;
+  }
+  .carta-titulo:has(+ .carta-artista:last-child) {
+    align-self: end;
+  }
+  .carta-destino {
+    grid-column: 1 / -1;
+    padding-top: 0.35rem;
+  }
+  .hueco,
+  .hueco-fijo {
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    min-height: 3rem;
+    padding: 0.35rem 0.9rem;
+  }
+  .hueco-texto {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    font-weight: 650;
+  }
+  .hueco-mudo {
+    display: none;
+  }
+
+  .desafio,
+  .entre,
+  .resultado {
+    padding: 1.1rem 1rem;
+  }
+  .rivales li {
+    flex-wrap: wrap;
+  }
+  .entre-lineas > li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+    padding: 0.7rem 0.9rem;
+  }
+  .entre-lineas .boton,
+  .entre-motivo {
+    justify-self: start;
+  }
+  .resultado,
+  .cartel-solucion {
+    grid-template-columns: minmax(0, 1fr);
+    justify-content: stretch;
+  }
+  .carta-oculta {
+    width: 100%;
+    min-height: 8.5rem;
+  }
+  .resultado-funda {
+    width: 100%;
+    aspect-ratio: auto;
+    min-height: 10rem;
+  }
+  .accion {
+    flex-wrap: wrap;
+    padding: 0.6rem 1rem max(0.6rem, env(safe-area-inset-bottom));
+  }
+  .accion p {
+    flex: 1 0 100%;
+    font-size: 1.05rem;
+  }
+  .accion p:empty {
+    display: none;
+  }
+  .accion .boton-principal,
+  .accion .boton {
+    flex: 1 1 auto;
+    min-height: 3.25rem;
+    padding-inline: 0.8rem;
+    font-size: 1.05rem;
+  }
+}
+
+/* Zoom alto o móvil apaisado: con tan poca altura, lo fijo taparía la línea. */
+@media (max-height: 560px) {
+  .plato {
+    position: static;
+  }
+  .accion {
+    flex-wrap: nowrap;
+    min-height: 0;
+    padding-block: 0.4rem;
+  }
+  .accion p {
+    flex: 1 1 auto;
+    font-size: 1rem;
+  }
+  .accion .boton-principal,
+  .accion .boton {
+    flex: none;
+    min-height: 2.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .disco .disco-surcos {
+    animation: none;
+  }
+  .disco:active:not(:disabled) {
+    transform: none;
+  }
+  @starting-style {
+    .linea-revelada .carta,
+    .entre-anios .es-nueva,
+    .resultado-funda {
+      transform: none;
+    }
+  }
+  .linea[data-abre] .carta-sitio[data-lado],
+  .hueco.es-abierto,
+  .carta-oculta.es-arrastrando {
+    transform: none;
+  }
+}
