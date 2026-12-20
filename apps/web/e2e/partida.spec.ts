@@ -34,7 +34,7 @@ test('dos equipos juegan desde la configuración hasta la décima carta', async 
       await mesa.reveal();
       await expect(mesa.heading('Carta para Los Martes')).toBeVisible();
       await mesa.button(/^Sumar 1 ficha/).click();
-      expect(await mesa.score('Los Martes')).toEqual({ cards: line.cards + 1, tokens: Math.min(5, line.tokens + 1) });
+      await expect.poll(() => mesa.score('Los Martes')).toEqual({ cards: line.cards + 1, tokens: Math.min(5, line.tokens + 1) });
       if (line.cards === 9) break;
     } else {
       await mesa.place(await mesa.gap(false));

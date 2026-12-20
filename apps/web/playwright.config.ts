@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const api = process.env.HITSTER_E2E === 'api';
-const port = api ? 5275 : 5283;
+const port = api ? 5275 : 5273;
 
 export default defineConfig({
   testDir: './e2e',
