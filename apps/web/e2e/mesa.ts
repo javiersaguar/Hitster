@@ -86,7 +86,7 @@ export class Mesa {
 
   async place(gap: Locator) {
     await gap.check();
-    await this.button('Confirmar posición').click();
+    await this.page.getByRole('button', { name: 'Confirmar', exact: true }).click();
     await expect(this.heading(/HITSTER|Carta para|Nadie se lleva la carta|Se revela la canción/)).toBeVisible();
   }
 

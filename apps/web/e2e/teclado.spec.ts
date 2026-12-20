@@ -42,7 +42,7 @@ test('una ronda completa solo con el teclado', async ({ page }) => {
   await expect(page.getByRole('radio', { name: 'Después de 1994' })).toBeChecked();
   await page.keyboard.press('ArrowLeft');
   await expect(page.getByRole('status').filter({ hasText: 'entre 1963 y 1994' })).toBeVisible();
-  await tabTo(page, /^Confirmar posición/);
+  await tabTo(page, /^Confirmar$/);
   await page.keyboard.press('Enter');
 
   await expect(mesa.heading('¿HITSTER?')).toBeVisible();
@@ -61,11 +61,11 @@ test('una ronda completa solo con el teclado', async ({ page }) => {
 test('los diálogos se cierran con Escape y devuelven el foco', async ({ page }) => {
   await prepare(page);
   const mesa = new Mesa(page);
-  await mesa.create(['Los Martes', 'Cara Dura']);
-  await tabTo(page, /^Reglas/);
+  await page.goto('/');
+  await tabTo(page, /^Ver las reglas/);
   await page.keyboard.press('Enter');
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toBeHidden();
-  await expect(mesa.button('Reglas')).toBeFocused();
+  await expect(mesa.button('Ver las reglas')).toBeFocused();
 });

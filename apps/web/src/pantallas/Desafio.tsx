@@ -52,7 +52,6 @@ export function Desafio({ game, round, session }: { game: GameView; round: Round
   };
   const drop = (next: GapRef) => {
     setGap(next);
-    if (!session.busy) void confirm(next);
   };
   const drag = useArrastre({
     enabled: placing && !session.busy,
@@ -98,7 +97,7 @@ export function Desafio({ game, round, session }: { game: GameView; round: Round
     <div className="fase">
       <div className="desafio">
         <Titular>HITSTER de {rival.name}</Titular>
-        <p className="entradilla">Arrastrad la carta al hueco que elijáis, o marcadlo en la línea.</p>
+        <p className="entradilla">Arrastrad la carta entre dos de la línea, o elegid el sitio.</p>
         <CartaOculta disabled={session.busy} dragging={drag.dragging} style={drag.ghostStyle} {...drag.bind} />
       </div>
 
@@ -118,7 +117,7 @@ export function Desafio({ game, round, session }: { game: GameView; round: Round
               {rival.name}: <b>{lowerFirst(gapLabel(active.cards, gap))}</b>.
             </>
           ) : (
-            `Elegid un hueco para ${rival.name}.`
+            `Elegid el sitio de ${rival.name} entre las cartas.`
           )}
         </p>
         <button type="button" className="boton" onClick={() => setPlacing(false)}>

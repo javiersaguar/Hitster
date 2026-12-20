@@ -18,10 +18,9 @@
 .placa {
   display: flex;
   align-items: center;
-  gap: 0.9rem;
   flex: none;
   max-width: 45%;
-  padding: 0.7rem 2rem 0.7rem 1.5rem;
+  padding: 0.45rem 1.25rem;
   background: var(--equipo);
   color: var(--tinta);
 }
@@ -31,10 +30,6 @@
   width: 1.75rem;
   aspect-ratio: 1;
   border-radius: 50%;
-}
-.placa .galleta {
-  width: 3.25rem;
-  outline: 3px solid var(--tinta);
 }
 .placa p {
   min-width: 0;
@@ -50,7 +45,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   padding-bottom: 0.1em;
-  font: 800 2.2rem/1.05 var(--titular);
+  font: 800 1.7rem/1.05 var(--titular);
 }
 .marcador {
   flex: 1;
@@ -457,10 +452,19 @@
   position: relative;
   display: grid;
   place-items: center;
-  border: 2px dashed var(--marino);
-  background: color-mix(in oklab, var(--papel) 70%, transparent);
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  border: 0;
+  background: transparent;
   cursor: pointer;
   touch-action: manipulation;
+}
+.hueco::after {
+  content: '';
+  width: 0.28rem;
+  height: 62%;
+  border-radius: 999px;
+  background: transparent;
 }
 .hueco input {
   position: absolute;
@@ -469,38 +473,21 @@
   opacity: 0;
   cursor: pointer;
 }
-.hueco svg {
-  width: 1.5rem;
-  height: 1.5rem;
-}
 .hueco:has(:focus-visible) {
   outline: 3px solid var(--marino);
   outline-offset: 2px;
 }
-.hueco.es-elegido {
-  border: 2px solid var(--violeta);
+.hueco.es-elegido::after,
+.hueco.es-abierto::after {
   background: var(--violeta);
-  color: var(--tinta);
 }
-.hueco.es-abierto {
-  border-style: solid;
-  border-color: var(--violeta);
-  transform: scale(1.08);
-  transition: transform 200ms var(--salida);
-}
-[data-tono='desafiar'] .hueco.es-abierto {
-  border-color: var(--coral);
-}
-[data-tono='desafiar'] .hueco {
-  border-color: var(--coral);
-}
-[data-tono='desafiar'] .hueco.es-elegido {
-  background: var(--violeta);
-  color: var(--tinta);
+[data-tono='desafiar'] .hueco.es-elegido::after,
+[data-tono='desafiar'] .hueco.es-abierto::after {
+  background: var(--coral);
 }
 @media (hover: hover) and (pointer: fine) {
-  .hueco:hover:not(.es-elegido) {
-    background: var(--cielo);
+  .hueco:hover:not(.es-elegido)::after {
+    background: color-mix(in oklab, var(--marino) 35%, transparent);
   }
 }
 .hueco-fijo {
@@ -840,10 +827,15 @@
     radial-gradient(circle, var(--violeta) 0 28%, transparent 29%),
     repeating-radial-gradient(circle, #2a2754 0 1.5px, var(--vinilo) 1.5px 5px);
 }
+.carta-oculta.es-origen {
+  visibility: hidden;
+}
 .carta-oculta.es-arrastrando {
-  z-index: 4;
+  position: fixed;
+  z-index: 50;
   cursor: grabbing;
   pointer-events: none;
+  box-shadow: 0 0.8rem 1.4rem color-mix(in oklab, var(--marino) 28%, transparent);
 }
 .carta-oculta:disabled {
   cursor: default;

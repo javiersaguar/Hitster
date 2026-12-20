@@ -37,7 +37,6 @@ export function Ronda({ game, round, session }: { game: GameView; round: RoundVi
   };
   const drop = (next: GapRef) => {
     setGap(next);
-    if (heard && !session.busy) submit(next);
   };
   const drag = useArrastre({
     enabled: !session.busy,
@@ -104,11 +103,11 @@ export function Ronda({ game, round, session }: { game: GameView; round: RoundVi
               Vuestra carta va <b>{lowerFirst(gapLabel(team.cards, gap))}</b>.{!heard && ' Podréis confirmar cuando termine el fragmento.'}
             </>
           ) : (
-            'Arrastrad la carta a un hueco, o elegidlo en la línea.'
+            'Arrastrad la carta entre dos de la línea, o elegid el sitio.'
           )}
         </p>
         <button type="button" className="boton-principal" disabled={!gap || !heard || session.busy} onClick={() => submit()}>
-          Confirmar posición
+          Confirmar
         </button>
       </footer>
     </>

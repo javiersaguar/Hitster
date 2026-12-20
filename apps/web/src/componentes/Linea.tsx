@@ -1,4 +1,4 @@
-import { CheckIcon, PlusIcon, XIcon } from '@phosphor-icons/react';
+import { CheckIcon, XIcon } from '@phosphor-icons/react';
 import clsx from 'clsx';
 import { Fragment, useId, type CSSProperties, type ReactNode } from 'react';
 import { gapKey, gapLabel, gapsOf, lowerFirst, sameGap } from '../contrato/huecos';
@@ -26,9 +26,9 @@ interface Props {
 }
 
 /**
- * Línea temporal con un hueco antes, entre y después de las cartas. Elegir un
- * hueco es marcar una opción: un solo alto con el tabulador, flechas para
- * moverse y toque en cualquier parte. Al arrastrar, las cartas vecinas se apartan.
+ * Línea temporal. El sitio de la carta es el espacio entre dos vecinas, o un
+ * extremo. El tabulador y las flechas siguen recorriendo esos sitios. Al
+ * arrastrar, las cartas de al lado se apartan.
  */
 export function Linea({ team, teams, round, choice, note, openGap }: Props) {
   const name = useId();
@@ -102,7 +102,6 @@ export function Linea({ team, teams, round, choice, note, openGap }: Props) {
     return (
       <label className={clsx('hueco', chosen && 'es-elegido', opened && 'es-abierto')} {...drop}>
         <input type="radio" name={name} aria-label={label} checked={chosen} onChange={() => choice.onChange(gap)} />
-        {chosen ? <CheckIcon weight="bold" aria-hidden /> : <PlusIcon aria-hidden />}
         <span className="hueco-texto" aria-hidden="true">
           {label}
         </span>

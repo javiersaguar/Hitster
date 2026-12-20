@@ -120,7 +120,7 @@ test.describe('partida contra la API', () => {
       await expect(mesa.button(/^Pausar: /)).toBeVisible();
       const from = Date.now();
       await mesa.gaps().first().check();
-      await expect(mesa.button('Confirmar posición')).toBeDisabled();
+      await expect(page.getByRole('button', { name: 'Confirmar', exact: true })).toBeDisabled();
       await expect(mesa.heading('¿Dónde va esta canción?')).toBeVisible({ timeout: 15_000 });
       const seconds = (Date.now() - from) / 1000;
       expect(seconds).toBeGreaterThan(9);
@@ -181,7 +181,7 @@ test.describe('partida contra la API', () => {
     await page.keyboard.press('Space');
     await page.keyboard.press('ArrowRight');
     await expect(mesa.gaps().nth(1)).toBeChecked();
-    await tabTo(page, /^Confirmar posición/);
+    await tabTo(page, /^Confirmar$/);
     await page.keyboard.press('Enter');
     await expect(mesa.heading('¿HITSTER?')).toBeVisible();
     await tabTo(page, /^No$/);

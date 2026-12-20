@@ -25,7 +25,7 @@ async function everyScreen(page: Page, names: string[]) {
   await prepare(page, { script: names.map((_, i) => `demo-${String(8 + i * 7).padStart(2, '0')}`) });
   const mesa = new Mesa(page);
   await page.goto('/');
-  await page.waitForTimeout(2_600); // La primera carta de la portada cae y descubre su año.
+  await page.waitForTimeout(2_600); // La entrada de la portada descubre la última carta.
   await audit(page, 'inicio');
   await mesa.create(names);
   await audit(page, 'entre turnos');
@@ -39,7 +39,7 @@ async function everyScreen(page: Page, names: string[]) {
   await mesa.listen();
   await mesa.gaps().first().check();
   await audit(page, 'colocación');
-  await mesa.button('Confirmar posición').click();
+  await page.getByRole('button', { name: 'Confirmar', exact: true }).click();
   await audit(page, 'hitster');
   await mesa.button(/^Sí, HITSTER/).click();
   await mesa.gaps().first().check();
@@ -47,9 +47,6 @@ async function everyScreen(page: Page, names: string[]) {
   await mesa.button(/^Confirmar HITSTER/).click();
   await mesa.reveal();
   await audit(page, 'resultado');
-  await mesa.button('Opciones').click();
-  await page.getByText('Simulador', { exact: true }).click();
-  await audit(page, 'opciones');
 }
 
 test('cada pantalla cumple AA con tres equipos', ({ page }) => everyScreen(page, EIGHT.slice(0, 3)));

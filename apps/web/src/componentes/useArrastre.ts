@@ -7,31 +7,83 @@ interface Options {
   onDrop: (gap: GapRef) => void;
 }
 
+interface Ghost {
+  x: number;
+  y: number;
+  grabX: number;
+  grabY: number;
+  width: number;
+  height: number;
+}
+
 const THRESHOLD = 10;
 
+function gapOf(el: HTMLElement): GapRef {
+  return {
+    leftCardId: el.dataset.left || null,
+    rightCardId: el.dataset.right || null,
+  };
+}
+
+/** El hueco bajo el dedo, o el lado de la carta sobre la que se suelta. */
 function gapFromPoint(x: number, y: number): GapRef | null {
-  const hit = document
-    .elementsFromPoint(x, y)
+  const stack = document.elementsFromPoint(x, y);
+  const marked = stack
     .map((el) => (el instanceof HTMLElement ? el.closest<HTMLElement>('[data-hueco]') : null))
     .find((el) => el);
-  if (!hit) return null;
-  return {
-    leftCardId: hit.dataset.left || null,
-    rightCardId: hit.dataset.right || null,
-  };
+  if (marked) return gapOf(marked);
+
+  const card = stack
+    .map((el) => (el instanceof HTMLElement ? el.closest<HTMLElement>('.carta-sitio') : null))
+    .find((el) => el);
+  const line = card?.closest('.linea-pista') ?? stack
+    .map((el) => (el instanceof HTMLElement ? el.closest<HTMLElement>('.linea-pista') : null))
+    .find((el) => el);
+  if (!line) return null;
+
+  const slots = [...line.querySelectorAll<HTMLElement>('[data-hueco]')];
+  if (!slots.length) return null;
+
+  if (card) {
+    const box = card.getBoundingClientRect();
+    const before = getComputedStyle(line).flexDirection.startsWith('column')
+      ? y < box.top + box.height / 2
+      : x < box.left + box.width / 2;
+    const neighbor = before ? card.previousElementSibling : card.nextElementSibling;
+    if (neighbor instanceof HTMLElement && neighbor.dataset.hueco) return gapOf(neighbor);
+  }
+
+  const vertical = getComputedStyle(line).flexDirection.startsWith('column');
+  let best = slots[0]!;
+  let distance = Infinity;
+  for (const slot of slots) {
+    const box = slot.getBoundingClientRect();
+    const center = vertical ? box.top + box.height / 2 : box.left + box.width / 2;
+    const next = Math.abs((vertical ? y : x) - center);
+    if (next < distance) {
+      best = slot;
+      distance = next;
+    }
+  }
+  return gapOf(best);
 }
 
 /** Arrastre 1:1 de la carta oculta. El hueco bajo el dedo se abre; al soltar, se elige. */
 export function useArrastre({ enabled, onHover, onDrop }: Options) {
-  const [offset, setOffset] = useState<{ x: number; y: number } | null>(null);
-  const start = useRef<{ x: number; y: number; pointer: number } | null>(null);
+  const [ghost, setGhost] = useState<Ghost | null>(null);
+  const start = useRef<{ x: number; y: number; pointer: number; box: DOMRect } | null>(null);
   const moved = useRef(false);
 
   const onPointerDown = useCallback(
     (event: PointerEvent<HTMLElement>) => {
       if (!enabled || event.button !== 0) return;
       event.currentTarget.setPointerCapture(event.pointerId);
-      start.current = { x: event.clientX, y: event.clientY, pointer: event.pointerId };
+      start.current = {
+        x: event.clientX,
+        y: event.clientY,
+        pointer: event.pointerId,
+        box: event.currentTarget.getBoundingClientRect(),
+      };
       moved.current = false;
     },
     [enabled],
@@ -45,7 +97,14 @@ export function useArrastre({ enabled, onHover, onDrop }: Options) {
       const dy = event.clientY - origin.y;
       if (!moved.current && Math.hypot(dx, dy) < THRESHOLD) return;
       moved.current = true;
-      setOffset({ x: dx, y: dy });
+      setGhost({
+        x: event.clientX,
+        y: event.clientY,
+        grabX: origin.x - origin.box.left,
+        grabY: origin.y - origin.box.top,
+        width: origin.box.width,
+        height: origin.box.height,
+      });
       onHover(gapFromPoint(event.clientX, event.clientY));
     },
     [onHover],
@@ -57,7 +116,7 @@ export function useArrastre({ enabled, onHover, onDrop }: Options) {
       if (!origin || origin.pointer !== event.pointerId) return;
       start.current = null;
       const gap = moved.current ? gapFromPoint(event.clientX, event.clientY) : null;
-      setOffset(null);
+      setGhost(null);
       onHover(null);
       if (gap) onDrop(gap);
       moved.current = false;
@@ -66,13 +125,24 @@ export function useArrastre({ enabled, onHover, onDrop }: Options) {
   );
 
   return {
-    dragging: offset !== null,
+    dragging: ghost !== null,
     bind: {
       onPointerDown,
       onPointerMove,
       onPointerUp: finish,
       onPointerCancel: finish,
     },
-    ghostStyle: offset ? { transform: `translate(${offset.x}px, ${offset.y}px) rotate(-2deg) scale(1.04)` } : undefined,
+    ghostStyle: ghost
+      ? {
+          position: 'fixed' as const,
+          left: ghost.x - ghost.grabX,
+          top: ghost.y - ghost.grabY,
+          width: ghost.width,
+          height: ghost.height,
+          zIndex: 50,
+          margin: 0,
+          transform: 'rotate(-2deg) scale(1.04)',
+        }
+      : undefined,
   };
 }

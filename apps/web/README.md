@@ -34,9 +34,10 @@ Abre http://localhost:5273. La prueba de sonido sigue usando el audio propio de 
 
 ## Probar casos difíciles
 
-En **Opciones > Simulador**, durante una partida simulada, se puede hacer fallar el siguiente
-fragmento una vez o siempre, acortar la escucha a 2 segundos en partidas nuevas y ver la solución
-del turno.
+En una partida simulada, las opciones del simulador se guardan en
+`localStorage` bajo `microsurco.sim.opciones`. Ahí se puede hacer fallar el
+siguiente fragmento una vez o siempre, acortar la escucha a 2 segundos en
+partidas nuevas y ver la solución del turno.
 
 La solución está en el almacenamiento del navegador. Es aceptable en la demo, y la API real no
 envía la canción oculta antes de revelar.
@@ -92,8 +93,8 @@ No entran en la versión de producción.
   sigue el audio. El aro tiene diez tramos, uno por segundo.
 - **Las cartas son fundas.** Cada canción de la demo tiene una carátula original en
   `public/caratulas`. El repertorio es inventado, así que no hay portadas comerciales que descargar.
-- **La carta se arrastra al hueco.** Las cartas vecinas se apartan para dejar sitio. Los huecos
-  siguen siendo botones de opción nativos, con toque, ratón, flechas y lector de pantalla.
+- **La carta se arrastra entre las de la línea.** Las cartas vecinas se apartan para dejar sitio.
+  El sitio sigue siendo un botón de opción nativo, con toque, ratón, flechas y lector de pantalla.
 - **HITSTER y solución son carteles.** Tras colocar, cada rival decide en un cartel teñido con su
   color. Al revelar, la funda gira y enseña año, título y artista.
 - **Se puede elegir hueco mientras suena.** Confirmar se activa al terminar la primera escucha.

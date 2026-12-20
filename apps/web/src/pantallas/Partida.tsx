@@ -18,7 +18,7 @@ interface Props {
 }
 
 /** Elige la pantalla según la fase. Toda la partida pasa por aquí. */
-export function Partida({ gameId, tools, onExit, onRematch }: Props) {
+export function Partida({ gameId, onExit, onRematch }: Props) {
   const session = useGame(useClient(), gameId);
   const { game, missing, error, retry } = session;
   const [sawLastRound, setSawLastRound] = useState(false);
@@ -43,7 +43,7 @@ export function Partida({ gameId, tools, onExit, onRematch }: Props) {
   const active = game.teams.find((t) => t.id === game.activeTeamId)!;
   return (
     <main className="mesa" data-fase={phase} style={{ '--equipo': badgeColor(active.badge) } as CSSProperties}>
-      <Cabecera game={game} kicker={phase === 'between_turns' ? 'Siguiente' : 'Turno de'} tools={tools} onExit={onExit} />
+      <Cabecera game={game} kicker={phase === 'between_turns' ? 'Siguiente' : 'Turno de'} />
       {error && (
         <div className="aviso aviso-mesa" role="alert">
           <p>{error.message}</p>

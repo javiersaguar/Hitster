@@ -14,12 +14,12 @@ for (const mode of ['Primeros 10 s', '10 s icónicos'] as const) {
     const from = Date.now();
     // Se puede pensar el hueco mientras suena, pero no confirmar.
     await page.getByRole('radio', { name: 'Después de 1963' }).check();
-    await expect(mesa.button('Confirmar posición')).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Confirmar', exact: true })).toBeDisabled();
     await expect(mesa.heading('¿Dónde va esta canción?')).toBeVisible({ timeout: 15_000 });
     const seconds = (Date.now() - from) / 1000;
     expect(seconds).toBeGreaterThan(9);
     expect(seconds).toBeLessThan(12);
-    await expect(mesa.button('Confirmar posición')).toBeEnabled();
+    await expect(page.getByRole('button', { name: 'Confirmar', exact: true })).toBeEnabled();
 
     const hint = mesa.button(/^Escuchar parte icónica/);
     if (mode === '10 s icónicos') {
@@ -130,7 +130,7 @@ test('si la parte icónica no carga, se devuelve la ficha una sola vez', async (
   await expect(page.getByText('La parte icónica no carga. Os devolvemos la ficha')).toBeVisible();
   expect(await mesa.score('Los Martes')).toEqual({ cards: 1, tokens: 2 });
   await page.reload();
-  await expect(mesa.button('Confirmar posición')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Confirmar', exact: true })).toBeVisible();
   expect(await mesa.score('Los Martes')).toEqual({ cards: 1, tokens: 2 });
   await mesa.place(await mesa.gap(true));
   await mesa.reveal();
