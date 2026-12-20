@@ -1,6 +1,7 @@
 import { AlertDialog } from '@base-ui/react/alert-dialog';
 import clsx from 'clsx';
 import { useRef, useState, type CSSProperties } from 'react';
+import { coverUrl } from '../caratulas';
 import { fichas, Fichas, Precio } from '../componentes/Ficha';
 import { Galleta } from '../componentes/Galleta';
 import { Titular } from '../componentes/Titular';
@@ -56,6 +57,7 @@ export function EntreTurnos({ game, session }: { game: GameView; session: GameSe
                 <ol className="entre-anios" aria-label={`Cartas de ${team.name}`}>
                   {team.cards.map((card) => (
                     <li key={card.id} className={clsx(card.id === bought?.card.id && 'es-nueva')} title={`${card.title}, ${card.artist}`}>
+                      {coverUrl(card) && <img src={coverUrl(card)!} alt="" />}
                       {card.year}
                       <span className="solo-lector">
                         , {card.title}, {card.artist}

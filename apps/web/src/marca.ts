@@ -7,14 +7,14 @@ export const BRAND = 'Microsurco';
  * El dibujo de la galleta distingue a los equipos también sin color.
  */
 export const BADGES = [
-  { color: '#6ccbff', name: 'diana' },
-  { color: '#ff9ed2', name: 'mitades' },
-  { color: '#5de0bd', name: 'rayas' },
-  { color: '#e6d3ae', name: 'cuartos' },
-  { color: '#c3cde0', name: 'pétalos' },
-  { color: '#d9a37c', name: 'banda' },
-  { color: '#4fc0cf', name: 'puntos' },
-  { color: '#e7b3ff', name: 'triángulo' },
+  { color: '#ffb199', name: 'diana' },
+  { color: '#b6dfff', name: 'mitades' },
+  { color: '#d5ed86', name: 'rayas' },
+  { color: '#ffe08a', name: 'cuartos' },
+  { color: '#f3c7a4', name: 'pétalos' },
+  { color: '#9ee0d0', name: 'banda' },
+  { color: '#f4b8c8', name: 'puntos' },
+  { color: '#d7c4ff', name: 'triángulo' },
 ] as const;
 
 export const badgeColor = (badge: number) => BADGES[badge % BADGES.length]!.color;

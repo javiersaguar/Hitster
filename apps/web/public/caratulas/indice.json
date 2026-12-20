@@ -1,0 +1,473 @@
+{
+  "songs": [
+    {
+      "id": "demo-01",
+      "year": 1951,
+      "title": "Vals de la Azotea",
+      "artist": "Orquesta Miramar",
+      "cover": "/caratulas/demo-01.svg"
+    },
+    {
+      "id": "demo-02",
+      "year": 1954,
+      "title": "Cartas a Remedios",
+      "artist": "Trío Albahaca",
+      "cover": "/caratulas/demo-02.svg"
+    },
+    {
+      "id": "demo-03",
+      "year": 1956,
+      "title": "El Tranvía de las Seis",
+      "artist": "Nico Bermejo",
+      "cover": "/caratulas/demo-03.svg"
+    },
+    {
+      "id": "demo-04",
+      "year": 1958,
+      "title": "Moonlight Laundry",
+      "artist": "The Copper Kettles",
+      "cover": "/caratulas/demo-04.svg"
+    },
+    {
+      "id": "demo-05",
+      "year": 1958,
+      "title": "Baila, Serafina",
+      "artist": "Trío Albahaca",
+      "cover": "/caratulas/demo-05.svg"
+    },
+    {
+      "id": "demo-06",
+      "year": 1959,
+      "title": "Merienda en la Luna",
+      "artist": "Pilarín Cordero",
+      "cover": "/caratulas/demo-06.svg"
+    },
+    {
+      "id": "demo-07",
+      "year": 1961,
+      "title": "Chaqueta Prestada",
+      "artist": "Los Faroles Verdes",
+      "cover": "/caratulas/demo-07.svg"
+    },
+    {
+      "id": "demo-08",
+      "year": 1963,
+      "title": "Postal de Arena",
+      "artist": "Los Faroles Verdes",
+      "cover": "/caratulas/demo-08.svg"
+    },
+    {
+      "id": "demo-09",
+      "year": 1964,
+      "title": "Umbrella Street",
+      "artist": "The Wet Pigeons",
+      "cover": "/caratulas/demo-09.svg"
+    },
+    {
+      "id": "demo-10",
+      "year": 1966,
+      "title": "Ye-Yé por Correo",
+      "artist": "Maribel y los Sellos",
+      "cover": "/caratulas/demo-10.svg"
+    },
+    {
+      "id": "demo-11",
+      "year": 1967,
+      "title": "Paper Kites Parade",
+      "artist": "Velvet Teapot",
+      "cover": "/caratulas/demo-11.svg"
+    },
+    {
+      "id": "demo-12",
+      "year": 1967,
+      "title": "Domingo sin Reloj",
+      "artist": "Conjunto Alambre",
+      "cover": "/caratulas/demo-12.svg"
+    },
+    {
+      "id": "demo-13",
+      "year": 1969,
+      "title": "Verano en Blanco y Negro",
+      "artist": "Maribel y los Sellos",
+      "cover": "/caratulas/demo-13.svg"
+    },
+    {
+      "id": "demo-14",
+      "year": 1971,
+      "title": "Carretera de Alquitrán",
+      "artist": "Los Termos",
+      "cover": "/caratulas/demo-14.svg"
+    },
+    {
+      "id": "demo-15",
+      "year": 1973,
+      "title": "Lantern Fish Blues",
+      "artist": "Harlan Moss",
+      "cover": "/caratulas/demo-15.svg"
+    },
+    {
+      "id": "demo-16",
+      "year": 1974,
+      "title": "Pantalón de Campana",
+      "artist": "Marga Reyero",
+      "cover": "/caratulas/demo-16.svg"
+    },
+    {
+      "id": "demo-17",
+      "year": 1976,
+      "title": "Doble Fondo",
+      "artist": "Marga Reyero",
+      "cover": "/caratulas/demo-17.svg"
+    },
+    {
+      "id": "demo-18",
+      "year": 1977,
+      "title": "Saturday Elevator",
+      "artist": "Disco Meridian",
+      "cover": "/caratulas/demo-18.svg"
+    },
+    {
+      "id": "demo-19",
+      "year": 1978,
+      "title": "Patines de Plata",
+      "artist": "Purpurina 78",
+      "cover": "/caratulas/demo-19.svg"
+    },
+    {
+      "id": "demo-20",
+      "year": 1978,
+      "title": "Gasolina y Claveles",
+      "artist": "Los Termos",
+      "cover": "/caratulas/demo-20.svg"
+    },
+    {
+      "id": "demo-21",
+      "year": 1979,
+      "title": "Mirrorball Tax",
+      "artist": "Disco Meridian",
+      "cover": "/caratulas/demo-21.svg"
+    },
+    {
+      "id": "demo-22",
+      "year": 1980,
+      "title": "Teléfono Sin Hilo",
+      "artist": "Cabina 9",
+      "cover": "/caratulas/demo-22.svg"
+    },
+    {
+      "id": "demo-23",
+      "year": 1981,
+      "title": "Cinta de Cromo",
+      "artist": "Cabina 9",
+      "cover": "/caratulas/demo-23.svg"
+    },
+    {
+      "id": "demo-24",
+      "year": 1982,
+      "title": "Mundial en el Bar",
+      "artist": "Los Suplentes",
+      "cover": "/caratulas/demo-24.svg"
+    },
+    {
+      "id": "demo-25",
+      "year": 1983,
+      "title": "Plastic Weather",
+      "artist": "Echo Motel",
+      "cover": "/caratulas/demo-25.svg"
+    },
+    {
+      "id": "demo-26",
+      "year": 1984,
+      "title": "Neón en la Lluvia",
+      "artist": "Radio Polar",
+      "cover": "/caratulas/demo-26.svg"
+    },
+    {
+      "id": "demo-27",
+      "year": 1984,
+      "title": "Hombreras",
+      "artist": "Las Modistas",
+      "cover": "/caratulas/demo-27.svg"
+    },
+    {
+      "id": "demo-28",
+      "year": 1985,
+      "title": "Midnight Photocopy",
+      "artist": "Echo Motel",
+      "cover": "/caratulas/demo-28.svg"
+    },
+    {
+      "id": "demo-29",
+      "year": 1986,
+      "title": "Laca",
+      "artist": "Las Modistas",
+      "cover": "/caratulas/demo-29.svg"
+    },
+    {
+      "id": "demo-30",
+      "year": 1987,
+      "title": "Autopista del Norte Frío",
+      "artist": "Radio Polar",
+      "cover": "/caratulas/demo-30.svg"
+    },
+    {
+      "id": "demo-31",
+      "year": 1988,
+      "title": "Corazón de Fósforo",
+      "artist": "Eva Lindón",
+      "cover": "/caratulas/demo-31.svg"
+    },
+    {
+      "id": "demo-32",
+      "year": 1989,
+      "title": "Última Moneda",
+      "artist": "Los Recreativos",
+      "cover": "/caratulas/demo-32.svg"
+    },
+    {
+      "id": "demo-33",
+      "year": 1991,
+      "title": "Kilómetro Cero y Medio",
+      "artist": "Los Inquilinos",
+      "cover": "/caratulas/demo-33.svg"
+    },
+    {
+      "id": "demo-34",
+      "year": 1992,
+      "title": "Flannel Sunday",
+      "artist": "Gravel Choir",
+      "cover": "/caratulas/demo-34.svg"
+    },
+    {
+      "id": "demo-35",
+      "year": 1993,
+      "title": "Grunge de Provincias",
+      "artist": "Barrio Lejos",
+      "cover": "/caratulas/demo-35.svg"
+    },
+    {
+      "id": "demo-36",
+      "year": 1994,
+      "title": "Contestador Automático",
+      "artist": "Los Inquilinos",
+      "cover": "/caratulas/demo-36.svg"
+    },
+    {
+      "id": "demo-37",
+      "year": 1995,
+      "title": "Orbit Cafeteria",
+      "artist": "Lazer Picnic",
+      "cover": "/caratulas/demo-37.svg"
+    },
+    {
+      "id": "demo-38",
+      "year": 1996,
+      "title": "Ruta del Chicle",
+      "artist": "DJ Membrillo",
+      "cover": "/caratulas/demo-38.svg"
+    },
+    {
+      "id": "demo-39",
+      "year": 1997,
+      "title": "Tamagotchi Triste",
+      "artist": "Pixel y Compañía",
+      "cover": "/caratulas/demo-39.svg"
+    },
+    {
+      "id": "demo-40",
+      "year": 1998,
+      "title": "Bajo el Andamio",
+      "artist": "Barrio Lejos",
+      "cover": "/caratulas/demo-40.svg"
+    },
+    {
+      "id": "demo-41",
+      "year": 1998,
+      "title": "Glitter Postcode",
+      "artist": "Sugar Alarm",
+      "cover": "/caratulas/demo-41.svg"
+    },
+    {
+      "id": "demo-42",
+      "year": 1999,
+      "title": "Efecto 2000",
+      "artist": "Pixel y Compañía",
+      "cover": "/caratulas/demo-42.svg"
+    },
+    {
+      "id": "demo-43",
+      "year": 2000,
+      "title": "Politono de Amor",
+      "artist": "Noa Villar",
+      "cover": "/caratulas/demo-43.svg"
+    },
+    {
+      "id": "demo-44",
+      "year": 2001,
+      "title": "Dial-Up Romance",
+      "artist": "The Busy Signals",
+      "cover": "/caratulas/demo-44.svg"
+    },
+    {
+      "id": "demo-45",
+      "year": 2002,
+      "title": "Operación Desayuno",
+      "artist": "Los Finalistas",
+      "cover": "/caratulas/demo-45.svg"
+    },
+    {
+      "id": "demo-46",
+      "year": 2003,
+      "title": "Modo Avión",
+      "artist": "Clara Nadal",
+      "cover": "/caratulas/demo-46.svg"
+    },
+    {
+      "id": "demo-47",
+      "year": 2004,
+      "title": "Skate Park Cathedral",
+      "artist": "Borrowed Amps",
+      "cover": "/caratulas/demo-47.svg"
+    },
+    {
+      "id": "demo-48",
+      "year": 2005,
+      "title": "Reguero de Estrellas",
+      "artist": "MC Canela",
+      "cover": "/caratulas/demo-48.svg"
+    },
+    {
+      "id": "demo-49",
+      "year": 2006,
+      "title": "Zumbido",
+      "artist": "Clara Nadal",
+      "cover": "/caratulas/demo-49.svg"
+    },
+    {
+      "id": "demo-50",
+      "year": 2007,
+      "title": "Perfil Nuevo",
+      "artist": "Los Finalistas",
+      "cover": "/caratulas/demo-50.svg"
+    },
+    {
+      "id": "demo-51",
+      "year": 2008,
+      "title": "Burbuja",
+      "artist": "Hipoteca Fija",
+      "cover": "/caratulas/demo-51.svg"
+    },
+    {
+      "id": "demo-52",
+      "year": 2009,
+      "title": "Pixel Beach",
+      "artist": "Noa Villar",
+      "cover": "/caratulas/demo-52.svg"
+    },
+    {
+      "id": "demo-53",
+      "year": 2010,
+      "title": "Vuvuzela Love",
+      "artist": "Sol y Sombra FC",
+      "cover": "/caratulas/demo-53.svg"
+    },
+    {
+      "id": "demo-54",
+      "year": 2011,
+      "title": "Tejados de Cobre",
+      "artist": "Ukelele Norte",
+      "cover": "/caratulas/demo-54.svg"
+    },
+    {
+      "id": "demo-55",
+      "year": 2012,
+      "title": "End of the Calendar",
+      "artist": "Maya Static",
+      "cover": "/caratulas/demo-55.svg"
+    },
+    {
+      "id": "demo-56",
+      "year": 2013,
+      "title": "Bosque Eléctrico",
+      "artist": "Ukelele Norte",
+      "cover": "/caratulas/demo-56.svg"
+    },
+    {
+      "id": "demo-57",
+      "year": 2014,
+      "title": "Selfie con Fantasma",
+      "artist": "Niña Vapor",
+      "cover": "/caratulas/demo-57.svg"
+    },
+    {
+      "id": "demo-58",
+      "year": 2016,
+      "title": "Casi Verano",
+      "artist": "Luna Park Siete",
+      "cover": "/caratulas/demo-58.svg"
+    },
+    {
+      "id": "demo-59",
+      "year": 2016,
+      "title": "Low Battery",
+      "artist": "Maya Static",
+      "cover": "/caratulas/demo-59.svg"
+    },
+    {
+      "id": "demo-60",
+      "year": 2017,
+      "title": "Despacho a las Tres",
+      "artist": "Luna Park Siete",
+      "cover": "/caratulas/demo-60.svg"
+    },
+    {
+      "id": "demo-61",
+      "year": 2019,
+      "title": "Patinete",
+      "artist": "Trapo Fino",
+      "cover": "/caratulas/demo-61.svg"
+    },
+    {
+      "id": "demo-62",
+      "year": 2020,
+      "title": "Balcones a las Ocho",
+      "artist": "Vecinos del Quinto",
+      "cover": "/caratulas/demo-62.svg"
+    },
+    {
+      "id": "demo-63",
+      "year": 2021,
+      "title": "Mute Button",
+      "artist": "Cloud Kitchen Club",
+      "cover": "/caratulas/demo-63.svg"
+    },
+    {
+      "id": "demo-64",
+      "year": 2022,
+      "title": "Pantalla Partida",
+      "artist": "Niña Vapor",
+      "cover": "/caratulas/demo-64.svg"
+    },
+    {
+      "id": "demo-65",
+      "year": 2024,
+      "title": "Notas de Voz",
+      "artist": "Iria Sanz",
+      "cover": "/caratulas/demo-65.svg"
+    },
+    {
+      "id": "demo-66",
+      "year": 2025,
+      "title": "Sin Cobertura",
+      "artist": "Iria Sanz",
+      "cover": "/caratulas/demo-66.svg"
+    },
+    {
+      "id": "demo-67",
+      "year": 2026,
+      "title": "Slow Elevator Summer",
+      "artist": "Cloud Kitchen Club",
+      "cover": "/caratulas/demo-67.svg"
+    }
+  ]
+}

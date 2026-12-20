@@ -1,11 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { CartaOculta } from '../componentes/CartaOculta';
 import { Precio } from '../componentes/Ficha';
+import { Galleta } from '../componentes/Galleta';
 import { Linea } from '../componentes/Linea';
 import { Titular } from '../componentes/Titular';
 import { useArrastre } from '../componentes/useArrastre';
 import { gapLabel, lowerFirst } from '../contrato/huecos';
 import type { GameView, GapRef, RoundView } from '../contrato/tipos';
+import { badgeColor } from '../marca';
 import type { GameSession } from '../partida/usePartida';
 
 /** Tras colocar, cada rival decide en un cartel si hace HITSTER. */
@@ -69,8 +71,11 @@ export function Desafio({ game, round, session }: { game: GameView; round: Round
 
   if (!placing) {
     return (
-      <div className="cartel cartel-hitster">
-        <p className="cartel-kicker">{rival.name}</p>
+      <div className="cartel cartel-hitster" style={{ '--equipo': badgeColor(rival.badge) } as CSSProperties}>
+        <p className="cartel-kicker">
+          <Galleta badge={rival.badge} />
+          {rival.name}
+        </p>
         <Titular>¿HITSTER?</Titular>
         <p className="entradilla">
           La carta está puesta <b>{lowerFirst(gapLabel(active.cards, placed))}</b>. Si creéis que va en otro sitio, cambiadla a cambio de una

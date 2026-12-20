@@ -10,8 +10,11 @@ interface Options {
 const THRESHOLD = 10;
 
 function gapFromPoint(x: number, y: number): GapRef | null {
-  const hit = document.elementsFromPoint(x, y).find((el) => el instanceof HTMLElement && 'hueco' in el.dataset);
-  if (!(hit instanceof HTMLElement)) return null;
+  const hit = document
+    .elementsFromPoint(x, y)
+    .map((el) => (el instanceof HTMLElement ? el.closest<HTMLElement>('[data-hueco]') : null))
+    .find((el) => el);
+  if (!hit) return null;
   return {
     leftCardId: hit.dataset.left || null,
     rightCardId: hit.dataset.right || null,

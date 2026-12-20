@@ -86,14 +86,18 @@ No entran en la versión de producción.
 
 ## Decisiones de interfaz
 
-- **Color con un solo significado.** Violeta actúa, lima acierta, coral desafía o avisa, ámbar son
-  fichas. El color del equipo tiñe su placa y su línea, siempre con un dibujo propio y su nombre.
-- **El disco es el botón de escucha.** El aro tiene diez tramos, uno por segundo.
+- **Papel de festival.** Fondo crema, tinta marina y coral para la acción. El color del equipo
+  tiñe su placa y su línea, siempre con un dibujo propio y su nombre.
+- **El disco es el botón de escucha.** Gira mientras suena, el brazo se apoya y el ecualizador
+  sigue el audio. El aro tiene diez tramos, uno por segundo.
+- **Las cartas son fundas.** Cada canción de la demo tiene una carátula original en
+  `public/caratulas`. El repertorio es inventado, así que no hay portadas comerciales que descargar.
 - **La carta se arrastra al hueco.** Las cartas vecinas se apartan para dejar sitio. Los huecos
   siguen siendo botones de opción nativos, con toque, ratón, flechas y lector de pantalla.
-- **HITSTER y solución son carteles.** Tras colocar, cada rival decide en un cartel. Al aceptar
-  la solución, la carta pasa a la línea de quien se la haya llevado.
+- **HITSTER y solución son carteles.** Tras colocar, cada rival decide en un cartel teñido con su
+  color. Al revelar, la funda gira y enseña año, título y artista.
 - **Se puede elegir hueco mientras suena.** Confirmar se activa al terminar la primera escucha.
 - **Fichas** es la palabra que ve la mesa para los comodines.
-- **Movimiento.** Giro del disco mientras suena, entrada de la carta revelada o comprada, diálogos y
-  reparto de las diez cartas al ganar. Elegir hueco no se anima. Con movimiento reducido quedan los fundidos.
+- **Movimiento.** Solo en eventos de la partida: escucha, hueco abierto, HITSTER, revelación,
+  acierto, fallo y victoria. Con movimiento reducido quedan los fundidos.
+- Las referencias visuales están en `referencias-diseno/`.

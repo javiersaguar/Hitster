@@ -3,7 +3,7 @@ export function FichaIcono() {
   return (
     <svg viewBox="0 0 24 24" className="ficha-icono" aria-hidden="true">
       <circle cx="12" cy="12" r="11" fill="currentColor" />
-      <g fill="#14183c">
+      <g fill="#2d2960">
         <circle cx="12" cy="12" r="2.6" />
         {[0, 120, 240].map((a) => (
           <rect key={a} x="10.9" y="3.4" width="2.2" height="5" rx="1.1" transform={`rotate(${a} 12 12)`} />

@@ -14,7 +14,7 @@ interface Props {
 /** Funda boca abajo: es la carta del turno, sin año ni título. */
 export function CartaOculta({ disabled, dragging, style, ...pointer }: Props) {
   return (
-    <button type="button" className={clsx('carta-oculta', dragging && 'es-arrastrando')} disabled={disabled} style={style} {...pointer} aria-label="Carta del turno. Arrastradla hasta un hueco de la línea.">
+    <button type="button" className={clsx('carta-oculta', dragging && 'es-arrastrando')} disabled={disabled} style={style} {...pointer}>
       <span className="carta-oculta-disco" aria-hidden="true" />
       <b>¿Qué año es?</b>
       <span>Arrastradla a un hueco</span>

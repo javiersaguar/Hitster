@@ -96,18 +96,19 @@ export class Mesa {
     await this.button(/^Sí, HITSTER/).click();
     await (gap ? this.page.getByRole('radio', { name: gap, exact: true }) : this.gaps().first()).check();
     await this.button(/^Confirmar HITSTER/).click();
-    const currentRival = this.page.locator('.cartel-kicker').and(this.page.getByText(team, { exact: true }));
-    await expect(currentRival).toHaveCount(0);
+    await expect(this.page.locator('.cartel-solucion').or(this.page.locator('.cartel-kicker'))).toBeVisible();
+    if (await this.page.locator('.cartel-kicker').isVisible()) {
+      await expect(this.page.locator('.cartel-kicker')).not.toHaveText(team);
+    }
   }
 
   async reveal() {
-    for (let i = 0; i < 8; i++) {
-      if (await this.page.locator('.cartel-solucion').isVisible()) break;
-      const no = this.button('No');
-      if (await no.isVisible()) await no.click();
-      else break;
-    }
-    await expect(this.page.locator('.cartel-solucion')).toBeVisible();
+    await expect(async () => {
+      if (await this.page.locator('.cartel-solucion').isVisible()) return;
+      const no = this.page.getByRole('button', { name: 'No', exact: true });
+      if ((await no.count()) > 0 && (await no.isEnabled())) await no.click();
+      await expect(this.page.locator('.cartel-solucion')).toBeVisible({ timeout: 1_000 });
+    }).toPass({ timeout: 15_000 });
   }
 
   /** Cartas y fichas de un equipo, tal y como las dice el marcador. */

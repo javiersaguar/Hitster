@@ -1,19 +1,19 @@
-/* La mesa: placa del equipo arriba, lo que toca hacer en medio, línea debajo y acción siempre en el mismo sitio. */
+/* La mesa: placa del equipo arriba, el disco en medio, la línea debajo. */
 .mesa {
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
+  background: var(--fondo);
 }
 
 .fase {
   display: contents;
 }
 
-/* Cabecera */
 .cabecera {
   display: flex;
   align-items: stretch;
-  background: var(--panel);
+  background: var(--papel);
 }
 .placa {
   display: flex;
@@ -34,7 +34,6 @@
 }
 .placa .galleta {
   width: 3.25rem;
-  /* Sobre su propio color, el aro de tinta recorta la galleta. */
   outline: 3px solid var(--tinta);
 }
 .placa p {
@@ -97,7 +96,6 @@
   flex: 1;
   max-width: none;
 }
-/* Con la cabecera llena sobra el «/10»: la meta es la misma para todos. */
 .marcador:not([data-equipos='2'], [data-equipos='3']) .marcador-cartas span[aria-hidden] {
   display: none;
 }
@@ -111,7 +109,6 @@
   margin: 1rem 1.5rem 0;
 }
 
-/* Escenario */
 .escenario {
   flex: 1;
   display: grid;
@@ -166,12 +163,86 @@
   gap: 0.25rem;
 }
 
-/* Disco */
+.tocadiscos {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(13.5rem, 38vh, 21rem);
+  aspect-ratio: 1;
+}
+.ondas {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.ondas i {
+  position: absolute;
+  inset: 8%;
+  border: 3px solid color-mix(in oklab, var(--violeta) 55%, transparent);
+  border-radius: 50%;
+  opacity: 0;
+}
+.tocadiscos[data-estado='sonando'] .ondas i {
+  animation: onda 1.6s var(--salida) infinite;
+}
+.tocadiscos[data-estado='sonando'] .ondas i:nth-child(2) { animation-delay: 0.4s; }
+.tocadiscos[data-estado='sonando'] .ondas i:nth-child(3) { animation-delay: 0.8s; }
+.tocadiscos[data-estado='sonando'] .ondas i:nth-child(4) { animation-delay: 1.2s; }
+@keyframes onda {
+  from { transform: scale(0.72); opacity: 0.7; }
+  to { transform: scale(1.18); opacity: 0; }
+}
+.brazo {
+  position: absolute;
+  top: 8%;
+  right: 4%;
+  width: 0.55rem;
+  height: 42%;
+  border-radius: 999px;
+  background: var(--marino);
+  transform-origin: top center;
+  transform: rotate(18deg);
+  transition: transform 280ms var(--salida);
+}
+.brazo::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -0.45rem;
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 50%;
+  background: var(--violeta);
+  translate: -50% 0;
+}
+.tocadiscos[data-estado='sonando'] .brazo {
+  transform: rotate(32deg);
+}
+.ecualizador {
+  position: absolute;
+  left: 50%;
+  bottom: -0.2rem;
+  display: flex;
+  align-items: flex-end;
+  gap: 0.22rem;
+  height: 1.6rem;
+  translate: -50% 0;
+}
+.ecualizador i {
+  display: block;
+  width: 0.28rem;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--marino);
+  transform: scaleY(0.18);
+  transform-origin: bottom;
+}
+
 .disco {
   position: relative;
   display: grid;
   place-items: center;
-  width: clamp(12rem, 38vh, 19rem);
+  width: 78%;
   aspect-ratio: 1;
   padding: 0;
   border: 0;
@@ -191,11 +262,9 @@
   position: absolute;
   inset: 6%;
   border-radius: 50%;
-  /* El brillo cruzado hace visible el giro mientras suena. */
   background:
-    conic-gradient(from 20deg, transparent 0 8%, rgb(188 193 228 / 0.16) 13%, transparent 18% 58%, rgb(188 193 228 / 0.16) 63%, transparent 68%),
-    repeating-radial-gradient(circle, #1a1f48 0 1.5px, var(--vinilo) 1.5px 6px);
-  /* En pausa se queda donde estaba, en vez de saltar al punto de partida. */
+    conic-gradient(from 20deg, transparent 0 8%, rgb(255 245 229 / 0.16) 13%, transparent 18% 58%, rgb(255 245 229 / 0.16) 63%, transparent 68%),
+    repeating-radial-gradient(circle, #2a2754 0 1.5px, var(--vinilo) 1.5px 6px);
   animation: girar 1.8s linear infinite paused;
 }
 .disco[data-estado='sonando'] .disco-surcos {
@@ -213,11 +282,11 @@
 }
 .disco-aro circle {
   fill: none;
-  stroke: #fff;
+  stroke: #fffaf3;
   stroke-width: 8;
 }
 .disco-aro .aro-fondo {
-  stroke: var(--raya);
+  stroke: #4a4678;
 }
 .disco-aro .aro-oido {
   stroke: var(--violeta);
@@ -249,24 +318,23 @@
 .disco[data-estado='sonando'] .disco-galleta {
   background: var(--papel);
 }
-/* Tras la primera escucha el violeta pasa a los huecos y a confirmar. */
 .disco[data-estado='repetible'] .disco-galleta {
-  background: var(--panel-alto);
-  color: var(--texto);
-  outline: 3px solid var(--violeta);
+  background: var(--cielo);
+  color: var(--tinta);
 }
 .disco[data-estado='gastado'] .disco-galleta {
   background: var(--panel-alto);
   color: var(--suave);
 }
 .disco[data-estado='fallo'] .disco-galleta {
-  background: var(--coral);
+  background: var(--violeta);
+  color: var(--tinta);
 }
 .cortes {
   display: flex;
   padding: 3px;
   border-radius: var(--radio);
-  background: var(--vinilo);
+  background: var(--panel-alto);
 }
 .cortes label {
   position: relative;
@@ -279,10 +347,10 @@
   cursor: pointer;
 }
 .cortes label:has(:checked) {
-  background: var(--panel-alto);
+  background: var(--papel);
 }
 .cortes label:has(:focus-visible) {
-  outline: 3px solid #fff;
+  outline: 3px solid var(--marino);
   outline-offset: 1px;
 }
 .cortes input {
@@ -292,13 +360,12 @@
   cursor: pointer;
 }
 
-/* Línea temporal: los surcos del disco, estirados y del color del equipo. */
 .linea {
-  /* Con la línea casi llena los huecos se estrechan, sin bajar de lo que pide un dedo. */
   --ancho-hueco: clamp(2.75rem, 5.45rem - var(--n) * 0.3rem, 3.5rem);
   --aire: 0.3rem;
-  padding: 0.9rem 0 1rem;
-  background: color-mix(in oklab, var(--equipo) 9%, var(--fondo));
+  flex: none;
+  padding: 0.7rem 0 5.4rem;
+  background: color-mix(in oklab, var(--equipo) 28%, var(--fondo));
 }
 .linea-cabecera {
   display: flex;
@@ -322,13 +389,7 @@
   overflow-x: auto;
   padding: 0.6rem 1.5rem;
   scroll-padding-inline: 5rem;
-  background: repeating-linear-gradient(
-    0deg,
-    transparent 0 0.55rem,
-    color-mix(in oklab, var(--equipo) 32%, var(--fondo)) 0.55rem calc(0.55rem + 1.5px)
-  );
 }
-/* Centra la línea cuando cabe y deja desplazarla entera cuando no. */
 .linea-pista::before,
 .linea-pista::after {
   content: '';
@@ -348,30 +409,41 @@
   flex: none;
   display: flex;
   flex-direction: column;
-  /* Lo que queda tras repartir los huecos, para que diez cartas quepan en un portátil. */
-  --ancho: clamp(4.75rem, (100cqi - (var(--n) + 1) * var(--ancho-hueco) - (var(--n) + 1) * 2 * var(--aire)) / var(--n) - 1px, 8.5rem);
+  --ancho: clamp(4rem, (100cqi - (var(--n) + 1) * var(--ancho-hueco) - (var(--n) + 1) * 2 * var(--aire)) / var(--n) - 1px, 8.8rem);
   width: var(--ancho);
-  min-height: 8.25rem;
-  padding: 0.65rem 0.55rem;
-  border-radius: var(--radio);
+  min-height: 0;
+  padding: 0.35rem 0.35rem 0.45rem;
+  border-radius: 0.55rem;
   background: var(--papel);
   color: var(--tinta);
   line-height: 1.15;
+  box-shadow: 0 0.35rem 0 color-mix(in oklab, var(--marino) 16%, transparent);
+}
+.carta-funda {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  max-height: 5.2rem;
+  object-fit: cover;
+  border-radius: 0.3rem;
+  background: var(--panel-alto);
 }
 .carta-anio {
-  font: 800 min(2rem, (var(--ancho) - 1.1rem) / 2.45) / 1 var(--titular);
+  margin-top: 0.35rem;
+  font: 800 min(1.7rem, (var(--ancho) - 0.8rem) / 2.45) / 1 var(--titular);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
 }
 .carta-titulo {
-  margin-top: 0.5rem;
-  font-size: 0.95rem;
-  overflow-wrap: anywhere;
-  hyphens: auto;
+  margin-top: 0.2rem;
+  font-size: 0.78rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .carta-artista {
-  margin-top: 0.15rem;
-  font-size: 0.88rem;
+  margin-top: 0.1rem;
+  font-size: 0.75rem;
   color: var(--tinta-suave);
 }
 .hueco,
@@ -385,8 +457,8 @@
   position: relative;
   display: grid;
   place-items: center;
-  border: 2px dashed var(--suave);
-  background: var(--fondo);
+  border: 2px dashed var(--marino);
+  background: color-mix(in oklab, var(--papel) 70%, transparent);
   cursor: pointer;
   touch-action: manipulation;
 }
@@ -402,7 +474,7 @@
   height: 1.5rem;
 }
 .hueco:has(:focus-visible) {
-  outline: 3px solid #fff;
+  outline: 3px solid var(--marino);
   outline-offset: 2px;
 }
 .hueco.es-elegido {
@@ -423,11 +495,12 @@
   border-color: var(--coral);
 }
 [data-tono='desafiar'] .hueco.es-elegido {
-  background: var(--coral);
+  background: var(--violeta);
+  color: var(--tinta);
 }
 @media (hover: hover) and (pointer: fine) {
   .hueco:hover:not(.es-elegido) {
-    background: var(--panel-alto);
+    background: var(--cielo);
   }
 }
 .hueco-fijo {
@@ -435,8 +508,7 @@
   place-content: center;
   justify-items: center;
   gap: 0.35rem;
-  border: 2px solid var(--equipo);
-  background: var(--fondo);
+  background: var(--papel);
 }
 .hueco-fijo svg:not(.galleta) {
   width: 1.5rem;
@@ -446,11 +518,9 @@
   width: 2.1rem;
 }
 .hueco-fijo.es-fallo {
-  border-color: var(--coral);
   color: var(--coral);
 }
 .hueco-fijo.es-valido {
-  border-color: var(--lima);
   color: var(--lima);
 }
 .hueco-texto {
@@ -464,23 +534,23 @@
   width: 1rem;
 }
 
-/* Carta revelada en su hueco */
 .linea-revelada {
   display: grid;
 }
 .linea-revelada .carta {
   --ancho: 8.5rem;
-  outline: 4px solid var(--suave);
+  outline: 4px solid var(--marino);
   margin-inline: 4px;
-  transition:
-    opacity 220ms var(--salida),
-    transform 220ms var(--salida);
 }
 .linea-revelada .carta-acierto {
   outline-color: var(--lima);
+  animation: rebotar 280ms var(--salida);
 }
 .linea-revelada .carta-desafio {
   outline-color: var(--coral);
+}
+.linea-revelada .carta-descarte {
+  animation: sacudir 280ms var(--salida);
 }
 .carta-destino {
   margin-top: auto;
@@ -488,14 +558,7 @@
   font-size: 0.88rem;
   font-weight: 750;
 }
-@starting-style {
-  .linea-revelada .carta {
-    opacity: 0;
-    transform: translateY(-0.75rem);
-  }
-}
 
-/* Acción */
 .accion {
   position: sticky;
   bottom: 0;
@@ -506,9 +569,7 @@
   gap: 0.75rem;
   min-height: 5rem;
   padding: 0.75rem 1.5rem;
-  background: var(--panel);
-  /* Con desplazamientos de medio píxel asomaría el contenido por debajo. */
-  box-shadow: 0 0.25rem 0 var(--panel);
+  background: var(--papel);
 }
 .accion p {
   flex: 1;
@@ -516,7 +577,6 @@
   text-wrap: balance;
 }
 
-/* Desafío */
 .desafio,
 .entre,
 .resultado {
@@ -544,7 +604,7 @@
   min-height: 3.75rem;
   padding: 0.45rem 0.75rem;
   border-radius: var(--radio);
-  background: var(--panel);
+  background: var(--papel);
 }
 .rivales .galleta {
   width: 2.25rem;
@@ -569,10 +629,9 @@
   outline: 3px solid var(--coral);
 }
 
-/* Entre turnos */
 .entre-lineas {
   display: grid;
-  gap: 0.4rem;
+  gap: 0.55rem;
   margin-top: 0.5rem;
 }
 .entre-lineas > li {
@@ -581,11 +640,10 @@
   align-items: center;
   gap: 1rem;
   min-height: 3.75rem;
-  padding: 0.4rem 0.9rem;
-  border-radius: var(--radio);
-  background: var(--panel);
+  padding: 0.55rem 0.2rem;
+  border-left: 0.55rem solid var(--equipo);
+  padding-left: 0.9rem;
 }
-/* Con siete u ocho equipos las filas se aprietan para que se vean todas de un vistazo. */
 .entre-lineas:has(> li:nth-child(7)) {
   gap: 0.25rem;
 }
@@ -594,7 +652,7 @@
   padding-block: 0.2rem;
 }
 .entre-lineas > .es-turno {
-  background: color-mix(in oklab, var(--equipo) 22%, var(--fondo));
+  background: color-mix(in oklab, var(--equipo) 34%, var(--fondo));
 }
 .entre-equipo {
   display: flex;
@@ -619,24 +677,24 @@
   gap: 0.3rem;
 }
 .entre-anios li {
-  padding: 0.15rem 0.5rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.15rem 0.5rem 0.15rem 0.2rem;
   border-radius: 0.4rem;
   background: var(--papel);
   color: var(--tinta);
   font: 750 1.05rem/1.35 var(--titular);
   font-variant-numeric: tabular-nums;
 }
-.entre-anios .es-nueva {
-  background: var(--ambar);
-  transition:
-    opacity 220ms var(--salida),
-    transform 220ms var(--salida);
+.entre-anios img {
+  width: 1.7rem;
+  height: 1.7rem;
+  border-radius: 0.25rem;
+  object-fit: cover;
 }
-@starting-style {
-  .entre-anios .es-nueva {
-    opacity: 0;
-    transform: translateY(-0.5rem);
-  }
+.entre-anios .es-nueva {
+  background: var(--lima-fondo);
 }
 .entre-lineas .boton,
 .entre-motivo {
@@ -646,7 +704,6 @@
   color: var(--suave);
 }
 
-/* Resultado */
 .resultado {
   display: grid;
   grid-template-columns: auto minmax(0, 40rem);
@@ -660,32 +717,30 @@
   flex-direction: column;
   justify-content: flex-end;
   width: clamp(13rem, 38vh, 19rem);
-  aspect-ratio: 1;
-  padding: 1.1rem;
-  border-radius: var(--radio);
-  /* La funda lleva impreso un cuarto del disco que ha sonado. */
-  background:
-    repeating-radial-gradient(circle at 100% 0, transparent 0 0.7rem, rgb(20 24 60 / 0.1) 0.7rem calc(0.7rem + 1.5px)),
-    var(--papel);
+  aspect-ratio: 3 / 4;
+  padding: 0.7rem;
+  border-radius: 0.7rem;
+  background: var(--papel);
   color: var(--tinta);
   line-height: 1.15;
-  transition:
-    opacity 220ms var(--salida),
-    transform 220ms var(--salida);
+  box-shadow: 0 0.6rem 0 color-mix(in oklab, var(--marino) 14%, transparent);
+  transform-origin: center;
+  animation: voltear 420ms var(--salida);
 }
-@starting-style {
-  .resultado-funda {
-    opacity: 0;
-    transform: translateY(1rem);
-  }
+.resultado-caratula {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 0.4rem;
+  margin-bottom: 0.55rem;
 }
 .resultado-funda b {
-  font: 800 clamp(4rem, 12vh, 6rem) / 0.9 var(--titular);
+  font: 800 clamp(3.2rem, 10vh, 5.2rem) / 0.9 var(--titular);
   letter-spacing: -0.04em;
   font-variant-numeric: tabular-nums;
 }
 .resultado-funda strong {
-  margin-top: 0.6rem;
+  margin-top: 0.4rem;
   font-size: 1.25rem;
 }
 .resultado-texto {
@@ -703,10 +758,12 @@
   width: 1.8rem;
   height: 1.8rem;
 }
-.resultado[data-tono='acierto'] .resultado-marca {
+.resultado[data-tono='acierto'] .resultado-marca,
+.cartel-solucion[data-tono='acierto'] .resultado-marca {
   color: var(--lima);
 }
-.resultado[data-tono='desafio'] .resultado-marca {
+.resultado[data-tono='desafio'] .resultado-marca,
+.cartel-solucion[data-tono='desafio'] .resultado-marca {
   color: var(--coral);
 }
 .resultado-respuesta,
@@ -744,44 +801,44 @@
   margin-top: 0.8rem;
 }
 
-/* Carta oculta y carteles de HITSTER y solución, pensados para una tableta en la mesa. */
 .carta-oculta {
   position: relative;
   display: grid;
   align-content: end;
   justify-items: start;
   gap: 0.25rem;
-  width: clamp(9.5rem, 22vw, 12.5rem);
-  min-height: 13.5rem;
+  width: clamp(10rem, 22vw, 13rem);
+  min-height: 14.5rem;
   padding: 1rem;
   border: 0;
-  border-radius: var(--radio);
+  border-radius: 0.7rem;
   background:
-    repeating-radial-gradient(circle at 100% 0, transparent 0 0.7rem, rgb(243 243 251 / 0.08) 0.7rem calc(0.7rem + 1.5px)),
-    var(--panel-alto);
-  color: var(--texto);
+    radial-gradient(circle at 78% 22%, #2a2754 0 18%, transparent 19%),
+    var(--marino);
+  color: #fffaf3;
   text-align: left;
   cursor: grab;
   touch-action: none;
+  box-shadow: 0 0.55rem 0 color-mix(in oklab, var(--marino) 22%, transparent);
   transition: transform 160ms var(--salida);
 }
 .carta-oculta b {
   font: 800 1.35rem/1.05 var(--titular);
 }
 .carta-oculta span:last-child {
-  color: var(--suave);
+  color: #d9d4f2;
   font-size: 0.95rem;
 }
 .carta-oculta-disco {
   position: absolute;
   top: 1rem;
   right: 1rem;
-  width: 3.4rem;
+  width: 3.6rem;
   aspect-ratio: 1;
   border-radius: 50%;
   background:
     radial-gradient(circle, var(--violeta) 0 28%, transparent 29%),
-    repeating-radial-gradient(circle, #1a1f48 0 1.5px, var(--vinilo) 1.5px 5px);
+    repeating-radial-gradient(circle, #2a2754 0 1.5px, var(--vinilo) 1.5px 5px);
 }
 .carta-oculta.es-arrastrando {
   z-index: 4;
@@ -794,6 +851,7 @@
 }
 
 .cartel {
+  position: relative;
   flex: 1;
   display: grid;
   align-content: center;
@@ -804,13 +862,19 @@
   padding: clamp(1.25rem, 4vw, 3rem);
 }
 .cartel-hitster {
-  background:
-    radial-gradient(circle at 100% 0, rgb(255 143 121 / 0.18), transparent 42%),
-    var(--fondo);
+  width: min(64rem, 100%);
+  background: color-mix(in oklab, var(--equipo) 42%, var(--fondo));
+  animation: entrar-ficha 240ms var(--salida);
 }
 .cartel-kicker {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
   font-weight: 750;
-  color: var(--coral);
+  color: var(--marino);
+}
+.cartel-kicker .galleta {
+  width: 2.4rem;
 }
 .cartel .titular,
 .cartel h1 {
@@ -836,11 +900,116 @@
 .cartel-solucion .resultado-funda {
   width: clamp(14rem, 34vh, 20rem);
 }
+.cartel-solucion[data-tono='acierto'] .resultado-funda {
+  animation: voltear 420ms var(--salida), rebotar 280ms 420ms var(--salida);
+}
+.cartel-solucion[data-tono='descarte'] .resultado-funda,
+.cartel-solucion[data-tono='desafio'] .resultado-funda {
+  animation: voltear 420ms var(--salida), sacudir 280ms 420ms var(--salida);
+}
+
+.confeti {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.confeti i {
+  position: absolute;
+  top: -0.6rem;
+  left: calc(6% + (var(--i) * 5.1%));
+  width: 0.55rem;
+  height: 0.9rem;
+  background: var(--violeta);
+  animation: caer 900ms var(--salida) both;
+  animation-delay: calc(var(--i) * 28ms);
+}
+.confeti i:nth-child(3n) { background: var(--cielo); }
+.confeti i:nth-child(3n + 1) { background: var(--lima-fondo); }
+.confeti[data-tono='acierto'] i { animation-duration: 700ms; }
+
+@keyframes voltear {
+  from { transform: rotateY(-86deg); opacity: 0.4; }
+  to { transform: rotateY(0); opacity: 1; }
+}
+@keyframes rebotar {
+  0% { transform: translateY(0); }
+  40% { transform: translateY(-0.45rem); }
+  100% { transform: translateY(0); }
+}
+@keyframes sacudir {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-0.4rem); }
+  75% { transform: translateX(0.4rem); }
+}
+@keyframes entrar-ficha {
+  from { transform: translateX(1.2rem); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+@keyframes caer {
+  from { transform: translateY(0) rotate(0deg); opacity: 1; }
+  to { transform: translateY(18rem) rotate(140deg); opacity: 0; }
+}
+
+.mesa[data-fase] .escenario,
+.mesa[data-fase] .entre,
+.mesa[data-fase] .desafio {
+  animation: entrar-fase 220ms var(--salida);
+}
+@keyframes entrar-fase {
+  from { transform: translateX(0.8rem); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+@media (min-width: 761px) {
+  .mesa {
+    height: 100dvh;
+    overflow: hidden;
+  }
+  .escenario,
+  .resultado,
+  .desafio,
+  .entre,
+  .cartel {
+    min-height: 0;
+    overflow: auto;
+  }
+  .linea {
+    padding-bottom: 0.85rem;
+  }
+}
+
+@media (min-width: 761px) and (max-height: 860px) {
+  .escenario {
+    padding-block: 0.55rem;
+    gap: 0.5rem clamp(1.5rem, 4vw, 3.5rem);
+  }
+  .tocadiscos {
+    width: clamp(11.5rem, 30vh, 16rem);
+  }
+  .carta-funda {
+    max-height: 4.6rem;
+  }
+  .carta-oculta {
+    min-height: 11.5rem;
+    width: clamp(9rem, 18vw, 11.5rem);
+  }
+  .cartel {
+    padding-block: 0.7rem;
+  }
+  .cartel .titular,
+  .cartel h1 {
+    font-size: clamp(2.1rem, 6vw, 3.6rem);
+  }
+  .cartel-solucion .resultado-funda {
+    width: clamp(9.5rem, 24vh, 13rem);
+  }
+  .linea-revelada .carta {
+    --ancho: 7.2rem;
+  }
+}
 
 @media (min-width: 761px) and (max-width: 1280px) {
-  .disco {
-    width: clamp(11.5rem, 30vh, 16.5rem);
-  }
   .hueco,
   .hueco-fijo {
     min-height: 3.5rem;
@@ -855,7 +1024,6 @@
   }
 }
 
-/* Portátil bajo: se aprieta el aire, no el texto. */
 @media (max-height: 700px) and (min-width: 761px) {
   .placa {
     padding-block: 0.4rem;
@@ -882,7 +1050,6 @@
   }
 }
 
-/* Móvil y zoom alto: todo en una columna, el disco a mano y la línea en vertical con los huecos escritos. */
 @media (max-width: 760px) {
   .cabecera {
     flex-wrap: wrap;
@@ -959,8 +1126,13 @@
   .plato .entradilla {
     font-size: 1rem;
   }
-  .disco {
-    width: 7.5rem;
+  .tocadiscos {
+    width: 8.4rem;
+  }
+  .brazo,
+  .ondas,
+  .ecualizador {
+    display: none;
   }
   .disco-galleta {
     width: 72%;
@@ -1007,24 +1179,26 @@
   .carta,
   .linea-revelada .carta {
     display: grid;
-    grid-template-columns: auto 1fr;
+    grid-template-columns: 4.4rem minmax(0, 1fr);
     align-items: center;
     column-gap: 0.9rem;
     --ancho: 8.5rem;
     width: 100%;
-    padding-inline: 0.75rem;
     min-height: 0;
+    padding: 0.45rem 0.75rem;
+  }
+  .carta-funda {
+    grid-row: 1 / 4;
+    width: 4.4rem;
   }
   .carta-anio {
-    grid-row: 1 / 3;
+    grid-column: 2;
+    margin: 0;
   }
   .carta-titulo,
   .carta-artista {
     margin: 0;
     grid-column: 2;
-  }
-  .carta-titulo:has(+ .carta-artista:last-child) {
-    align-self: end;
   }
   .carta-destino {
     grid-column: 1 / -1;
@@ -1102,7 +1276,6 @@
   }
 }
 
-/* Zoom alto o móvil apaisado: con tan poca altura, lo fijo taparía la línea. */
 @media (max-height: 560px) {
   .plato {
     position: static;
@@ -1124,18 +1297,27 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .disco .disco-surcos {
+  .disco .disco-surcos,
+  .tocadiscos[data-estado='sonando'] .ondas i,
+  .confeti i {
     animation: none;
   }
-  .disco:active:not(:disabled) {
-    transform: none;
+  .confeti {
+    display: none;
   }
-  @starting-style {
-    .linea-revelada .carta,
-    .entre-anios .es-nueva,
-    .resultado-funda {
-      transform: none;
-    }
+  .disco:active:not(:disabled),
+  .brazo,
+  .cartel-hitster,
+  .mesa[data-fase] .escenario,
+  .mesa[data-fase] .entre,
+  .mesa[data-fase] .desafio,
+  .resultado-funda,
+  .cartel-solucion .resultado-funda,
+  .linea-revelada .carta-acierto,
+  .linea-revelada .carta-descarte {
+    animation: none;
+    transform: none;
+    transition: none;
   }
   .linea[data-abre] .carta-sitio[data-lado],
   .hueco.es-abierto,

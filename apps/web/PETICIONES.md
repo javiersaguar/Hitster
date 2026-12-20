@@ -18,6 +18,7 @@ ganador, `GET /games/current` y `POST /games/:id/answer-reports`.
 | 2 | Cerrar o sustituir la partida abierta del mismo grupo | No. Ahora la web abre otro grupo con `POST /groups` |
 | 3 | Semilla o mazo fijado en la demo de la API | No. Las pruebas leen PostgreSQL solo para conocer la canción oculta |
 | 4 | Ficha por artista y título dichos en voz alta | Sí, para jugar contra la API. El simulador ya acepta `AwardSpokenAnswer` |
+| 5 | Carátula en la carta pública | No. La web resuelve la miniatura por id o por título y artista |
 
 ### 1. Raíz, workspaces y lockfile
 
@@ -53,3 +54,9 @@ los dos. Hace falta un comando en `POST /games/:id/commands`, fase `result` o `f
 
 Criterio: suma 1 ficha al equipo del turno una sola vez, respeta el máximo de 5 y deja el
 movimiento `answer` en el resultado. Un segundo envío no vuelve a sumar.
+
+### 5. Carátula en la carta pública
+
+Las 67 canciones de la demo ya tienen miniatura en `catalog_songs.metadata.cover` y el SVG en
+`metadata.coverSvg`. `CardView` sigue sin ese campo. Si la API lo envía, la mesa lo usará.
+Mientras tanto busca `/caratulas/{id}.svg` o el título y el artista.

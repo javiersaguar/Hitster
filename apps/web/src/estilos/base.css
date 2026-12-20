@@ -1,26 +1,27 @@
 /*
- * Microsurco. Tinta azul de fondo y fundas claras encima.
- * Cada color significa una sola cosa: violeta actúa, lima acierta, coral
- * desafía, ámbar son fichas y el color del equipo dice de quién es.
+ * Mesa de festival: papel crema, tinta marina y coral para la acción.
+ * El color del equipo dice de quién es. Lima acierta. Ámbar son fichas.
  */
 :root {
-  --fondo: #0f1335;
-  --panel: #181e4c;
-  --panel-alto: #232a62;
-  --raya: #4a5394;
-  --vinilo: #080a1f;
-  --texto: #f3f3fb;
-  --suave: #bcc1e4;
-  --papel: #f4f4fb;
-  --tinta: #14183c;
-  --tinta-suave: #50557c;
-  --violeta: #a896ff;
-  --lima: #b9ec4a;
-  --coral: #ff8f79;
-  --ambar: #ffc247;
+  --fondo: #fff5e5;
+  --panel: #fffaf3;
+  --panel-alto: #f0dfc4;
+  --raya: #cbb89a;
+  --vinilo: #1c1938;
+  --texto: #2d2960;
+  --suave: #5a5684;
+  --papel: #fffaf3;
+  --tinta: #2d2960;
+  --tinta-suave: #5a5684;
+  --violeta: #ff6846;
+  --lima: #2f7a3e;
+  --lima-fondo: #d5ed86;
+  --coral: #9f2418;
+  --ambar: #8a5206;
+  --cielo: #b6dfff;
+  --marino: #343079;
 
-  /* Todo lo rectangular comparte radio. Lo redondo es un disco. */
-  --radio: 0.75rem;
+  --radio: 0.85rem;
   --titular: 'Bricolage Grotesque Variable', system-ui, sans-serif;
   --cuerpo: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
 
@@ -29,10 +30,9 @@
   --entrar: 200ms;
 }
 
-/* En una tele se lee desde el sofá: todo crece junto. Nunca baja del tamaño que pida el navegador. */
 html {
   font-size: clamp(100%, 0.6vw + 0.7vh, 150%);
-  color-scheme: dark;
+  color-scheme: light;
   scroll-padding-block: 6rem;
 }
 *,
@@ -87,7 +87,7 @@ h1:focus {
   outline: none;
 }
 :focus-visible {
-  outline: 3px solid #fff;
+  outline: 3px solid var(--marino);
   outline-offset: 3px;
 }
 .solo-lector {
@@ -99,7 +99,6 @@ h1:focus {
   white-space: nowrap;
 }
 
-/* Botones */
 .boton,
 .boton-principal,
 .boton-plano {
@@ -129,8 +128,9 @@ h1:focus {
   height: 1.3em;
 }
 .boton {
-  background: var(--panel-alto);
-  border-color: var(--raya);
+  background: var(--panel);
+  border-color: var(--marino);
+  color: var(--tinta);
 }
 .boton-plano {
   background: none;
@@ -144,7 +144,8 @@ h1:focus {
   font-size: 1.2rem;
 }
 .boton-coral {
-  background: var(--coral);
+  background: var(--violeta);
+  color: var(--tinta);
 }
 .boton-ficha {
   border-color: var(--ambar);
@@ -156,7 +157,7 @@ h1:focus {
   color: var(--coral);
 }
 .boton-desafio[aria-pressed='true'] {
-  background: var(--coral);
+  background: var(--violeta);
   color: var(--tinta);
 }
 .boton-desafio[aria-pressed='true'] svg {
@@ -166,7 +167,7 @@ h1:focus {
 .boton-principal:disabled,
 .boton-plano:disabled {
   cursor: not-allowed;
-  background: var(--panel);
+  background: var(--panel-alto);
   border-color: var(--raya);
   color: var(--suave);
 }
@@ -177,20 +178,20 @@ h1:focus {
 }
 @media (hover: hover) and (pointer: fine) {
   .boton:hover:not(:disabled) {
-    background: var(--raya);
+    background: var(--panel-alto);
   }
   .boton-desafio[aria-pressed='true']:hover:not(:disabled) {
-    background: var(--coral);
+    background: var(--violeta);
+    filter: brightness(1.05);
   }
   .boton-plano:hover:not(:disabled) {
     background: var(--panel-alto);
   }
   .boton-principal:hover:not(:disabled) {
-    filter: brightness(1.08);
+    filter: brightness(1.05);
   }
 }
 
-/* Fichas */
 .ficha-icono {
   flex: none;
   width: 1.25em;
@@ -215,19 +216,18 @@ h1:focus {
   color: var(--tinta);
 }
 .boton-principal .ficha-icono g {
-  fill: var(--coral);
+  fill: var(--violeta);
 }
 .boton-principal:disabled .ficha-icono {
   color: var(--suave);
 }
 .boton-principal:disabled .ficha-icono g {
-  fill: var(--panel);
+  fill: var(--panel-alto);
 }
 .dialogo .boton-principal .ficha-icono g {
   fill: var(--violeta);
 }
 
-/* Campos */
 .campo {
   display: grid;
   align-content: start;
@@ -241,8 +241,8 @@ h1:focus {
   width: 100%;
   min-height: 2.75rem;
   padding: 0.5rem 0.85rem;
-  background: var(--vinilo);
-  border: 2px solid var(--raya);
+  background: #fff;
+  border: 2px solid var(--marino);
   border-radius: var(--radio);
 }
 .campo input[aria-invalid='true'] {
@@ -272,7 +272,7 @@ h1:focus {
   padding: 0.85rem 1.1rem;
   border: 2px solid var(--coral);
   border-radius: var(--radio);
-  background: var(--panel);
+  background: #fff1ea;
 }
 .aviso p {
   flex: 1 1 16rem;
@@ -304,14 +304,14 @@ h1:focus {
   width: 1.4rem;
   height: 1.4rem;
   border-radius: 50%;
-  background: var(--papel);
+  background: var(--marino);
 }
 .volumen input::-moz-range-thumb {
   width: 1.4rem;
   height: 1.4rem;
   border: 0;
   border-radius: 50%;
-  background: var(--papel);
+  background: var(--marino);
 }
 .prueba {
   display: grid;
@@ -319,7 +319,6 @@ h1:focus {
   justify-items: start;
 }
 
-/* Diálogos */
 .velo,
 .dialogo {
   z-index: 10;
@@ -327,7 +326,7 @@ h1:focus {
 .velo {
   position: fixed;
   inset: 0;
-  background: rgb(8 10 31 / 0.72);
+  background: rgb(45 41 96 / 0.38);
   transition: opacity var(--entrar) var(--salida);
 }
 .dialogo {
@@ -341,9 +340,10 @@ h1:focus {
   display: grid;
   gap: 1.25rem;
   padding: 1.5rem;
-  border: 2px solid var(--raya);
+  border: 2px solid var(--marino);
   border-radius: var(--radio);
-  background: var(--panel);
+  background: var(--papel);
+  color: var(--tinta);
   transition:
     opacity var(--entrar) var(--salida),
     transform var(--entrar) var(--salida);
@@ -441,12 +441,11 @@ h1:focus {
   min-height: 2.75rem;
   max-width: 100%;
   padding: 0.35rem 0.6rem;
-  background: var(--vinilo);
-  border: 2px solid var(--raya);
+  background: #fff;
+  border: 2px solid var(--marino);
   border-radius: var(--radio);
 }
 
-/* Con movimiento reducido quedan los fundidos y desaparecen los desplazamientos. */
 @media (prefers-reduced-motion: reduce) {
   .boton:active:not(:disabled),
   .boton-principal:active:not(:disabled),

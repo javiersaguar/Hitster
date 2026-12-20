@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import { badgeColor, BADGES } from '../marca';
 
-const INK = '#14183c';
+const INK = '#2d2960';
 
 /** Dibujos del distintivo, dentro de un círculo de radio 48 centrado en 50. */
 const designs = [

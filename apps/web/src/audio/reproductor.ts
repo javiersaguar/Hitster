@@ -45,12 +45,16 @@ export class ClipPlayer {
   private listeners = new Set<() => void>();
   private frameListeners = new Set<(seconds: number) => void>();
   private state: PlayerState;
+  private context: AudioContext | null = null;
+  private analyser: AnalyserNode | null = null;
+  private hooked = false;
 
   constructor() {
     const saved = Number(localStorage.getItem(VOLUME_KEY) ?? 0.8);
     const volume = Number.isFinite(saved) ? Math.min(1, Math.max(0, saved)) : 0.8;
     this.state = { ref: null, status: 'idle', second: 0, failures: 0, volume };
     this.audio.preload = 'auto';
+    this.audio.crossOrigin = 'anonymous';
     this.audio.volume = volume;
 
     this.audio.addEventListener('canplay', () => {
@@ -89,6 +93,15 @@ export class ClipPlayer {
     this.frameListeners.add(listener);
     listener(this.audio.currentTime || 0);
     return () => void this.frameListeners.delete(listener);
+  }
+
+  /** Niveles del ecualizador. Si el analizador no está listo, deja las barras en reposo. */
+  levels(target: Uint8Array<ArrayBuffer>) {
+    if (!this.analyser || this.state.status !== 'playing') {
+      target.fill(0);
+      return;
+    }
+    this.analyser.getByteFrequencyData(target);
   }
 
   /** Deja un clip preparado. Repetir la misma referencia no hace nada. */
@@ -192,9 +205,33 @@ export class ClipPlayer {
     });
   }
 
+  /**
+   * El elemento solo se enruta al analizador cuando el contexto ya está en marcha.
+   * Si se conecta con el contexto suspendido, el disco deja de sonar.
+   */
+  private async prepareAnalyser() {
+    try {
+      this.context ??= new AudioContext();
+      if (this.context.state !== 'running') {
+        await Promise.race([this.context.resume(), new Promise((resolve) => window.setTimeout(resolve, 250))]);
+      }
+      if (this.hooked || this.context.state !== 'running') return;
+      const source = this.context.createMediaElementSource(this.audio);
+      const analyser = this.context.createAnalyser();
+      analyser.fftSize = 64;
+      source.connect(analyser);
+      analyser.connect(this.context.destination);
+      this.analyser = analyser;
+      this.hooked = true;
+    } catch {
+      // Si el grafo no se puede montar, el elemento sigue sonando por su cuenta.
+    }
+  }
+
   private async start() {
     this.watchStall();
     try {
+      await this.prepareAnalyser();
       await this.audio.play();
     } catch (error) {
       const name = error instanceof DOMException ? error.name : '';

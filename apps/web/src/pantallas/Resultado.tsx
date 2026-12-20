@@ -1,5 +1,7 @@
 import { CheckCircleIcon, HandPalmIcon, ProhibitIcon } from '@phosphor-icons/react';
 import { useState } from 'react';
+import { coverUrl } from '../caratulas';
+import { Confeti } from '../componentes/Confeti';
 import { FichaIcono, Precio, fichas } from '../componentes/Ficha';
 import { Linea } from '../componentes/Linea';
 import { Titular } from '../componentes/Titular';
@@ -41,10 +43,14 @@ export function Resultado({ game, round, result, session, onFinish }: Props) {
     if (!ok) setAwardError('No se ha podido sumar la ficha.');
   };
 
+  const cover = coverUrl(card);
+
   return (
     <>
       <div className="cartel cartel-solucion" data-tono={tone}>
+        {result.placementCorrect && <Confeti tone="acierto" />}
         <div className="resultado-funda">
+          {cover && <img className="resultado-caratula" src={cover} alt="" />}
           <b>{card.year}</b>
           <strong>{card.title}</strong>
           <span>{card.artist}</span>

@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import { Carta } from '../componentes/Carta';
+import { Confeti } from '../componentes/Confeti';
 import { Galleta } from '../componentes/Galleta';
 import { Titular } from '../componentes/Titular';
 import type { GameView } from '../contrato/tipos';
@@ -18,6 +19,7 @@ export function Final({ game, onRematch, onExit }: { game: GameView; onRematch: 
 
   return (
     <main className="final" style={{ '--equipo': winner ? badgeColor(winner.badge) : undefined } as CSSProperties} data-ganador={!!winner}>
+      {winner && <Confeti />}
       <header className="final-placa">
         {winner && <Galleta badge={winner.badge} />}
         <div>

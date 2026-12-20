@@ -80,18 +80,18 @@ test.describe('partida contra la API', () => {
       await mesa.reveal();
       await mesa.button('Aceptar').click();
     }
-    const active = await activeName(page);
-    const rivals = ['Los Martes', 'Cara Dura', 'Sofá Rojo'].filter((name) => name !== active);
     await mesa.button(/^Escuchar parte icónica/).click();
     await expect(mesa.button(/Pausar: la parte icónica|Repetir: la parte icónica/)).toBeVisible({ timeout: 20_000 });
     await expect(mesa.heading('¿Dónde va esta canción?')).toBeVisible({ timeout: 20_000 });
 
     const validGap = (await (await mesa.gap(true)).getAttribute('aria-label'))!;
     await mesa.place(await mesa.gap(false));
-    await mesa.challenge(rivals[0]!, validGap);
-    await mesa.challenge(rivals[1]!);
+    const first = (await page.locator('.cartel-kicker').textContent())!;
+    await mesa.challenge(first, validGap);
+    const second = (await page.locator('.cartel-kicker').textContent())!;
+    await mesa.challenge(second);
     await page.reload();
-    await expect(mesa.heading(`Carta para ${rivals[0]}`)).toBeVisible();
+    await expect(mesa.heading(`Carta para ${first}`)).toBeVisible();
   });
 
   test('si el activo acierta, se queda la carta aunque un rival desafíe', async ({ page }) => {
@@ -100,9 +100,9 @@ test.describe('partida contra la API', () => {
     await mesa.create(['Los Martes', 'Cara Dura', 'Sofá Rojo']);
     await mesa.button('Empezar turno').click();
     const active = await activeName(page);
-    const rival = ['Los Martes', 'Cara Dura', 'Sofá Rojo'].find((name) => name !== active)!;
     await mesa.listen();
     await mesa.place(await mesa.gap(true));
+    const rival = (await page.locator('.cartel-kicker').textContent())!;
     const tokens = (await mesa.score(rival)).tokens;
     await mesa.challenge(rival);
     await mesa.reveal();
