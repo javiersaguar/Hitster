@@ -29,6 +29,7 @@ jobs:
       - run: npm test
         env:
           HITSTER_TEST_DATABASE_URL: postgres://hitster:hitster@127.0.0.1:5547/hitster
+      - run: npm run simulate:deck
       - if: hashFiles('apps/web/package.json') != ''
         run: npm run build -w @hitster/web
       - if: hashFiles('apps/web/package.json') != ''

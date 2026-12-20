@@ -71,12 +71,16 @@ const rows: [year: number, title: string, artist: string, titleAlias?: string, a
   [2026, 'Slow Elevator Summer', 'Cloud Kitchen Club'],
 ];
 
-export const demoSongs: readonly Song[] = rows.map(([year, title, artist, titleAlias, artistAlias], i) => ({
-  id: `demo-${String(i + 1).padStart(2, '0')}`,
-  familyId: `demo-${String(i + 1).padStart(2, '0')}`,
-  title,
-  artist,
-  year,
-  titleAliases: titleAlias ? [titleAlias] : undefined,
-  artistAliases: artistAlias ? [artistAlias] : undefined,
-}));
+export const demoSongs: readonly Song[] = rows.map(([year, title, artist, titleAlias, artistAlias], i) => {
+  const id = `demo-${String(i + 1).padStart(2, '0')}`;
+  return {
+    id,
+    familyId: id,
+    title,
+    artist,
+    year,
+    titleAliases: titleAlias ? [titleAlias] : undefined,
+    artistAliases: artistAlias ? [artistAlias] : undefined,
+    cover: `/caratulas/${id}.svg`,
+  };
+});

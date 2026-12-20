@@ -49,22 +49,21 @@ describe('HttpClient', () => {
     await expect(new HttpClient().clipUrl('partida-1', 'turno-1-a')).resolves.toBe('/games/partida-1/audio/turno-1-a');
   });
 
-  it('si ya hay partida abierta, abre otro grupo y vuelve a crear', async () => {
-    const open: CommandResult = {
-      ok: false,
-      error: { code: 'not_allowed', message: 'Ya hay una partida abierta para este grupo.' },
-      game,
-    };
+  it('crea la partida en el mismo grupo aunque hubiera otra abierta', async () => {
     const created: CommandResult = { ok: true, game: { ...game, id: 'partida-2', phase: 'setup', version: 1 } };
-    const fetchMock = vi.fn(async (path: string) => {
-      if (path === '/groups') return json(200, { ok: true });
-      if (fetchMock.mock.calls.filter((call) => call[0] === '/games').length === 1) return json(422, open);
-      return json(201, created);
-    });
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL) => json(201, created));
     vi.stubGlobal('fetch', fetchMock);
     await expect(new HttpClient().createGame({ mode: 'intro', teams: [{ name: 'A', badge: 0 }, { name: 'B', badge: 1 }] })).resolves.toEqual(
       created,
     );
-    expect(fetchMock.mock.calls.map((call) => call[0])).toEqual(['/games', '/groups', '/games']);
+    expect(fetchMock.mock.calls.map((call) => call[0])).toEqual(['/games']);
+  });
+
+  it('lee el tamaño del catálogo', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => json(200, { families: 67 })),
+    );
+    await expect(new HttpClient().catalogFamilies()).resolves.toBe(67);
   });
 });

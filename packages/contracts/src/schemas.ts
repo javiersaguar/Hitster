@@ -25,6 +25,7 @@ const command = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('PassChallenge'), teamId: id }),
   z.strictObject({ type: z.literal('Reveal') }),
   z.strictObject({ type: z.literal('Continue') }),
+  z.strictObject({ type: z.literal('AwardSpokenAnswer') }),
 ]) satisfies z.ZodType<Command>;
 
 export const commandEnvelopeSchema = z.strictObject({

@@ -1,5 +1,5 @@
 import type { GameClient } from '../contrato/cliente';
-import type { CommandEnvelope, CommandResult, CreateGameInput, GameView } from '../contrato/tipos';
+import type { CatalogInfo, CommandEnvelope, CommandResult, CreateGameInput, GameView } from '../contrato/tipos';
 import { renderSoundCheck } from '../simulador/sintetizador';
 
 const jsonHeaders = { Accept: 'application/json', 'Content-Type': 'application/json' };
@@ -33,17 +33,18 @@ async function request(path: string, init: RequestInit = {}): Promise<Response> 
  */
 export class HttpClient implements GameClient {
   async createGame(input: CreateGameInput): Promise<CommandResult> {
-    const first = await this.postGame(input);
-    // Una partida abierta impide crear otra en el mismo grupo. Un grupo nuevo
-    // deja seguir; la revancha, con la anterior ya cerrada, conserva el grupo.
-    if (first.ok || first.error.code !== 'not_allowed' || !first.game) return first;
-    try {
-      const opened = await request('/groups', { method: 'POST', headers: { Accept: 'application/json' } });
-      if (!opened.ok) return first;
-    } catch {
-      return network();
-    }
     return this.postGame(input);
+  }
+
+  async catalogFamilies(): Promise<number> {
+    try {
+      const response = await request('/catalog', { headers: { Accept: 'application/json' } });
+      if (!response.ok) return 0;
+      const body = (await response.json()) as CatalogInfo;
+      return typeof body.families === 'number' ? body.families : 0;
+    } catch {
+      return 0;
+    }
   }
 
   async getGame(gameId: string): Promise<GameView | null> {

@@ -19,7 +19,7 @@ import type {
   TokenMovement,
 } from '@hitster/contracts';
 import { createRandom } from './random.ts';
-import { requireSong, type Catalog, type Song } from './catalog.ts';
+import { familyCount, requireSong, type Catalog, type Song } from './catalog.ts';
 import { buildDeck, draw, pruneDeck, type Deck } from './deck.ts';
 import { matches } from './answers.ts';
 
@@ -135,7 +135,14 @@ function insertSorted(catalog: Catalog, cards: Card[], card: Card): void {
 
 function toCardView(catalog: Catalog, card: Card): CardView {
   const song = requireSong(catalog, card.songId);
-  return { id: card.songId, title: song.title, artist: song.artist, year: song.year, source: card.source };
+  return {
+    id: card.songId,
+    title: song.title,
+    artist: song.artist,
+    year: song.year,
+    source: card.source,
+    ...(song.cover ? { cover: song.cover } : {}),
+  };
 }
 
 function gapIsValid(line: CardView[], gap: GapRef, year: number): boolean {
@@ -409,6 +416,29 @@ export function apply(previous: GameState, command: Command, catalog: Catalog, e
       break;
     }
 
+    case 'AwardSpokenAnswer': {
+      inPhase('result', 'finished');
+      const current = round();
+      const result = current.result;
+      if (!result) throw new RuleError('invalid_phase', 'Todavía no hay solución que juzgar.');
+      if (result.answer.tokenAwarded) break;
+      const active = team(current.teamId);
+      const atTokenCap = active.tokens >= maxTokens;
+      result.answer = {
+        ...result.answer,
+        artistCorrect: true,
+        titleCorrect: true,
+        tokenAwarded: !atTokenCap,
+        atTokenCap,
+      };
+      if (!atTokenCap) {
+        active.tokens += 1;
+        movement({ teamId: active.id, amount: 1, reason: 'answer' });
+        result.movements = current.movements;
+      }
+      break;
+    }
+
     case 'Continue': {
       inPhase('result');
       state.turn = (state.turn + 1) % state.teams.length;
@@ -451,6 +481,7 @@ export function toView(state: GameState, catalog: Catalog, eligible?: ReadonlySe
     teams: state.teams.map((t) => ({ ...t, cards: t.cards.map(cardView) })),
     activeTeamId: state.teams[state.turn]!.id,
     deckRemaining: eligible ? state.deck.ids.filter((id) => eligible.has(id)).length : state.deck.ids.length,
+    catalogFamilies: familyCount(catalog, eligible),
     purchasedThisWindow: state.purchasedThisWindow,
     lastPurchase: state.lastPurchase && {
       teamId: state.lastPurchase.teamId,
@@ -475,6 +506,32 @@ export function toView(state: GameState, catalog: Catalog, eligible?: ReadonlySe
 
 
 /** Solo se entrega audio del turno abierto y con acceso concedido. */
+const clipHeard = (round: Round | null) =>
+  !!round && (['in_progress', 'heard', 'closed'].includes(round.main.status) || !!round.result);
+
+/**
+ * Familias que pasan a contar en el historial del grupo.
+ * Una carta inicial o comprada se revela al asignarla. La del turno, al oír su primer clip.
+ * La repetición, la pista extra y una reconexión no añaden otra exposición.
+ */
+export function newlyExposed(previous: GameState, next: GameState, catalog: Catalog): string[] {
+  const families = new Set<string>();
+  const add = (songId: string) => families.add(requireSong(catalog, songId).familyId);
+
+  if (previous.phase === 'setup' && next.phase !== 'setup') {
+    for (const team of next.teams) {
+      for (const card of team.cards) add(card.songId);
+    }
+  }
+  if (next.lastPurchase && next.lastPurchase.songId !== previous.lastPurchase?.songId) {
+    add(next.lastPurchase.songId);
+  }
+  if (next.round && clipHeard(next.round) && (!previous.round || previous.round.id !== next.round.id || !clipHeard(previous.round))) {
+    add(next.round.songId);
+  }
+  return [...families];
+}
+
 export function resolveClip(state: GameState, ref: string): { songId: string; kind: AudioMode } | undefined {
   const round = state.round;
   if (!round || (state.phase !== 'listening' && state.phase !== 'placing')) return undefined;

@@ -1,5 +1,5 @@
 import { ArrowLeftIcon, PlusIcon, TrashIcon } from '@phosphor-icons/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useClient } from '../componentes/Cliente';
 import { deliver } from '../partida/usePartida';
 import { Galleta } from '../componentes/Galleta';
@@ -50,6 +50,20 @@ export function Configuracion({ previous, replacesSavedGame, onStart, onBack }: 
   const [error, setError] = useState<string | null>(null);
   const [checked, setChecked] = useState(false);
   const [starting, setStarting] = useState(false);
+  const [families, setFamilies] = useState<number | null>(null);
+  const targetCards = 10;
+  const warningSize = setup.teams.length + 3 * (targetCards - 1);
+  const shortCatalog = families !== null && families > 0 && families < warningSize;
+
+  useEffect(() => {
+    let alive = true;
+    void client.catalogFamilies().then((count) => {
+      if (alive) setFamilies(count);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [client]);
 
   const names = setup.teams.map((t) => t.name.trim().toLowerCase());
   const problem = (i: number) =>
@@ -173,7 +187,12 @@ export function Configuracion({ previous, replacesSavedGame, onStart, onBack }: 
 
       <footer className="accion">
         <p role={error ? 'alert' : 'status'} className={error ? 'campo-error' : undefined}>
-          {error ?? (replacesSavedGame ? 'Al empezar se cierra la partida que teníais guardada.' : 'Cada equipo recibe 2 fichas y una carta.')}
+          {error
+            ?? (shortCatalog
+              ? `Hay ${families} canciones. Con ${setup.teams.length} equipos conviene tener al menos ${warningSize} para que la partida no se quede corta.`
+              : replacesSavedGame
+                ? 'Al empezar se cierra la partida que teníais guardada.'
+                : 'Cada equipo recibe 2 fichas y una carta.')}
         </p>
         <button type="button" className="boton-principal" disabled={starting} onClick={() => void start()}>
           Empezar

@@ -5,7 +5,7 @@ import type { Pool } from 'pg';
 import { commandEnvelopeSchema, createGameSchema, reportAnswerSchema, type CommandResult } from '@hitster/contracts';
 import { audioExists, sendAudio } from './audio.ts';
 import { currentClip } from './catalog.ts';
-import { createGame, getClip, getView, rejected, reportAnswer, sendCommand } from './games.ts';
+import { catalogInfo, createGame, getClip, getView, rejected, reportAnswer, sendCommand } from './games.ts';
 
 const sessionCookie = 'hitster_group';
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
@@ -41,6 +41,8 @@ export async function buildServer(pool: Pool, directory: string, logger = false)
     await pool.query('SELECT 1');
     return { ok: true };
   });
+
+  app.get('/catalog', async (_request, reply) => reply.send(await catalogInfo(pool)));
 
   app.post('/games', async (request, reply) => {
     const input = createGameSchema.safeParse(request.body);

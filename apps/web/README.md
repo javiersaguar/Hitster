@@ -22,7 +22,7 @@ Las canciones y los artistas son inventados y el audio se sintetiza en el navega
 
 ## Jugar contra la API
 
-La API tiene que estar en `http://127.0.0.1:5174`. Vite reenvía `/games` y `/groups` a ese puerto
+La API tiene que estar en `http://127.0.0.1:5174`. Vite reenvía `/games`, `/groups` y `/catalog` a ese puerto
 para que la cookie de grupo y el audio viajen por el mismo origen.
 
 ```bash

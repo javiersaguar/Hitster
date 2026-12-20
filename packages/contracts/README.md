@@ -6,7 +6,8 @@ La cookie `hitster_group` se establece en la primera creación. Para que el nave
 
 | Operación | Petición | Respuesta |
 | --- | --- | --- |
-| Crear partida | `POST /games` con `CreateGameInput` | `201` y `CommandResult` |
+| Crear partida | `POST /games` con `CreateGameInput` | `201` y `CommandResult`. Si el grupo ya tenía una partida abierta, la cierra sin ganador y conserva el historial. |
+| Tamaño del catálogo | `GET /catalog` | `{ families }`. Antes de empezar, avisar si hay menos de `equipos + 3 × (objetivo − 1)` familias. |
 | Recuperar partida en curso | `GET /games/current` | `GameView` o `null` |
 | Consultar partida | `GET /games/:id` | `GameView`. `404` con respuesta vacía si no pertenece al grupo. |
 | Aplicar acción | `POST /games/:id/commands` con `CommandEnvelope` | `CommandResult` con la versión vigente. |
@@ -50,4 +51,7 @@ El equipo activo se sortea. La versión inicial es 1. Para reproducir la primera
 - En `version_conflict` se indica la versión vigente. La interfaz puede actualizar la vista y pedir confirmación. Al notificar reproducción, incluir `roundId` para que una respuesta atrasada no modifique otro turno.
 - La pista aparece en `round.hint` en modo `intro`. Antes de cobrar se comprueba que existe el archivo. Tras dos fallos, el cliente puede enviar `ReportHintFailure`. `ReplaceCard` reemplaza un clip principal que falla en `listening`.
 - `pendingRivals` contiene los rivales que aún pueden decidir. `Reveal` se acepta cuando la lista queda vacía. La vista incluye `round.result` con el año, los huecos válidos, el resultado de cada desafío y los movimientos de fichas.
+- Tras revelar, `AwardSpokenAnswer` suma 1 ficha al equipo del turno si artista y título se dijeron bien. Un segundo envío no vuelve a sumar y el saldo no pasa de 5.
+- `CardView.cover` trae la miniatura cuando el catálogo la tiene. La carta oculta no aparece en la vista.
+- Una familia cuenta en el historial del grupo al repartirla, al comprarla o al oír el primer clip del turno. La repetición y la pista extra no añaden otra exposición.
 - Las escrituras devuelven `400` para configuración inválida, `404` para partida ajena o ausente, `409` para conflicto de versión y `422` para una acción rechazada por reglas. En respuestas de partida, el cliente debe leer `CommandResult` también en esos estados.

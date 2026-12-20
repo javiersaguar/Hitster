@@ -7,6 +7,8 @@ import type { CommandEnvelope, CommandResult, CreateGameInput, GameView } from '
 export interface GameClient {
   /** POST /games */
   createGame(input: CreateGameInput): Promise<CommandResult>;
+  /** GET /catalog. Familias elegibles para avisar si el mazo es corto. */
+  catalogFamilies(): Promise<number>;
   /** GET /games/:id */
   getGame(gameId: string): Promise<GameView | null>;
   /** Partida sin terminar del grupo habitual, para «Continuar partida». */

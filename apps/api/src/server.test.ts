@@ -76,8 +76,10 @@ describe.skipIf(!url)('API con PostgreSQL', () => {
 
     expect((await app.inject(gamePath)).statusCode).toBe(404);
     expect((await app.inject({ url: '/games/current', headers })).json().id).toBe(game.id);
-    expect((await app.inject({ method: 'POST', url: '/games', headers, payload: input })).statusCode).toBe(422);
+    expect((await app.inject('/catalog')).json()).toEqual({ families: demoSongs.length });
     await commit({ type: 'StartGame' });
+    expect(game.catalogFamilies).toBe(demoSongs.length);
+    expect(game.teams[0]!.cards[0]!.cover).toMatch(/^\/caratulas\/demo-\d+\.svg$/);
 
     const teamId = game.activeTeamId;
     const version = game.version;
@@ -91,6 +93,7 @@ describe.skipIf(!url)('API con PostgreSQL', () => {
     expect((await send({ type: 'StartTurn' }, 'old-version', version)).statusCode).toBe(409);
 
     await commit({ type: 'StartTurn' });
+    expect((await pool.query('SELECT count(*)::int AS count FROM group_exposures WHERE game_id = $1', [game.id])).rows[0].count).toBe(4);
     const clip = `${gamePath}/audio/${game.round!.main.ref}`;
     expect(game.round?.hint?.ref).toBeNull();
     expect((await app.inject(clip)).statusCode).toBe(404);
@@ -101,6 +104,7 @@ describe.skipIf(!url)('API con PostgreSQL', () => {
     expect((await app.inject({ url: clip, headers: { ...headers, range: 'bytes=900000-' } })).statusCode).toBe(416);
 
     await commit({ type: 'ReportPlayback', clip: 'main', event: 'started' });
+    expect((await pool.query('SELECT count(*)::int AS count FROM group_exposures WHERE game_id = $1', [game.id])).rows[0].count).toBe(5);
     const restored = await buildServer(pool, dir);
     try {
       expect((await restored.inject({ url: gamePath, headers })).json().round.main.status).toBe('in_progress');
@@ -131,5 +135,20 @@ describe.skipIf(!url)('API con PostgreSQL', () => {
 
     const counts = await pool.query('SELECT count(*)::int AS count FROM group_exposures WHERE game_id = $1', [game.id]);
     expect(counts.rows[0].count).toBe(5);
+
+    const tokens = game.teams.find((team) => team.id === teamId)!.tokens;
+    await commit({ type: 'AwardSpokenAnswer' });
+    await commit({ type: 'AwardSpokenAnswer' });
+    expect(game.teams.find((team) => team.id === teamId)!.tokens).toBe(Math.min(5, tokens + 1));
+    expect(game.round?.result?.answer.tokenAwarded).toBe(true);
+
+    const previousId = game.id;
+    const replacement = await app.inject({ method: 'POST', url: '/games', headers, payload: input });
+    expect(replacement.statusCode).toBe(201);
+    const next = replacement.json<{ game: GameView }>().game;
+    expect(next.id).not.toBe(previousId);
+    expect((await app.inject({ url: '/games/current', headers })).json().id).toBe(next.id);
+    const closed = await pool.query(`SELECT state->>'phase' AS phase FROM games WHERE id = $1`, [previousId]);
+    expect(closed.rows[0].phase).toBe('finished');
   });
 });

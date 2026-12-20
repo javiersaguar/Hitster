@@ -26,6 +26,8 @@ export interface CardView {
   artist: string;
   year: number;
   source: CardSource;
+  /** Ruta pública de la miniatura, si el catálogo la tiene. */
+  cover?: string;
 }
 
 export interface TeamView {
@@ -133,6 +135,8 @@ export interface GameView {
   /** Equipo del turno en curso o, entre turnos, el siguiente en jugar. */
   activeTeamId: string;
   deckRemaining: number;
+  /** Familias elegibles del catálogo de esta partida. */
+  catalogFamilies: number;
   /** Equipos que ya han comprado en la ventana actual. */
   purchasedThisWindow: string[];
   lastPurchase: { teamId: string; card: CardView } | null;
@@ -152,7 +156,9 @@ export type Command =
   | { type: 'Challenge'; teamId: string; gap: GapRef }
   | { type: 'PassChallenge'; teamId: string }
   | { type: 'Reveal' }
-  | { type: 'Continue' };
+  | { type: 'Continue' }
+  /** Ficha por artista y título dichos en voz alta, tras revelar. */
+  | { type: 'AwardSpokenAnswer' };
 
 export interface CommandEnvelope {
   commandId: string;
@@ -187,4 +193,9 @@ export type CommandResult =
 export interface CreateGameInput {
   teams: { name: string; badge: number }[];
   mode: AudioMode;
+}
+
+/** Tamaño del catálogo elegible, para avisar antes de empezar. */
+export interface CatalogInfo {
+  families: number;
 }

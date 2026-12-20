@@ -18,7 +18,8 @@ try {
       await writeFile(join(directory, iconic), demoWave(index, true));
       await db.query(`
         INSERT INTO catalog_songs (id, family_id, metadata, intro_file, iconic_file, is_demo)
-        VALUES ($1, $2, $3, $4, $5, true) ON CONFLICT (id) DO NOTHING
+        VALUES ($1, $2, $3, $4, $5, true)
+        ON CONFLICT (id) DO UPDATE SET metadata = catalog_songs.metadata || EXCLUDED.metadata
       `, [song.id, song.familyId, song, intro, iconic]);
     }
   });

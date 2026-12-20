@@ -33,3 +33,16 @@ HITSTER_TEST_DATABASE_URL=postgres://hitster:hitster@127.0.0.1:5547/hitster npm 
 La simulación ejecuta 10.000 partidas sintéticas usando las cuotas del piloto. El último comando añade las pruebas HTTP con PostgreSQL. Usan un esquema propio que se elimina al finalizar. La migración se aplica automáticamente al arrancar la API, cargar la demo o importar canciones.
 
 La fase de una partida y los identificadores de comando se guardan en la base de datos. Recargar el navegador o reiniciar la API conserva el turno. La cookie del anfitrión identifica el grupo. El historial persiste para una revancha.
+
+Si se crea otra partida con una abierta, la anterior se cierra sin ganador y el grupo sigue igual. Tras revelar, la mesa puede sumar la ficha de artista y título con `AwardSpokenAnswer`. `GET /catalog` dice cuántas familias hay; con menos de `equipos + 3 × (objetivo − 1)` conviene avisar antes de empezar. Una familia entra en el historial al repartir la carta inicial, al comprarla o al oír el primer clip del turno.
+
+## Copia de seguridad
+
+Con la base en marcha:
+
+```bash
+npm run backup
+npm run restore -- .runtime/backups/AAAAMMDD-HHMMSS
+```
+
+La copia guarda `hitster.sql` y la carpeta de clips (`HITSTER_AUDIO_DIR`, por defecto `.runtime/audio`) bajo `.runtime/backups/`. Restaurar sustituye la base y los clips. Esas carpetas no entran en Git.

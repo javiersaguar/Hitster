@@ -154,7 +154,14 @@ function insertSorted(cards: Card[], card: Card): void {
 
 function toCardView(card: Card): CardView {
   const song = songById(card.songId);
-  return { id: card.songId, title: song.title, artist: song.artist, year: song.year, source: card.source };
+  return {
+    id: card.songId,
+    title: song.title,
+    artist: song.artist,
+    year: song.year,
+    source: card.source,
+    cover: `/caratulas/${card.songId}.svg`,
+  };
 }
 
 function gapIsValid(line: CardView[], gap: GapRef, year: number): boolean {
@@ -480,6 +487,7 @@ export function toView(state: SimState): GameView {
     teams: state.teams.map((t) => ({ ...t, cards: t.cards.map(toCardView) })),
     activeTeamId: state.teams[state.turn]!.id,
     deckRemaining: state.deck.length,
+    catalogFamilies: demoSongs.length,
     purchasedThisWindow: state.purchasedThisWindow,
     lastPurchase: state.lastPurchase && {
       teamId: state.lastPurchase.teamId,

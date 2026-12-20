@@ -5,6 +5,7 @@ const api = 'http://127.0.0.1:5174';
 const proxy = {
   '/games': { target: api, changeOrigin: true },
   '/groups': { target: api, changeOrigin: true },
+  '/catalog': { target: api, changeOrigin: true },
 };
 
 export default defineConfig({

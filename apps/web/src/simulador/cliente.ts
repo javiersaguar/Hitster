@@ -1,6 +1,6 @@
 import type { GameClient } from '../contrato/cliente';
 import type { CommandEnvelope, CommandResult, CreateGameInput, GameView } from '../contrato/tipos';
-import { songById, type DemoSong } from './catalogo';
+import { demoSongs, songById, type DemoSong } from './catalogo';
 import { apply, clipRef, createState, RuleError, toView, type SimState } from './motor';
 import { readOptions, writeOptions } from './opciones';
 import { renderClip, renderSoundCheck } from './sintetizador';
@@ -25,6 +25,10 @@ const read = <T>(key: string, fallback: T): T => {
 export class SimulatedClient implements GameClient {
   private clips = new Map<string, Promise<string>>();
   private broken = new Set<string>();
+
+  async catalogFamilies(): Promise<number> {
+    return demoSongs.length;
+  }
 
   async createGame(input: CreateGameInput): Promise<CommandResult> {
     await this.wait();

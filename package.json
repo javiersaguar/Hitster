@@ -12,7 +12,9 @@
     "test": "vitest run",
     "simulate:deck": "tsx tools/catalog/simulate.ts",
     "seed:demo": "tsx --env-file-if-exists=.env fixtures/seed.ts",
-    "catalog:import": "tsx --env-file-if-exists=.env tools/catalog/import.ts"
+    "catalog:import": "tsx --env-file-if-exists=.env tools/catalog/import.ts",
+    "backup": "bash tools/backup.sh",
+    "restore": "bash tools/restore.sh"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

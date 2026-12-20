@@ -1,7 +1,7 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
 import type { CommandEnvelope, CommandResult, CreateGameInput, ErrorCode, GameView } from '@hitster/contracts';
-import { apply, createState, resolveClip, RuleError, toView, type GameState } from '@hitster/game';
+import { apply, createState, familyCount, newlyExposed, resolveClip, RuleError, toView, type GameState } from '@hitster/game';
 import { loadCatalog } from './catalog.ts';
 import { transaction } from './database.ts';
 
@@ -33,10 +33,6 @@ export async function createGame(pool: Pool, groupId: string, input: CreateGameI
     await client.query('SELECT id FROM game_groups WHERE id = $1 FOR UPDATE', [groupId]);
     const catalog = await loadCatalog(client);
     const current = await getGame(client, groupId);
-    if (current) {
-      return rejected('not_allowed', 'Ya hay una partida abierta para este grupo.', toView(current, catalog.songs, catalog.available));
-    }
-
     const { rows } = await client.query<{ family_id: string }>(`
       SELECT family_id FROM group_exposures WHERE group_id = $1
       GROUP BY family_id ORDER BY max(sequence) DESC LIMIT 200
@@ -50,6 +46,13 @@ export async function createGame(pool: Pool, groupId: string, input: CreateGameI
       });
       if (game.deck.ids.length < input.teams.length + game.config.targetCards - 1) {
         return rejected('deck_empty', 'El mazo es demasiado pequeño para que un equipo llegue a la meta.');
+      }
+      if (current) {
+        // La mesa pidió otra partida: se cierra la abierta sin ganador y se conserva el grupo.
+        const closed = structuredClone(current);
+        closed.phase = 'finished';
+        closed.version += 1;
+        await client.query('UPDATE games SET state = $2 WHERE id = $1', [current.id, closed]);
       }
       await client.query('INSERT INTO games(id, group_id, state) VALUES ($1, $2, $3)', [game.id, groupId, game]);
       return { ok: true, game: toView(game, catalog.songs, catalog.available) };
@@ -99,11 +102,11 @@ export async function sendCommand(
       await client.query('INSERT INTO game_commands(game_id, command_id, command) VALUES ($1, $2, $3::jsonb)',
         [gameId, envelope.commandId, payload]);
 
-      for (const id of next.deck.drawn.slice(current.deck.drawn.length)) {
+      for (const familyId of newlyExposed(current, next, catalog.songs)) {
         await client.query(`
           INSERT INTO group_exposures(group_id, game_id, family_id) VALUES ($1, $2, $3)
           ON CONFLICT (game_id, family_id) DO NOTHING
-        `, [groupId, gameId, catalog.songs.get(id)!.familyId]);
+        `, [groupId, gameId, familyId]);
       }
       return { ok: true, game: view(next) };
     } catch (error) {
@@ -111,6 +114,11 @@ export async function sendCommand(
       throw error;
     }
   });
+}
+
+export async function catalogInfo(pool: Pool): Promise<{ families: number }> {
+  const catalog = await loadCatalog(pool);
+  return { families: familyCount(catalog.songs, new Set(catalog.eligible.map((song) => song.id))) };
 }
 
 export async function getClip(pool: Pool, groupId: string, gameId: string, ref: string) {
