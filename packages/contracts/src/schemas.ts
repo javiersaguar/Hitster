@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { MAX_CLIP_SECONDS, MIN_CLIP_SECONDS, type Command, type CommandEnvelope, type CreateGameInput } from './types.ts';
+import { GENRES, MAX_CLIP_SECONDS, MIN_CLIP_SECONDS, type Command, type CommandEnvelope, type CreateGameInput } from './types.ts';
 
 const id = z.string().min(1).max(128);
 const mode = z.enum(['intro', 'iconic']);
@@ -15,6 +15,9 @@ export const createGameSchema = z.strictObject({
     .optional(),
   clipSeconds: z.number().int().min(MIN_CLIP_SECONDS).max(MAX_CLIP_SECONDS).optional(),
   hintSeconds: z.number().int().min(MIN_CLIP_SECONDS).max(MAX_CLIP_SECONDS).optional(),
+  genres: z.array(z.enum(GENRES)).min(1, 'Marcad al menos un género.').max(GENRES.length)
+    .refine((list) => new Set(list).size === list.length, 'Hay un género repetido.')
+    .optional(),
 }) satisfies z.ZodType<CreateGameInput>;
 
 const command = z.discriminatedUnion('type', [

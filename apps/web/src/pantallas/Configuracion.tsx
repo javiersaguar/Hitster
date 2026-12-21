@@ -1,12 +1,12 @@
-import { ArrowLeftIcon, PlusIcon, TrashIcon } from '@phosphor-icons/react';
+import { ArrowLeftIcon, CheckIcon, PlusIcon, TrashIcon } from '@phosphor-icons/react';
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
-import { DEFAULT_CLIP_SECONDS, DEFAULT_HINT_SECONDS, MAX_CLIP_SECONDS, MIN_CLIP_SECONDS } from '@hitster/contracts';
+import { GENRES, DEFAULT_CLIP_SECONDS, DEFAULT_HINT_SECONDS, MAX_CLIP_SECONDS, MIN_CLIP_SECONDS } from '@hitster/contracts';
 import { useClient } from '../componentes/Cliente';
 import { deliver } from '../partida/usePartida';
 import { Galleta } from '../componentes/Galleta';
 import { PruebaSonido } from '../componentes/PruebaSonido';
 import { Volumen } from '../componentes/Volumen';
-import type { AudioMode, CatalogInfo, YearRange } from '../contrato/tipos';
+import type { AudioMode, CatalogInfo, Genre, YearRange } from '../contrato/tipos';
 import { BADGES } from '../marca';
 
 const MIN = 2;
@@ -20,6 +20,8 @@ export interface Setup {
   clipSeconds: number;
   /** Lo que suena la parte icónica al pagarla. Solo en el modo Primeros segundos. */
   hintSeconds: number;
+  /** `null` mientras salgan todos. Vacío si la mesa los ha desmarcado todos. */
+  genres: Genre[] | null;
 }
 
 const initial: Setup = {
@@ -31,6 +33,7 @@ const initial: Setup = {
   years: null,
   clipSeconds: DEFAULT_CLIP_SECONDS,
   hintSeconds: DEFAULT_HINT_SECONDS,
+  genres: null,
 };
 
 const modes: { value: AudioMode; title: (seconds: number) => string; text: string }[] = [
@@ -75,15 +78,31 @@ export function Configuracion({ previous, replacesSavedGame, onStart, onBack }: 
   }, [catalog]);
   const range = setup.years ?? span;
   const yearOptions = Array.from({ length: span.to - span.from + 1 }, (_, i) => span.from + i);
+  // Canciones de unos recuentos por año que caen dentro de los años elegidos.
+  const sumYears = (counts: Record<string, number> | undefined) =>
+    Object.entries(counts ?? {})
+      .filter(([year]) => !setup.years || (Number(year) >= range.from && Number(year) <= range.to))
+      .reduce((total, [, count]) => total + count, 0);
+  const byGenre = (genre: Genre) => (catalog ? sumYears(catalog.byGenreYear[genre]) : null);
   const families = useMemo(() => {
     if (!catalog) return null;
+    if (setup.genres) return setup.genres.reduce((total, genre) => total + sumYears(catalog.byGenreYear[genre]), 0);
     if (!setup.years || !Object.keys(catalog.byYear).length) return catalog.families;
-    return Object.entries(catalog.byYear)
-      .filter(([year]) => Number(year) >= range.from && Number(year) <= range.to)
-      .reduce((total, [, count]) => total + count, 0);
-  }, [catalog, setup.years, range.from, range.to]);
+    return sumYears(catalog.byYear);
+    // sumYears solo depende de los años, que ya están en la lista.
+  }, [catalog, setup.years, setup.genres, range.from, range.to]);
+  const narrowed = setup.years !== null || setup.genres !== null;
   // Con años elegidos también avisa de un rango vacío. Sin ellos, 0 es que no se pudo consultar.
-  const shortCatalog = families !== null && (setup.years !== null || families > 0) && families < warningSize;
+  const shortCatalog = families !== null && (narrowed || families > 0) && families < warningSize;
+  const noGenre = setup.genres?.length === 0;
+
+  const toggleGenre = (genre: Genre) =>
+    setSetup((s) => {
+      const current = s.genres ?? [...GENRES];
+      const next = current.includes(genre) ? current.filter((g) => g !== genre) : [...current, genre];
+      // Con todos marcados no se envía filtro: así entran también las canciones sin género.
+      return { ...s, genres: next.length === GENRES.length ? null : GENRES.filter((g) => next.includes(g)) };
+    });
 
   const pickYears = (from: number, to: number) =>
     setSetup((s) => {
@@ -105,7 +124,7 @@ export function Configuracion({ previous, replacesSavedGame, onStart, onBack }: 
   const names = setup.teams.map((t) => t.name.trim().toLowerCase());
   const problem = (i: number) =>
     !names[i] ? 'Escribid un nombre.' : names.indexOf(names[i]!) !== i ? 'Este nombre ya lo tiene otro equipo.' : null;
-  const valid = setup.teams.every((_, i) => !problem(i));
+  const valid = setup.teams.every((_, i) => !problem(i)) && !noGenre;
 
   const rename = (i: number, name: string) =>
     setSetup((s) => ({ ...s, teams: s.teams.map((t, j) => (j === i ? { ...t, name } : t)) }));
@@ -130,6 +149,7 @@ export function Configuracion({ previous, replacesSavedGame, onStart, onBack }: 
         clipSeconds: setup.clipSeconds,
         ...(setup.mode === 'intro' ? { hintSeconds: setup.hintSeconds } : {}),
         ...(setup.years ? { years: setup.years } : {}),
+        ...(setup.genres?.length ? { genres: setup.genres } : {}),
       });
       if (!created.ok) return setError(created.error.message);
       const { id, version } = created.game;
@@ -257,10 +277,41 @@ export function Configuracion({ previous, replacesSavedGame, onStart, onBack }: 
           <p className="nota" aria-live="polite">
             {families === null
               ? 'Contando canciones…'
-              : setup.years
-                ? `${thousands.format(families)} canciones entre ${range.from} y ${range.to}.`
-                : `Todos los años: ${thousands.format(families)} canciones.`}
+              : setup.genres
+                ? `${thousands.format(families)} canciones de esos géneros${setup.years ? ` entre ${range.from} y ${range.to}` : ''}.`
+                : setup.years
+                  ? `${thousands.format(families)} canciones entre ${range.from} y ${range.to}.`
+                  : `Todos los años: ${thousands.format(families)} canciones.`}
           </p>
+        </fieldset>
+        <fieldset className="config-generos" aria-describedby={noGenre && checked ? 'error-generos' : undefined}>
+          <legend>Qué géneros</legend>
+          <div className="generos">
+            {GENRES.map((genre) => {
+              const on = setup.genres?.includes(genre) ?? true;
+              const count = byGenre(genre);
+              return (
+                <label key={genre} className="genero">
+                  <input type="checkbox" checked={on} onChange={() => toggleGenre(genre)} />
+                  <span>
+                    {on && <CheckIcon weight="bold" aria-hidden />}
+                    {genre}
+                    {count !== null && <small aria-label={`${count} canciones`}>{count}</small>}
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+          {setup.genres && (
+            <button type="button" className="boton-plano" onClick={() => setSetup((s) => ({ ...s, genres: null }))}>
+              Marcar todos
+            </button>
+          )}
+          {noGenre && (
+            <p className="campo-error" id="error-generos" role={checked ? 'alert' : undefined}>
+              Marcad al menos un género.
+            </p>
+          )}
         </fieldset>
         <div className="config-sonido">
           <h2>Sonido</h2>
@@ -273,7 +324,7 @@ export function Configuracion({ previous, replacesSavedGame, onStart, onBack }: 
         <p role={error ? 'alert' : 'status'} className={error ? 'campo-error' : undefined}>
           {error
             ?? (shortCatalog
-              ? `${setup.years ? `En esos años hay ${families}` : `Hay ${families}`} canciones. Con ${setup.teams.length} equipos conviene tener al menos ${warningSize} para que la partida no se quede corta.`
+              ? `${setup.genres ? `Con esa selección hay ${families}` : setup.years ? `En esos años hay ${families}` : `Hay ${families}`} canciones. Con ${setup.teams.length} equipos conviene tener al menos ${warningSize} para que la partida no se quede corta.`
               : replacesSavedGame
                 ? 'Al empezar se cierra la partida que teníais guardada.'
                 : 'Cada equipo recibe 2 fichas y una carta.')}

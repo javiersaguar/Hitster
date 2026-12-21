@@ -47,7 +47,7 @@ export class Mesa {
   async create(
     names: string[],
     mode: 'Primeros 10 s' | '10 s icónicos' = 'Primeros 10 s',
-    options: { seconds?: number; hintSeconds?: number; years?: [number, number] } = {},
+    options: { seconds?: number; hintSeconds?: number; years?: [number, number]; genres?: string[] } = {},
   ) {
     await this.page.goto('/');
     await this.button('Crear partida').click();
@@ -57,6 +57,12 @@ export class Mesa {
     await this.page.getByRole('radio', { name: mode }).check();
     if (options.seconds) await this.page.getByLabel('Cada canción').fill(String(options.seconds));
     if (options.hintSeconds) await this.page.getByLabel(/^La parte icónica/).fill(String(options.hintSeconds));
+    if (options.genres) {
+      for (const box of await this.page.locator('.genero input').all()) {
+        const name = (await box.locator('..').innerText()).split('\n')[0]!.replace(/\d+$/, '').trim();
+        await box.setChecked(options.genres.includes(name));
+      }
+    }
     if (options.years) {
       await this.page.getByLabel('Desde').selectOption(String(options.years[0]));
       await this.page.getByLabel('Hasta').selectOption(String(options.years[1]));

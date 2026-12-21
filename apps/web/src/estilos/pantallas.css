@@ -156,6 +156,53 @@
   font-weight: 700;
   text-align: center;
 }
+.generos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.genero {
+  position: relative;
+  cursor: pointer;
+}
+.genero input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.genero span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  padding: 0.35rem 0.85rem;
+  border: 2px solid var(--raya);
+  border-radius: 999px;
+  font-weight: 650;
+  transition: background-color var(--pulsar) ease, border-color var(--pulsar) ease;
+}
+.genero small {
+  color: var(--suave);
+  font-size: 0.85em;
+  font-variant-numeric: tabular-nums;
+}
+.genero:has(:checked) span {
+  border-color: var(--marino);
+  background: var(--cielo);
+  color: var(--marino);
+}
+.genero:has(:checked) small {
+  color: var(--marino);
+}
+.genero:has(:focus-visible) span {
+  outline: 3px solid var(--marino);
+  outline-offset: 3px;
+}
+.config-generos .boton-plano {
+  margin-top: 0.5rem;
+}
 .anios {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 10rem));

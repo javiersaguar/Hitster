@@ -41,3 +41,27 @@ test('la mesa elige los años y cuántos segundos suena cada canción', async ({
   expect(hintSeconds).toBeGreaterThan(2);
   expect(hintSeconds).toBeLessThan(6);
 });
+
+test('la mesa marca los géneros que quiere oír', async ({ page }) => {
+  await prepare(page);
+  const mesa = new Mesa(page);
+  await page.goto('/');
+  await mesa.button('Crear partida').click();
+  const genre = (name: string) => page.locator('.genero').filter({ hasText: name }).getByRole('checkbox');
+  await expect(genre('Pop')).toBeChecked();
+  await expect(page.locator('.genero').filter({ hasText: 'Pop' })).toContainText('23');
+
+  await genre('Pop').uncheck();
+  await expect(page.getByText('44 canciones de esos géneros.')).toBeVisible();
+  await mesa.button('Marcar todos').click();
+  await expect(page.getByText('Todos los años: 67 canciones.')).toBeVisible();
+
+  // Sin ningún género no se puede empezar.
+  for (const box of await page.locator('.genero input').all()) await box.uncheck();
+  await mesa.button('Empezar').click();
+  await expect(page.getByText('Marcad al menos un género.')).toBeVisible();
+  await expect(mesa.button('Empezar turno')).toHaveCount(0);
+
+  await mesa.create(['Los Martes', 'Cara Dura'], 'Primeros 10 s', { genres: ['Pop', 'Rock y alternativo'] });
+  await expect(page.getByText('Quedan 35 canciones en el mazo.')).toBeVisible();
+});

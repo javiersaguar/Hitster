@@ -30,6 +30,13 @@ export const CLIP_MS = 10_000;
 
 export const inYears = (song: { year: number }, years?: YearRange | null) =>
   !years || (song.year >= years.from && song.year <= years.to);
+
+export const inGenres = (song: { genre?: string }, genres?: readonly string[] | null) =>
+  !genres || (!!song.genre && genres.includes(song.genre));
+
+/** Las canciones que puede repartir una configuración. */
+export const poolOf = (config: Pick<GameConfig, 'years' | 'genres'>) =>
+  demoSongs.filter((s) => inYears(s, config.years) && inGenres(s, config.genres));
 const FREE_REPLAYS = 1;
 
 interface Clip {
@@ -92,6 +99,7 @@ export class RuleError extends Error {
 const defaultConfig: GameConfig = {
   targetCards: 10,
   years: null,
+  genres: null,
   clipSeconds: CLIP_MS / 1_000,
   hintSeconds: CLIP_MS / 1_000,
   startingTokens: 2,
@@ -123,13 +131,14 @@ export function createState(input: CreateGameInput, setup: SimSetup): SimState {
   const config: GameConfig = {
     ...defaultConfig,
     years,
+    genres: input.genres?.length ? [...input.genres] : null,
     clipSeconds: input.clipSeconds ?? defaultConfig.clipSeconds,
     hintSeconds: input.hintSeconds ?? defaultConfig.hintSeconds,
   };
-  const pool = demoSongs.filter((s) => inYears(s, years));
+  const pool = poolOf(config);
   if (pool.length < input.teams.length + config.targetCards - 1) {
-    throw new RuleError('deck_empty', years
-      ? `Entre ${years.from} y ${years.to} solo hay ${pool.length} canciones. Ampliad los años.`
+    throw new RuleError('deck_empty', years || config.genres
+      ? `Con esos ${config.genres ? (years ? 'años y géneros' : 'géneros') : 'años'} solo hay ${pool.length} canciones. Ampliad la selección.`
       : 'El mazo es demasiado pequeño para que un equipo llegue a la meta.');
   }
 
@@ -523,7 +532,7 @@ export function toView(state: SimState): GameView {
     teams: state.teams.map((t) => ({ ...t, cards: t.cards.map(toCardView) })),
     activeTeamId: state.teams[state.turn]!.id,
     deckRemaining: state.deck.length,
-    catalogFamilies: demoSongs.filter((s) => inYears(s, state.config.years)).length,
+    catalogFamilies: poolOf({ genres: null, ...state.config }).length,
     purchasedThisWindow: state.purchasedThisWindow,
     lastPurchase: state.lastPurchase && {
       teamId: state.lastPurchase.teamId,

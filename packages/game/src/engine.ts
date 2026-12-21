@@ -19,7 +19,7 @@ import type {
   TokenMovement,
 } from '@hitster/contracts';
 import { createRandom } from './random.ts';
-import { familyCount, inYears, requireSong, type Catalog, type Song } from './catalog.ts';
+import { familyCount, inGenres, inYears, requireSong, type Catalog, type Song } from './catalog.ts';
 import { buildDeck, draw, pruneDeck, type Deck } from './deck.ts';
 import { matches } from './answers.ts';
 
@@ -83,6 +83,7 @@ export class RuleError extends Error {
 const defaultConfig: GameConfig = {
   targetCards: 10,
   years: null,
+  genres: null,
   clipSeconds: CLIP_MS / 1_000,
   hintSeconds: CLIP_MS / 1_000,
   startingTokens: 2,
@@ -111,6 +112,7 @@ export function createState(input: CreateGameInput, setup: Setup): GameState {
   const config: GameConfig = {
     ...defaultConfig,
     years,
+    genres: input.genres?.length ? [...input.genres] : null,
     clipSeconds: input.clipSeconds ?? defaultConfig.clipSeconds,
     hintSeconds: input.hintSeconds ?? defaultConfig.hintSeconds,
   };
@@ -130,7 +132,7 @@ export function createState(input: CreateGameInput, setup: Setup): GameState {
       cards: [],
     })),
     turn: Math.floor(random() * input.teams.length),
-    deck: buildDeck(setup.songs.filter((song) => inYears(song, years)), setup.recent ?? [], setup.seed, years),
+    deck: buildDeck(setup.songs.filter((song) => inYears(song, years) && inGenres(song, config.genres)), setup.recent ?? [], setup.seed, years),
     tokenMovements: [],
     purchasedThisWindow: [],
     lastPurchase: null,
@@ -504,7 +506,7 @@ export function toView(state: GameState, catalog: Catalog, eligible?: ReadonlySe
     teams: state.teams.map((t) => ({ ...t, cards: t.cards.map(cardView) })),
     activeTeamId: state.teams[state.turn]!.id,
     deckRemaining: eligible ? state.deck.ids.filter((id) => eligible.has(id)).length : state.deck.ids.length,
-    catalogFamilies: familyCount(catalog, eligible, config.years),
+    catalogFamilies: familyCount(catalog, eligible, config.years, config.genres),
     purchasedThisWindow: state.purchasedThisWindow,
     lastPurchase: state.lastPurchase && {
       teamId: state.lastPurchase.teamId,

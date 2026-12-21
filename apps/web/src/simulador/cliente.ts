@@ -28,8 +28,13 @@ export class SimulatedClient implements GameClient {
 
   async catalog(): Promise<CatalogInfo> {
     const byYear: Record<string, number> = {};
-    for (const song of demoSongs) byYear[song.year] = (byYear[song.year] ?? 0) + 1;
-    return { families: demoSongs.length, byYear };
+    const byGenreYear: Record<string, Record<string, number>> = {};
+    for (const song of demoSongs) {
+      byYear[song.year] = (byYear[song.year] ?? 0) + 1;
+      const row = (byGenreYear[song.genre] ??= {});
+      row[song.year] = (row[song.year] ?? 0) + 1;
+    }
+    return { families: demoSongs.length, byYear, byGenreYear };
   }
 
   async createGame(input: CreateGameInput): Promise<CommandResult> {

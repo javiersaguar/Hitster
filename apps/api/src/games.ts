@@ -1,7 +1,7 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
 import type { CatalogInfo, CommandEnvelope, CommandResult, CreateGameInput, ErrorCode, GameView } from '@hitster/contracts';
-import { apply, createState, familiesByYear, familyCount, newlyExposed, resolveClip, RuleError, toView, type GameState } from '@hitster/game';
+import { apply, createState, familiesByGenreYear, familiesByYear, familyCount, newlyExposed, resolveClip, RuleError, toView, type GameState } from '@hitster/game';
 import { loadCatalog } from './catalog.ts';
 import { transaction } from './database.ts';
 
@@ -45,8 +45,8 @@ export async function createGame(pool: Pool, groupId: string, input: CreateGameI
         recent: rows.map((row) => row.family_id),
       });
       if (game.deck.ids.length < input.teams.length + game.config.targetCards - 1) {
-        return rejected('deck_empty', input.years
-          ? `Entre ${input.years.from} y ${input.years.to} solo hay ${game.deck.ids.length} canciones. Ampliad los años.`
+        return rejected('deck_empty', input.years || input.genres
+          ? `Con esos ${input.genres ? (input.years ? 'años y géneros' : 'géneros') : 'años'} solo hay ${game.deck.ids.length} canciones. Ampliad la selección.`
           : 'El mazo es demasiado pequeño para que un equipo llegue a la meta.');
       }
       if (current) {
@@ -123,6 +123,7 @@ export async function catalogInfo(pool: Pool): Promise<CatalogInfo> {
   return {
     families: familyCount(catalog.songs, new Set(catalog.eligible.map((song) => song.id))),
     byYear: familiesByYear(catalog.eligible),
+    byGenreYear: familiesByGenreYear(catalog.eligible),
   };
 }
 

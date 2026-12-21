@@ -64,11 +64,11 @@ describe('HttpClient', () => {
       'fetch',
       vi.fn(async () => json(200, { families: 67, byYear: { 1984: 2, 1999: 1 } })),
     );
-    await expect(new HttpClient().catalog()).resolves.toEqual({ families: 67, byYear: { 1984: 2, 1999: 1 } });
+    await expect(new HttpClient().catalog()).resolves.toEqual({ families: 67, byYear: { 1984: 2, 1999: 1 }, byGenreYear: {} });
   });
 
   it('acepta una API anterior que no da el reparto por años', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => json(200, { families: 67 })));
-    await expect(new HttpClient().catalog()).resolves.toEqual({ families: 67, byYear: {} });
+    await expect(new HttpClient().catalog()).resolves.toEqual({ families: 67, byYear: {}, byGenreYear: {} });
   });
 });

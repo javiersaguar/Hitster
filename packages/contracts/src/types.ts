@@ -122,6 +122,19 @@ export interface YearRange {
   to: number;
 }
 
+/** Géneros del catálogo, los mismos que usa la selección de la biblioteca. */
+export const GENRES = [
+  'Pop',
+  'Rock y alternativo',
+  'Soul, R&B, funk y disco',
+  'Hip-hop, rap y trap',
+  'Música latina',
+  'Electrónica y dance',
+  'Jazz, blues, country y folk',
+  'Canción de autor, flamenco y copla',
+] as const;
+export type Genre = (typeof GENRES)[number];
+
 /** Segundos que puede sonar cada corte, en saltos de uno. */
 export const MIN_CLIP_SECONDS = 1;
 export const MAX_CLIP_SECONDS = 30;
@@ -136,6 +149,8 @@ export interface GameConfig {
   clipSeconds: number;
   /** Segundos de la parte icónica que se compra en el modo Primeros segundos. */
   hintSeconds: number;
+  /** `null` cuando salen todos, también las canciones sin género asignado. */
+  genres: Genre[] | null;
   startingTokens: number;
   maxTokens: number;
   costs: { purchase: number; challenge: number; hint: number };
@@ -217,6 +232,8 @@ export interface CreateGameInput {
   clipSeconds?: number;
   /** Por defecto, `DEFAULT_HINT_SECONDS`. Solo cuenta en el modo `intro`. */
   hintSeconds?: number;
+  /** Sin géneros, salen todos. */
+  genres?: Genre[];
 }
 
 /** Tamaño del catálogo elegible, para avisar antes de empezar. */
@@ -224,4 +241,6 @@ export interface CatalogInfo {
   families: number;
   /** Familias elegibles por año, para contar las de un rango. */
   byYear: Record<string, number>;
+  /** Familias elegibles por género y año, para contar las de una selección. */
+  byGenreYear: Record<string, Record<string, number>>;
 }

@@ -1,4 +1,4 @@
-import type { YearRange } from '@hitster/contracts';
+import type { Genre, YearRange } from '@hitster/contracts';
 
 export interface Song {
   id: string;
@@ -10,6 +10,8 @@ export interface Song {
   artistAliases?: string[];
   /** Ruta pública de la miniatura. No revela la carta oculta. */
   cover?: string;
+  /** Género editorial. Las canciones sin él solo salen cuando entran todos. */
+  genre?: string;
 }
 
 /** Familias mínimas de aviso: equipos + 3 × (objetivo − 1). */
@@ -18,23 +20,47 @@ export const catalogWarningSize = (teams: number, targetCards = 10) => teams + 3
 export const inYears = (song: Pick<Song, 'year'>, years?: YearRange | null) =>
   !years || (song.year >= years.from && song.year <= years.to);
 
-export function familyCount(catalog: Catalog, eligible?: ReadonlySet<string>, years?: YearRange | null): number {
+export const inGenres = (song: Pick<Song, 'genre'>, genres?: readonly Genre[] | null) =>
+  !genres || (!!song.genre && (genres as readonly string[]).includes(song.genre));
+
+export function familyCount(
+  catalog: Catalog,
+  eligible?: ReadonlySet<string>,
+  years?: YearRange | null,
+  genres?: readonly Genre[] | null,
+): number {
   const families = new Set<string>();
   for (const song of catalog.values()) {
-    if ((!eligible || eligible.has(song.id)) && inYears(song, years)) families.add(song.familyId);
+    if ((!eligible || eligible.has(song.id)) && inYears(song, years) && inGenres(song, genres)) families.add(song.familyId);
   }
   return families.size;
 }
 
+/** La revisión más antigua de cada familia: da su año y su género. */
+function firstOfFamily(songs: Iterable<Song>): Song[] {
+  const first = new Map<string, Song>();
+  for (const song of songs) {
+    const known = first.get(song.familyId);
+    if (!known || song.year < known.year) first.set(song.familyId, song);
+  }
+  return [...first.values()];
+}
+
 /** Familias por año. Una familia cuenta en el año de su primera revisión. */
 export function familiesByYear(songs: Iterable<Song>): Record<string, number> {
-  const years = new Map<string, number>();
-  for (const song of songs) {
-    const known = years.get(song.familyId);
-    if (known === undefined || song.year < known) years.set(song.familyId, song.year);
-  }
   const counts: Record<string, number> = {};
-  for (const year of years.values()) counts[year] = (counts[year] ?? 0) + 1;
+  for (const { year } of firstOfFamily(songs)) counts[year] = (counts[year] ?? 0) + 1;
+  return counts;
+}
+
+/** Familias por género y año. Las que no tienen género no aparecen. */
+export function familiesByGenreYear(songs: Iterable<Song>): Record<string, Record<string, number>> {
+  const counts: Record<string, Record<string, number>> = {};
+  for (const { genre, year } of firstOfFamily(songs)) {
+    if (!genre) continue;
+    const row = (counts[genre] ??= {});
+    row[year] = (row[year] ?? 0) + 1;
+  }
   return counts;
 }
 

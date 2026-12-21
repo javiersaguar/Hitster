@@ -71,6 +71,55 @@ const rows: [year: number, title: string, artist: string, titleAlias?: string, a
   [2026, 'Slow Elevator Summer', 'Cloud Kitchen Club'],
 ];
 
+/** Género de cada artista inventado, con los nombres del catálogo real. */
+const genreOf: Record<string, string> = {
+  'Orquesta Miramar': 'Jazz, blues, country y folk',
+  'Trío Albahaca': 'Canción de autor, flamenco y copla',
+  'Nico Bermejo': 'Canción de autor, flamenco y copla',
+  'The Copper Kettles': 'Jazz, blues, country y folk',
+  'Pilarín Cordero': 'Canción de autor, flamenco y copla',
+  'Los Faroles Verdes': 'Pop',
+  'The Wet Pigeons': 'Rock y alternativo',
+  'Maribel y los Sellos': 'Pop',
+  'Velvet Teapot': 'Rock y alternativo',
+  'Conjunto Alambre': 'Música latina',
+  'Los Termos': 'Rock y alternativo',
+  'Harlan Moss': 'Jazz, blues, country y folk',
+  'Marga Reyero': 'Pop',
+  'Disco Meridian': 'Soul, R&B, funk y disco',
+  'Purpurina 78': 'Soul, R&B, funk y disco',
+  'Cabina 9': 'Pop',
+  'Los Suplentes': 'Rock y alternativo',
+  'Echo Motel': 'Electrónica y dance',
+  'Radio Polar': 'Pop',
+  'Las Modistas': 'Pop',
+  'Eva Lindón': 'Soul, R&B, funk y disco',
+  'Los Recreativos': 'Rock y alternativo',
+  'Los Inquilinos': 'Rock y alternativo',
+  'Gravel Choir': 'Rock y alternativo',
+  'Barrio Lejos': 'Rock y alternativo',
+  'Lazer Picnic': 'Electrónica y dance',
+  'DJ Membrillo': 'Electrónica y dance',
+  'Pixel y Compañía': 'Pop',
+  'Sugar Alarm': 'Pop',
+  'Noa Villar': 'Pop',
+  'The Busy Signals': 'Rock y alternativo',
+  'Los Finalistas': 'Pop',
+  'Clara Nadal': 'Pop',
+  'Borrowed Amps': 'Rock y alternativo',
+  'MC Canela': 'Hip-hop, rap y trap',
+  'Hipoteca Fija': 'Rock y alternativo',
+  'Sol y Sombra FC': 'Música latina',
+  'Ukelele Norte': 'Jazz, blues, country y folk',
+  'Maya Static': 'Electrónica y dance',
+  'Niña Vapor': 'Hip-hop, rap y trap',
+  'Luna Park Siete': 'Pop',
+  'Trapo Fino': 'Hip-hop, rap y trap',
+  'Vecinos del Quinto': 'Canción de autor, flamenco y copla',
+  'Cloud Kitchen Club': 'Electrónica y dance',
+  'Iria Sanz': 'Música latina',
+};
+
 export const demoSongs: readonly Song[] = rows.map(([year, title, artist, titleAlias, artistAlias], i) => {
   const id = `demo-${String(i + 1).padStart(2, '0')}`;
   return {
@@ -82,5 +131,6 @@ export const demoSongs: readonly Song[] = rows.map(([year, title, artist, titleA
     titleAliases: titleAlias ? [titleAlias] : undefined,
     artistAliases: artistAlias ? [artistAlias] : undefined,
     cover: `/caratulas/${id}.svg`,
+    genre: genreOf[artist],
   };
 });

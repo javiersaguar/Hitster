@@ -49,6 +49,7 @@ export function App({ client, tools }: { client: GameClient; tools?: ReactNode }
       years: game.config.years ?? null,
       clipSeconds: game.config.clipSeconds ?? 10,
       hintSeconds: game.config.hintSeconds ?? 10,
+      genres: game.config.genres ?? null,
     });
     go(routes.setup);
   };

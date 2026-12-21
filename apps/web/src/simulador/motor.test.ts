@@ -183,3 +183,18 @@ describe('cierre', () => {
     expect(toView(next).round!.number).toBe(toView(s).round!.number);
   });
 });
+
+describe('géneros de la partida', () => {
+  const teams = [{ name: 'Equipo 1', badge: 0 }, { name: 'Equipo 2', badge: 1 }];
+  it('solo reparte canciones de los géneros marcados', () => {
+    const game = run(createState({ mode: 'intro', teams, genres: ['Pop', 'Rock y alternativo'] }, { id: 'p', seed: 3 }), { type: 'StartGame' });
+    const dealt = [...game.deck, ...game.teams.flatMap((team) => team.cards.map((card) => card.songId))];
+    const genreOf = new Map(demoSongs.map((song) => [song.id, song.genre]));
+    expect(dealt.every((id) => ['Pop', 'Rock y alternativo'].includes(genreOf.get(id)!))).toBe(true);
+    expect(toView(game).catalogFamilies).toBe(demoSongs.filter((s) => s.genre === 'Pop' || s.genre === 'Rock y alternativo').length);
+  });
+
+  it('avisa si los géneros no dan para una partida', () => {
+    expect(() => createState({ mode: 'intro', teams, genres: ['Hip-hop, rap y trap'] }, { id: 'p', seed: 3 })).toThrow(RuleError);
+  });
+});

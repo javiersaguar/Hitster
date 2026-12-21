@@ -3,7 +3,7 @@ import type { AudioMode, Command } from '@hitster/contracts';
 import { demoSongs } from '../../../fixtures/songs.ts';
 import { buildDeck, draw } from './deck.ts';
 import { apply, createState, newlyExposed, resolveClip, toView, type GameState } from './engine.ts';
-import { catalogWarningSize, familiesByYear } from './catalog.ts';
+import { catalogWarningSize, familiesByGenreYear, familiesByYear } from './catalog.ts';
 import { gapsOf } from './gaps.ts';
 
 const catalog = new Map(demoSongs.map((song) => [song.id, song]));
@@ -362,9 +362,28 @@ describe('años y segundos de la partida', () => {
     expect(view(game).config).toMatchObject({ clipSeconds: 3, hintSeconds: 25 });
   });
 
+  it('solo reparte y saca canciones de los géneros marcados', () => {
+    const genres = ['Pop', 'Rock y alternativo'] as const;
+    // Una canción sin género no sale cuando la mesa acota los géneros.
+    const songs = demoSongs.map((song, i) => (i === 0 ? { ...song, genre: undefined } : song));
+    const inside = songs.filter((song) => song.genre && (genres as readonly string[]).includes(song.genre));
+    const game = run(
+      createState({ mode: 'intro', teams, genres: [...genres] }, { id: 'game', seed: 782, songs }),
+      { type: 'StartGame' },
+    );
+    const dealt = [...game.deck.ids, ...game.teams.flatMap((team) => team.cards.map((card) => card.songId))];
+    expect(dealt.sort()).toEqual(inside.map((song) => song.id).sort());
+    expect(view(game).config.genres).toEqual([...genres]);
+    expect(view(game).catalogFamilies).toBe(inside.length);
+    expect(createState({ mode: 'intro', teams }, { id: 'game', seed: 782, songs }).deck.ids).toHaveLength(songs.length);
+  });
+
   it('cuenta las familias de cada año', () => {
     const byYear = familiesByYear(demoSongs);
     expect(Object.values(byYear).reduce((a, b) => a + b, 0)).toBe(new Set(demoSongs.map((s) => s.familyId)).size);
+    const byGenre = familiesByGenreYear(demoSongs);
+    expect(Object.values(byGenre).flatMap((row) => Object.values(row)).reduce((a, b) => a + b, 0)).toBe(demoSongs.length);
+    expect(byGenre.Pop![1961]).toBe(1);
   });
 });
 
