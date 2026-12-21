@@ -393,22 +393,27 @@ def choose(pool):
     return sorted(selected, key=lambda item: (item.year, -item.score, item.artist, item.title))
 
 
+def family_id(title, artist):
+    return hashlib.sha256("|".join(family(title, artist)).encode()).hexdigest()[:20]
+
+
+def record(track):
+    year_source = "edición candidata MusicBrainz" if track.year == track.single_year else (
+        "metadato de edición" if track.year == track.metadata_year else "primera aparición hallada en listas"
+    )
+    return {
+        "familyId": family_id(track.title, track.artist),
+        "title": track.title, "artist": track.artist, "year": track.year, "year_source": year_source,
+        "edition_source": track.edition_source if track.metadata_year == track.year else "", "genre": track.genre, "language": track.language, "language_status": track.language_state,
+        "artistCountry": track.artist_country, "origin_status": track.origin_status or ("MusicBrainz" if track.artist_country else ""), "recording_mbid": track.recording_mbid,
+        "artist_mbid": track.mbid, "release_group_mbid": track.single_mbid,
+        "sources": " | ".join(sorted(track.rank)), "state": "audio_pendiente",
+    }
+
+
 def export(output, items):
     output.mkdir(parents=True, exist_ok=True)
-    records = []
-    for track in items:
-        identity = "|".join(family(track.title, track.artist)).encode()
-        year_source = "edición candidata MusicBrainz" if track.year == track.single_year else (
-            "metadato de edición" if track.year == track.metadata_year else "primera aparición hallada en listas"
-        )
-        records.append({
-            "familyId": hashlib.sha256(identity).hexdigest()[:20],
-            "title": track.title, "artist": track.artist, "year": track.year, "year_source": year_source,
-            "edition_source": track.edition_source if track.metadata_year == track.year else "", "genre": track.genre, "language": track.language, "language_status": track.language_state,
-            "artistCountry": track.artist_country, "origin_status": track.origin_status or ("MusicBrainz" if track.artist_country else ""), "recording_mbid": track.recording_mbid,
-            "artist_mbid": track.mbid, "release_group_mbid": track.single_mbid,
-            "sources": " | ".join(sorted(track.rank)), "state": "audio_pendiente",
-        })
+    records = [record(track) for track in items]
     fields = list(records[0])
 
     with (output / "catalogo-5000.csv").open("w", newline="", encoding="utf-8-sig") as file:

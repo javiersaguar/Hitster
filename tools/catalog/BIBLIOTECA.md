@@ -59,3 +59,15 @@ uv run tools/catalog/select-library.py \
 ```
 
 Regenerar la selección no modifica el CSV de revisión de audio hasta volver a ejecutar el inventario con esa ruta de salida.
+
+## Ampliar el catálogo
+
+`select-extra.py` elige canciones nuevas con las mismas fuentes y el mismo criterio. Pide el mismo número de canciones para cada año del intervalo y descarta todas las familias que ya están en el catálogo indicado. Las cuotas de género, idioma y origen se reducen en proporción al total. Genera un CSV con las mismas columnas y un informe `.json` al lado.
+
+```bash
+uv run tools/catalog/select-extra.py \
+  --sources .runtime/catalog-work/sources \
+  --exclude /mnt/d/Hitster/catalogo-5000.csv \
+  --output /mnt/d/Hitster/catalogo-2000-1980-2020.csv \
+  --from 1980 --to 2020 --total 2000
+```
