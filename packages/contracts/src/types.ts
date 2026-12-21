@@ -1,5 +1,5 @@
 /** Contrato público v1 de la mesa compartida. */
-/** Modo de audio: primeros diez segundos o diez segundos icónicos. */
+/** Modo de audio: el arranque de la canción o su parte más reconocible. */
 export type AudioMode = 'intro' | 'iconic';
 
 export type Phase =
@@ -100,7 +100,7 @@ export interface RoundView {
   number: number;
   teamId: string;
   main: ClipView;
-  /** Solo existe en el modo Primeros 10 s. */
+  /** Solo existe en el modo Primeros segundos. */
   hint: (ClipView & { refunded: boolean }) | null;
   /** Cuántas canciones se han cambiado en este turno por fallo de audio. */
   replacements: number;
@@ -116,8 +116,26 @@ export type Outcome =
   | { kind: 'winner'; teamId: string; via: Exclude<CardSource, 'initial'> }
   | { kind: 'deck_exhausted' };
 
+/** Años de las canciones que pueden salir, ambos incluidos. */
+export interface YearRange {
+  from: number;
+  to: number;
+}
+
+/** Segundos que puede sonar cada corte, en saltos de uno. */
+export const MIN_CLIP_SECONDS = 1;
+export const MAX_CLIP_SECONDS = 30;
+export const DEFAULT_CLIP_SECONDS = 10;
+/** Lo que suena la parte icónica al pagarla en el modo Primeros segundos. */
+export const DEFAULT_HINT_SECONDS = 10;
+
 export interface GameConfig {
   targetCards: number;
+  /** `null` cuando la partida usa el catálogo entero. */
+  years: YearRange | null;
+  clipSeconds: number;
+  /** Segundos de la parte icónica que se compra en el modo Primeros segundos. */
+  hintSeconds: number;
   startingTokens: number;
   maxTokens: number;
   costs: { purchase: number; challenge: number; hint: number };
@@ -193,9 +211,17 @@ export type CommandResult =
 export interface CreateGameInput {
   teams: { name: string; badge: number }[];
   mode: AudioMode;
+  /** Sin rango, salen canciones de cualquier año. */
+  years?: YearRange;
+  /** Por defecto, `DEFAULT_CLIP_SECONDS`. */
+  clipSeconds?: number;
+  /** Por defecto, `DEFAULT_HINT_SECONDS`. Solo cuenta en el modo `intro`. */
+  hintSeconds?: number;
 }
 
 /** Tamaño del catálogo elegible, para avisar antes de empezar. */
 export interface CatalogInfo {
   families: number;
+  /** Familias elegibles por año, para contar las de un rango. */
+  byYear: Record<string, number>;
 }

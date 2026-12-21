@@ -7,7 +7,7 @@ export function Reglas({ trigger }: { trigger: ReactElement }) {
       <div className="reglas">
         <h3>El turno</h3>
         <ol>
-          <li>Escuchad diez segundos de una canción.</li>
+          <li>Escuchad un trozo de una canción.</li>
           <li>Arrastrad la carta al hueco de vuestra línea donde encaja su año.</li>
           <li>Los demás equipos pueden hacer HITSTER si creen que va en otro sitio.</li>
           <li>Se revela el año, el título y el artista. Si acertasteis, la carta es vuestra.</li>
@@ -17,7 +17,7 @@ export function Reglas({ trigger }: { trigger: ReactElement }) {
         <dl>
           <div><dt>Comprar una carta</dt><dd>2 fichas, entre turnos</dd></div>
           <div><dt>HITSTER</dt><dd>1 ficha, aciertes o no</dd></div>
-          <div><dt>Escuchar la parte icónica</dt><dd>1 ficha, en Primeros 10 s</dd></div>
+          <div><dt>Escuchar la parte icónica</dt><dd>1 ficha, en el modo Primeros segundos</dd></div>
           <div><dt>Acertar artista y título</dt><dd>Se dicen en voz alta. Al ver la solución, sumáis 1 ficha, hasta un máximo de 5</dd></div>
         </dl>
         <h3>El HITSTER</h3>

@@ -25,6 +25,8 @@ export function Ronda({ game, round, session }: { game: GameView; round: RoundVi
 
   const team = game.teams.find((t) => t.id === round.teamId)!;
   const heard = game.phase === 'placing';
+  // Se puede confirmar en cuanto la canción ha empezado a sonar, sin esperar al final.
+  const started = heard || round.main.status === 'in_progress' || round.main.status === 'heard';
   const hint = round.hint;
   const cost = game.config.costs.hint;
 
@@ -71,7 +73,7 @@ export function Ronda({ game, round, session }: { game: GameView; round: RoundVi
         </div>
 
         <div className="guia">
-          <CartaOculta disabled={session.busy} dragging={drag.dragging} style={drag.ghostStyle} {...drag.bind} />
+          {!gap && <CartaOculta disabled={session.busy} dragging={drag.dragging} style={drag.ghostStyle} {...drag.bind} />}
           <p className="nota">El artista y el título se dicen en voz alta. Si acertáis los dos, sumáis la ficha al ver la solución.</p>
           <div className="guia-pie">
             {hint && hint.status === 'locked' && (
@@ -93,6 +95,7 @@ export function Ronda({ game, round, session }: { game: GameView; round: RoundVi
         teams={game.teams}
         choice={{ value: gap, onChange: setGap, legend: 'Elegid el hueco de la canción', tone: 'colocar' }}
         openGap={openGap}
+        placed={gap && <CartaOculta placed disabled={session.busy} dragging={drag.dragging} style={drag.ghostStyle} {...drag.bind} />}
         note={`${team.cards.length} de ${game.config.targetCards} cartas`}
       />
 
@@ -100,13 +103,13 @@ export function Ronda({ game, round, session }: { game: GameView; round: RoundVi
         <p role="status">
           {gap ? (
             <>
-              Vuestra carta va <b>{lowerFirst(gapLabel(team.cards, gap))}</b>.{!heard && ' Podréis confirmar cuando termine el fragmento.'}
+              Vuestra carta va <b>{lowerFirst(gapLabel(team.cards, gap))}</b>.{!started && ' Pulsad el disco para poder confirmar.'}
             </>
           ) : (
             'Arrastrad la carta entre dos de la línea, o elegid el sitio.'
           )}
         </p>
-        <button type="button" className="boton-principal" disabled={!gap || !heard || session.busy} onClick={() => submit()}>
+        <button type="button" className="boton-principal" disabled={!gap || !started || session.busy} onClick={() => submit()}>
           Confirmar
         </button>
       </footer>

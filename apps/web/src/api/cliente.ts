@@ -36,14 +36,18 @@ export class HttpClient implements GameClient {
     return this.postGame(input);
   }
 
-  async catalogFamilies(): Promise<number> {
+  async catalog(): Promise<CatalogInfo> {
+    const empty: CatalogInfo = { families: 0, byYear: {} };
     try {
       const response = await request('/catalog', { headers: { Accept: 'application/json' } });
-      if (!response.ok) return 0;
-      const body = (await response.json()) as CatalogInfo;
-      return typeof body.families === 'number' ? body.families : 0;
+      if (!response.ok) return empty;
+      const body = (await response.json()) as Partial<CatalogInfo>;
+      return {
+        families: typeof body.families === 'number' ? body.families : 0,
+        byYear: body.byYear && typeof body.byYear === 'object' ? body.byYear : {},
+      };
     } catch {
-      return 0;
+      return empty;
     }
   }
 

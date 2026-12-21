@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { Command, CommandEnvelope, CreateGameInput } from './types.ts';
+import { MAX_CLIP_SECONDS, MIN_CLIP_SECONDS, type Command, type CommandEnvelope, type CreateGameInput } from './types.ts';
 
 const id = z.string().min(1).max(128);
 const mode = z.enum(['intro', 'iconic']);
@@ -10,6 +10,11 @@ const reason = z.string().trim().min(1).max(120);
 export const createGameSchema = z.strictObject({
   teams: z.array(z.strictObject({ name: z.string().trim().min(1).max(60), badge: z.number().int().min(0).max(255) })).min(2),
   mode,
+  years: z.strictObject({ from: z.number().int().min(1900).max(2100), to: z.number().int().min(1900).max(2100) })
+    .refine((range) => range.from <= range.to, 'El primer año no puede ser posterior al último.')
+    .optional(),
+  clipSeconds: z.number().int().min(MIN_CLIP_SECONDS).max(MAX_CLIP_SECONDS).optional(),
+  hintSeconds: z.number().int().min(MIN_CLIP_SECONDS).max(MAX_CLIP_SECONDS).optional(),
 }) satisfies z.ZodType<CreateGameInput>;
 
 const command = z.discriminatedUnion('type', [

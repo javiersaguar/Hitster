@@ -59,11 +59,16 @@ describe('HttpClient', () => {
     expect(fetchMock.mock.calls.map((call) => call[0])).toEqual(['/games']);
   });
 
-  it('lee el tamaño del catálogo', async () => {
+  it('lee el tamaño del catálogo y su reparto por años', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => json(200, { families: 67 })),
+      vi.fn(async () => json(200, { families: 67, byYear: { 1984: 2, 1999: 1 } })),
     );
-    await expect(new HttpClient().catalogFamilies()).resolves.toBe(67);
+    await expect(new HttpClient().catalog()).resolves.toEqual({ families: 67, byYear: { 1984: 2, 1999: 1 } });
+  });
+
+  it('acepta una API anterior que no da el reparto por años', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => json(200, { families: 67 })));
+    await expect(new HttpClient().catalog()).resolves.toEqual({ families: 67, byYear: {} });
   });
 });

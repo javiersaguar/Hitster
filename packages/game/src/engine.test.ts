@@ -3,7 +3,7 @@ import type { AudioMode, Command } from '@hitster/contracts';
 import { demoSongs } from '../../../fixtures/songs.ts';
 import { buildDeck, draw } from './deck.ts';
 import { apply, createState, newlyExposed, resolveClip, toView, type GameState } from './engine.ts';
-import { catalogWarningSize } from './catalog.ts';
+import { catalogWarningSize, familiesByYear } from './catalog.ts';
 import { gapsOf } from './gaps.ts';
 
 const catalog = new Map(demoSongs.map((song) => [song.id, song]));
@@ -276,6 +276,21 @@ describe('motor de partida', () => {
     expect(run(placing, { type: 'UnlockHint' }).teams[placing.turn]!.tokens).toBe(1);
   });
 
+  it('se puede confirmar mientras suena, pero no antes de pulsar el disco', () => {
+    const listening = run(start(), { type: 'StartTurn' });
+    const gap = gapsOf(view(listening).teams[listening.turn]!.cards)[0]!;
+    const placement: Command = { type: 'SubmitPlacement', gap, answer: blank };
+    expect(() => run(structuredClone(listening), placement)).toThrow('Escuchad la canción');
+
+    const playing = run(listening, hear[0]!, placement);
+    expect(playing.phase).toBe('challenging');
+    expect(playing.round!.main.status).toBe('closed');
+    // El final de esa escucha llega tarde y no cambia nada.
+    const late = run(structuredClone(playing), hear[1]!);
+    expect(late.phase).toBe('challenging');
+    expect(late.round!.main.status).toBe('closed');
+  });
+
   it('rechaza comprar sin fichas, sin cartas o fuera de la ventana', () => {
     const game = start();
     const team = game.teams[0]!;
@@ -297,6 +312,59 @@ describe('motor de partida', () => {
     expect(catalogWarningSize(8)).toBe(35);
     expect(view(start()).catalogFamilies).toBe(demoSongs.length);
     expect(view(start()).teams[0]!.cards[0]!.cover).toBe(`/caratulas/${view(start()).teams[0]!.cards[0]!.id}.svg`);
+  });
+});
+
+describe('años y segundos de la partida', () => {
+  const teams = [{ name: 'Equipo 1', badge: 0 }, { name: 'Equipo 2', badge: 1 }];
+  const ranged = (from: number, to: number, clipSeconds?: number) =>
+    createState({ mode: 'intro', teams, years: { from, to }, ...(clipSeconds ? { clipSeconds } : {}) }, { id: 'game', seed: 782, songs: demoSongs });
+
+  it('solo reparte y saca canciones del rango elegido', () => {
+    const inside = demoSongs.filter((song) => song.year >= 1980 && song.year <= 1999);
+    let game = run(ranged(1980, 1999), { type: 'StartGame' });
+    expect(game.deck.ids.length + 2).toBe(inside.length);
+    const seen = game.teams.flatMap((team) => team.cards.map((card) => card.songId));
+    while (game.phase !== 'finished' && seen.length < 12) {
+      game = run(game, { type: 'StartTurn' });
+      seen.push(game.round!.songId);
+      game = run(game, { type: 'ReplaceCard', reason: 'prueba' });
+      seen.push(game.round!.songId);
+      game.phase = 'between_turns';
+      game.round = null;
+    }
+    expect(seen.every((id) => { const year = catalog.get(id)!.year; return year >= 1980 && year <= 1999; })).toBe(true);
+    expect(view(game).catalogFamilies).toBe(inside.length);
+    expect(view(game).config.years).toEqual({ from: 1980, to: 1999 });
+  });
+
+  it('rechaza un rango al revés', () => {
+    expect(() => ranged(2000, 1990)).toThrow('posterior');
+  });
+
+  it('cada corte dura lo elegido y las partidas antiguas siguen en 10 s', () => {
+    const game = run(ranged(1950, 2030, 20), { type: 'StartGame' }, { type: 'StartTurn' });
+    expect(view(game).round!.main.durationMs).toBe(20_000);
+    // Una partida guardada antes de que existieran los años y los segundos.
+    const { clipSeconds: _seconds, years: _years, ...config } = game.config;
+    const old = { ...structuredClone(game), config } as unknown as GameState;
+    expect(view(old).round!.main.durationMs).toBe(10_000);
+    expect(view(old).config.years).toBeNull();
+  });
+
+  it('la parte icónica que se paga dura lo elegido para ella', () => {
+    const game = run(
+      createState({ mode: 'intro', teams, clipSeconds: 3, hintSeconds: 25 }, { id: 'game', seed: 782, songs: demoSongs }),
+      { type: 'StartGame' }, { type: 'StartTurn' }, ...hear, { type: 'UnlockHint' },
+    );
+    expect(view(game).round!.main.durationMs).toBe(3_000);
+    expect(view(game).round!.hint!.durationMs).toBe(25_000);
+    expect(view(game).config).toMatchObject({ clipSeconds: 3, hintSeconds: 25 });
+  });
+
+  it('cuenta las familias de cada año', () => {
+    const byYear = familiesByYear(demoSongs);
+    expect(Object.values(byYear).reduce((a, b) => a + b, 0)).toBe(new Set(demoSongs.map((s) => s.familyId)).size);
   });
 });
 

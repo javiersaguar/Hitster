@@ -76,7 +76,8 @@ describe.skipIf(!url)('API con PostgreSQL', () => {
 
     expect((await app.inject(gamePath)).statusCode).toBe(404);
     expect((await app.inject({ url: '/games/current', headers })).json().id).toBe(game.id);
-    expect((await app.inject('/catalog')).json()).toEqual({ families: demoSongs.length });
+    expect((await app.inject('/catalog')).json()).toMatchObject({ families: demoSongs.length });
+    expect(Object.values((await app.inject('/catalog')).json().byYear as Record<string, number>).reduce((a, b) => a + b, 0)).toBe(demoSongs.length);
     await commit({ type: 'StartGame' });
     expect(game.catalogFamilies).toBe(demoSongs.length);
     expect(game.teams[0]!.cards[0]!.cover).toMatch(/^\/caratulas\/demo-\d+\.svg$/);

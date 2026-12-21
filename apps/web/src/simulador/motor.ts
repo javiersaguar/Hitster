@@ -20,12 +20,16 @@ import type {
   Phase,
   RoundResult,
   TokenMovement,
+  YearRange,
 } from '../contrato/tipos';
 import { createRandom, shuffle } from './azar';
 import { demoSongs, songById } from './catalogo';
 import { matches } from './respuestas';
 
 export const CLIP_MS = 10_000;
+
+export const inYears = (song: { year: number }, years?: YearRange | null) =>
+  !years || (song.year >= years.from && song.year <= years.to);
 const FREE_REPLAYS = 1;
 
 interface Clip {
@@ -62,6 +66,8 @@ export interface SimState {
   mode: AudioMode;
   config: GameConfig;
   clipMs: number;
+  /** Duración de la parte icónica comprada. Las partidas antiguas no la traen. */
+  hintMs?: number;
   teams: { id: string; name: string; badge: number; tokens: number; cards: Card[] }[];
   turn: number;
   deck: string[];
@@ -85,6 +91,9 @@ export class RuleError extends Error {
 
 const defaultConfig: GameConfig = {
   targetCards: 10,
+  years: null,
+  clipSeconds: CLIP_MS / 1_000,
+  hintSeconds: CLIP_MS / 1_000,
   startingTokens: 2,
   maxTokens: 5,
   costs: { purchase: 2, challenge: 1, hint: 1 },
@@ -93,6 +102,7 @@ const defaultConfig: GameConfig = {
 export interface SimSetup {
   id: string;
   seed: number;
+  /** Solo para ensayar: manda sobre los segundos elegidos en la mesa. */
   clipMs?: number;
   /** Canciones ya expuestas por el grupo, de la más antigua a la más reciente. */
   recent?: readonly string[];
@@ -108,10 +118,25 @@ export function createState(input: CreateGameInput, setup: SimSetup): SimState {
     throw new RuleError('invalid_setup', 'Hay dos equipos con el mismo nombre.');
   }
 
+  const years = input.years ?? null;
+  if (years && years.from > years.to) throw new RuleError('invalid_setup', 'El primer año no puede ser posterior al último.');
+  const config: GameConfig = {
+    ...defaultConfig,
+    years,
+    clipSeconds: input.clipSeconds ?? defaultConfig.clipSeconds,
+    hintSeconds: input.hintSeconds ?? defaultConfig.hintSeconds,
+  };
+  const pool = demoSongs.filter((s) => inYears(s, years));
+  if (pool.length < input.teams.length + config.targetCards - 1) {
+    throw new RuleError('deck_empty', years
+      ? `Entre ${years.from} y ${years.to} solo hay ${pool.length} canciones. Ampliad los años.`
+      : 'El mazo es demasiado pequeño para que un equipo llegue a la meta.');
+  }
+
   const random = createRandom(setup.seed);
   const recent = setup.recent ?? [];
   const mixed = shuffle(
-    demoSongs.map((s) => s.id),
+    pool.map((s) => s.id),
     random,
   );
   const fresh = mixed.filter((id) => !recent.includes(id));
@@ -123,8 +148,9 @@ export function createState(input: CreateGameInput, setup: SimSetup): SimState {
     version: 1,
     phase: 'setup',
     mode: input.mode,
-    config: defaultConfig,
-    clipMs: setup.clipMs ?? CLIP_MS,
+    config,
+    clipMs: setup.clipMs ?? config.clipSeconds * 1_000,
+    hintMs: setup.clipMs ?? config.hintSeconds * 1_000,
     teams: input.teams.map((t, i) => ({
       id: `equipo-${i + 1}`,
       name: t.name.trim(),
@@ -281,6 +307,8 @@ export function apply(previous: SimState, command: Command): SimState {
     }
 
     case 'ReportPlayback': {
+      // Si se confirmó con el disco sonando, el final de esa escucha llega tarde y ya no cuenta.
+      if (command.event === 'completed' && state.round?.placement) break;
       inPhase('listening', 'placing');
       if (command.roundId && command.roundId !== round().id) {
         throw new RuleError('not_allowed', 'El fragmento corresponde a un turno anterior.');
@@ -336,7 +364,11 @@ export function apply(previous: SimState, command: Command): SimState {
     }
 
     case 'SubmitPlacement': {
-      inPhase('placing');
+      // Se puede confirmar mientras suena. Antes de pulsar el disco, no: la carta sigue sin oírse.
+      inPhase('listening', 'placing');
+      if (state.phase === 'listening' && round().main.status !== 'in_progress') {
+        throw new RuleError('not_allowed', 'Escuchad la canción antes de confirmar.');
+      }
       const line = team(round().teamId).cards.map(toCardView);
       if (!gapsOf(line).some((g) => sameGap(g, command.gap))) {
         throw new RuleError('gap_invalid', 'Ese hueco no está en la línea del equipo.');
@@ -467,13 +499,17 @@ export function apply(previous: SimState, command: Command): SimState {
 
 export const clipRef = (round: Pick<Round, 'id'>, clip: 'main' | 'hint') => `${round.id}-${clip === 'main' ? 'a' : 'b'}`;
 
+/** Lo que dura cada corte. La pista comprada puede durar otra cosa. */
+export const clipMsOf = (state: SimState, name: 'main' | 'hint') =>
+  name === 'hint' && state.mode === 'intro' ? (state.hintMs ?? state.clipMs) : state.clipMs;
+
 /** Estado público. No incluye la canción del turno hasta la revelación. */
 export function toView(state: SimState): GameView {
   const r = state.round;
   const publicClip = (clip: Clip, name: 'main' | 'hint'): ClipView => ({
     kind: clip.kind,
     ref: ['ready', 'in_progress', 'heard'].includes(clip.status) ? clipRef(r!, name) : null,
-    durationMs: state.clipMs,
+    durationMs: clipMsOf(state, name),
     status: clip.status,
     completedOnce: clip.completedOnce,
     replaysLeft: clip.replaysLeft,
@@ -483,11 +519,11 @@ export function toView(state: SimState): GameView {
     version: state.version,
     phase: state.phase,
     mode: state.mode,
-    config: state.config,
+    config: { ...defaultConfig, ...state.config },
     teams: state.teams.map((t) => ({ ...t, cards: t.cards.map(toCardView) })),
     activeTeamId: state.teams[state.turn]!.id,
     deckRemaining: state.deck.length,
-    catalogFamilies: demoSongs.length,
+    catalogFamilies: demoSongs.filter((s) => inYears(s, state.config.years)).length,
     purchasedThisWindow: state.purchasedThisWindow,
     lastPurchase: state.lastPurchase && {
       teamId: state.lastPurchase.teamId,

@@ -19,10 +19,11 @@ import type {
   TokenMovement,
 } from '@hitster/contracts';
 import { createRandom } from './random.ts';
-import { familyCount, requireSong, type Catalog, type Song } from './catalog.ts';
+import { familyCount, inYears, requireSong, type Catalog, type Song } from './catalog.ts';
 import { buildDeck, draw, pruneDeck, type Deck } from './deck.ts';
 import { matches } from './answers.ts';
 
+/** Duración por defecto de un corte. La partida puede pedir otra. */
 export const CLIP_MS = 10_000;
 const FREE_REPLAYS = 1;
 
@@ -81,6 +82,9 @@ export class RuleError extends Error {
 
 const defaultConfig: GameConfig = {
   targetCards: 10,
+  years: null,
+  clipSeconds: CLIP_MS / 1_000,
+  hintSeconds: CLIP_MS / 1_000,
   startingTokens: 2,
   maxTokens: 5,
   costs: { purchase: 2, challenge: 1, hint: 1 },
@@ -102,13 +106,22 @@ export function createState(input: CreateGameInput, setup: Setup): GameState {
     throw new RuleError('invalid_setup', 'Hay dos equipos con el mismo nombre.');
   }
 
+  const years = input.years ?? null;
+  if (years && years.from > years.to) throw new RuleError('invalid_setup', 'El primer año no puede ser posterior al último.');
+  const config: GameConfig = {
+    ...defaultConfig,
+    years,
+    clipSeconds: input.clipSeconds ?? defaultConfig.clipSeconds,
+    hintSeconds: input.hintSeconds ?? defaultConfig.hintSeconds,
+  };
+
   const random = createRandom(setup.seed);
   return {
     id: setup.id,
     version: 1,
     phase: 'setup',
     mode: input.mode,
-    config: defaultConfig,
+    config,
     teams: input.teams.map((t, i) => ({
       id: `equipo-${i + 1}`,
       name: t.name.trim(),
@@ -117,7 +130,7 @@ export function createState(input: CreateGameInput, setup: Setup): GameState {
       cards: [],
     })),
     turn: Math.floor(random() * input.teams.length),
-    deck: buildDeck(setup.songs, setup.recent ?? [], setup.seed),
+    deck: buildDeck(setup.songs.filter((song) => inYears(song, years)), setup.recent ?? [], setup.seed, years),
     tokenMovements: [],
     purchasedThisWindow: [],
     lastPurchase: null,
@@ -271,6 +284,8 @@ export function apply(previous: GameState, command: Command, catalog: Catalog, e
     }
 
     case 'ReportPlayback': {
+      // Si se confirmó con el disco sonando, el final de esa escucha llega tarde y ya no cuenta.
+      if (command.event === 'completed' && state.round?.placement) break;
       inPhase('listening', 'placing');
       const currentRound = round();
       if (command.roundId && command.roundId !== currentRound.id) {
@@ -329,7 +344,11 @@ export function apply(previous: GameState, command: Command, catalog: Catalog, e
     }
 
     case 'SubmitPlacement': {
-      inPhase('placing');
+      // Se puede confirmar mientras suena. Antes de pulsar el disco, no: la carta sigue sin oírse.
+      inPhase('listening', 'placing');
+      if (state.phase === 'listening' && round().main.status !== 'in_progress') {
+        throw new RuleError('not_allowed', 'Escuchad la canción antes de confirmar.');
+      }
       const line = team(round().teamId).cards.map(cardView);
       if (!gapsOf(line).some((g) => sameGap(g, command.gap))) {
         throw new RuleError('gap_invalid', 'Ese hueco no está en la línea del equipo.');
@@ -460,14 +479,18 @@ export function apply(previous: GameState, command: Command, catalog: Catalog, e
 
 export const clipRef = (round: Pick<Round, 'id'>, clip: 'main' | 'hint') => `${round.id}-${clip === 'main' ? 'a' : 'b'}`;
 
+/** Las partidas guardadas antes de estos ajustes no los traen. */
+export const configOf = (state: Pick<GameState, 'config'>): GameConfig => ({ ...defaultConfig, ...state.config });
+
 /** Estado público. No incluye la canción del turno hasta la revelación. */
 export function toView(state: GameState, catalog: Catalog, eligible?: ReadonlySet<string>): GameView {
   const r = state.round;
+  const config = configOf(state);
   const cardView = (card: Card) => toCardView(catalog, card);
   const publicClip = (clip: Clip, name: 'main' | 'hint'): ClipView => ({
     kind: clip.kind,
     ref: ['ready', 'in_progress', 'heard'].includes(clip.status) ? clipRef(r!, name) : null,
-    durationMs: CLIP_MS,
+    durationMs: (name === 'hint' ? config.hintSeconds : config.clipSeconds) * 1_000,
     status: clip.status,
     completedOnce: clip.completedOnce,
     replaysLeft: clip.replaysLeft,
@@ -477,11 +500,11 @@ export function toView(state: GameState, catalog: Catalog, eligible?: ReadonlySe
     version: state.version,
     phase: state.phase,
     mode: state.mode,
-    config: state.config,
+    config,
     teams: state.teams.map((t) => ({ ...t, cards: t.cards.map(cardView) })),
     activeTeamId: state.teams[state.turn]!.id,
     deckRemaining: eligible ? state.deck.ids.filter((id) => eligible.has(id)).length : state.deck.ids.length,
-    catalogFamilies: familyCount(catalog, eligible),
+    catalogFamilies: familyCount(catalog, eligible, config.years),
     purchasedThisWindow: state.purchasedThisWindow,
     lastPurchase: state.lastPurchase && {
       teamId: state.lastPurchase.teamId,

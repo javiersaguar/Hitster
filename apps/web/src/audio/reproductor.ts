@@ -21,6 +21,8 @@ export interface ClipSource {
   url: () => Promise<string>;
   /** Segundo en el que se quedó una escucha a medias. */
   resume?: boolean;
+  /** La escucha termina aquí aunque el archivo sea más largo. */
+  limitMs?: number;
   onStarted: () => void;
   onCompleted: () => void;
   onFailed: (failures: number, reason: string) => void;
@@ -81,14 +83,9 @@ export class ClipPlayer {
       if (first) this.source.onStarted();
     });
     this.audio.addEventListener('waiting', () => this.watchStall());
-    this.audio.addEventListener('ended', () => {
-      this.wantsToPlay = false;
-      this.clearStall();
-      sessionStorage.removeItem(POSITION_KEY);
-      this.emitFrame(this.audio.duration);
-      this.update({ status: 'ended', second: Math.round(this.audio.duration) });
-      this.source?.onCompleted();
-    });
+    this.audio.addEventListener('ended', () => this.finish());
+    // Con la pestaña delante manda `tick`. Este evento cubre los fotogramas que se salte.
+    this.audio.addEventListener('timeupdate', () => this.checkLimit());
     this.audio.addEventListener('error', () => {
       if (this.source && this.audio.getAttribute('src')) this.fail(`media-${this.audio.error?.code ?? 0}`);
     });
@@ -281,6 +278,35 @@ export class ClipPlayer {
     }
   }
 
+  /**
+   * Solo corta si el archivo es más largo que los segundos elegidos. Si no, manda el final
+   * del propio archivo: Safari ordena distinto sus avisos cuando se corta justo al acabar.
+   */
+  private limit() {
+    const ms = this.source?.limitMs;
+    const duration = this.audio.duration;
+    if (!ms || !Number.isFinite(duration) || ms / 1_000 >= duration - 0.05) return Infinity;
+    return ms / 1_000;
+  }
+
+  private checkLimit() {
+    if (this.state.status === 'playing' && this.audio.currentTime >= this.limit()) this.finish();
+  }
+
+  /** Fin del corte: el del archivo o el de los segundos elegidos, lo que llegue antes. */
+  private finish() {
+    if (this.state.status === 'ended') return;
+    this.wantsToPlay = false;
+    this.clearStall();
+    sessionStorage.removeItem(POSITION_KEY);
+    const end = Math.min(this.limit(), this.audio.duration || Infinity);
+    // Primero el estado: así la pausa que sigue no se toma por una pausa del sistema.
+    this.update({ status: 'ended', second: Math.round(end) });
+    if (!this.audio.paused) this.audio.pause();
+    this.emitFrame(end);
+    this.source?.onCompleted();
+  }
+
   private fail(reason: string) {
     this.wantsToPlay = false;
     this.clearStall();
@@ -302,6 +328,7 @@ export class ClipPlayer {
     cancelAnimationFrame(this.frame);
     if (this.state.status !== 'playing') return;
     const at = this.audio.currentTime;
+    if (at >= this.limit()) return this.finish();
     this.emitFrame(at);
     if (Math.floor(at) !== this.state.second) {
       this.update({ second: Math.floor(at) });

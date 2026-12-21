@@ -44,12 +44,23 @@ export class Mesa {
   heading = (name: string | RegExp) => this.page.getByRole('heading', { name, level: 1 });
   gaps = () => this.page.locator('.linea').getByRole('radio');
 
-  async create(names: string[], mode: 'Primeros 10 s' | '10 s icónicos' = 'Primeros 10 s') {
+  async create(
+    names: string[],
+    mode: 'Primeros 10 s' | '10 s icónicos' = 'Primeros 10 s',
+    options: { seconds?: number; hintSeconds?: number; years?: [number, number] } = {},
+  ) {
     await this.page.goto('/');
     await this.button('Crear partida').click();
     for (let i = 2; i < names.length; i++) await this.button('Añadir equipo').click();
     for (const [i, name] of names.entries()) await this.page.getByLabel(`Equipo ${i + 1}`, { exact: true }).fill(name);
+    // El modo primero: su nombre cambia con los segundos elegidos.
     await this.page.getByRole('radio', { name: mode }).check();
+    if (options.seconds) await this.page.getByLabel('Cada canción').fill(String(options.seconds));
+    if (options.hintSeconds) await this.page.getByLabel(/^La parte icónica/).fill(String(options.hintSeconds));
+    if (options.years) {
+      await this.page.getByLabel('Desde').selectOption(String(options.years[0]));
+      await this.page.getByLabel('Hasta').selectOption(String(options.years[1]));
+    }
     await this.button('Empezar').click();
     await expect(this.button('Empezar turno')).toBeVisible();
   }

@@ -43,7 +43,13 @@ export function App({ client, tools }: { client: GameClient; tools?: ReactNode }
   }, [client, gameId, hash]);
 
   const rematch = (game: GameView) => {
-    setPrevious({ mode: game.mode, teams: game.teams.map(({ name, badge }) => ({ name, badge })) });
+    setPrevious({
+      mode: game.mode,
+      teams: game.teams.map(({ name, badge }) => ({ name, badge })),
+      years: game.config.years ?? null,
+      clipSeconds: game.config.clipSeconds ?? 10,
+      hintSeconds: game.config.hintSeconds ?? 10,
+    });
     go(routes.setup);
   };
 

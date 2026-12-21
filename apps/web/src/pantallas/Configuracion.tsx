@@ -1,19 +1,25 @@
 import { ArrowLeftIcon, PlusIcon, TrashIcon } from '@phosphor-icons/react';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { DEFAULT_CLIP_SECONDS, DEFAULT_HINT_SECONDS, MAX_CLIP_SECONDS, MIN_CLIP_SECONDS } from '@hitster/contracts';
 import { useClient } from '../componentes/Cliente';
 import { deliver } from '../partida/usePartida';
 import { Galleta } from '../componentes/Galleta';
 import { PruebaSonido } from '../componentes/PruebaSonido';
 import { Volumen } from '../componentes/Volumen';
-import type { AudioMode } from '../contrato/tipos';
+import type { AudioMode, CatalogInfo, YearRange } from '../contrato/tipos';
 import { BADGES } from '../marca';
 
 const MIN = 2;
-const MAX = 8;
+const MAX = 6;
 
 export interface Setup {
   teams: { name: string; badge: number }[];
   mode: AudioMode;
+  /** `null` mientras la mesa no acote los años. */
+  years: YearRange | null;
+  clipSeconds: number;
+  /** Lo que suena la parte icónica al pagarla. Solo en el modo Primeros segundos. */
+  hintSeconds: number;
 }
 
 const initial: Setup = {
@@ -22,20 +28,28 @@ const initial: Setup = {
     { name: 'Equipo 2', badge: 1 },
   ],
   mode: 'intro',
+  years: null,
+  clipSeconds: DEFAULT_CLIP_SECONDS,
+  hintSeconds: DEFAULT_HINT_SECONDS,
 };
 
-const modes: { value: AudioMode; title: string; text: string }[] = [
+const modes: { value: AudioMode; title: (seconds: number) => string; text: string }[] = [
   {
     value: 'intro',
-    title: 'Primeros 10 s',
+    title: (seconds) => `Primeros ${seconds} s`,
     text: 'Suena el arranque de la canción. Por 1 ficha, también la parte icónica.',
   },
   {
     value: 'iconic',
-    title: '10 s icónicos',
+    title: (seconds) => `${seconds} s icónicos`,
     text: 'Suena directamente la parte más reconocible. No hay pista extra.',
   },
 ];
+
+/** Sin catálogo que consultar, el selector ofrece todos los años posibles. */
+const FALLBACK_SPAN: YearRange = { from: 1950, to: new Date().getFullYear() };
+
+const thousands = new Intl.NumberFormat('es-ES');
 
 interface Props {
   previous: Setup | null;
@@ -46,19 +60,42 @@ interface Props {
 
 export function Configuracion({ previous, replacesSavedGame, onStart, onBack }: Props) {
   const client = useClient();
-  const [setup, setSetup] = useState<Setup>(previous ?? initial);
+  const [setup, setSetup] = useState<Setup>({ ...initial, ...previous });
   const [error, setError] = useState<string | null>(null);
   const [checked, setChecked] = useState(false);
   const [starting, setStarting] = useState(false);
-  const [families, setFamilies] = useState<number | null>(null);
+  const [catalog, setCatalog] = useState<CatalogInfo | null>(null);
   const targetCards = 10;
   const warningSize = setup.teams.length + 3 * (targetCards - 1);
-  const shortCatalog = families !== null && families > 0 && families < warningSize;
+
+  // Años que tiene el catálogo, del más antiguo al más reciente.
+  const span = useMemo<YearRange>(() => {
+    const years = Object.keys(catalog?.byYear ?? {}).map(Number).filter(Number.isFinite);
+    return years.length ? { from: Math.min(...years), to: Math.max(...years) } : FALLBACK_SPAN;
+  }, [catalog]);
+  const range = setup.years ?? span;
+  const yearOptions = Array.from({ length: span.to - span.from + 1 }, (_, i) => span.from + i);
+  const families = useMemo(() => {
+    if (!catalog) return null;
+    if (!setup.years || !Object.keys(catalog.byYear).length) return catalog.families;
+    return Object.entries(catalog.byYear)
+      .filter(([year]) => Number(year) >= range.from && Number(year) <= range.to)
+      .reduce((total, [, count]) => total + count, 0);
+  }, [catalog, setup.years, range.from, range.to]);
+  // Con años elegidos también avisa de un rango vacío. Sin ellos, 0 es que no se pudo consultar.
+  const shortCatalog = families !== null && (setup.years !== null || families > 0) && families < warningSize;
+
+  const pickYears = (from: number, to: number) =>
+    setSetup((s) => {
+      const next = { from: Math.min(from, to), to: Math.max(from, to) };
+      // El rango completo no se envía: así las canciones nuevas de otros años también entran.
+      return { ...s, years: next.from === span.from && next.to === span.to ? null : next };
+    });
 
   useEffect(() => {
     let alive = true;
-    void client.catalogFamilies().then((count) => {
-      if (alive) setFamilies(count);
+    void client.catalog().then((info) => {
+      if (alive) setCatalog(info);
     });
     return () => {
       alive = false;
@@ -87,7 +124,13 @@ export function Configuracion({ previous, replacesSavedGame, onStart, onBack }: 
     setStarting(true);
     setError(null);
     try {
-      const created = await client.createGame(setup);
+      const created = await client.createGame({
+        teams: setup.teams,
+        mode: setup.mode,
+        clipSeconds: setup.clipSeconds,
+        ...(setup.mode === 'intro' ? { hintSeconds: setup.hintSeconds } : {}),
+        ...(setup.years ? { years: setup.years } : {}),
+      });
       if (!created.ok) return setError(created.error.message);
       const { id, version } = created.game;
       const dealt = await deliver(client, id, { commandId: `inicio-${id}`, expectedVersion: version, command: { type: 'StartGame' } });
@@ -152,7 +195,7 @@ export function Configuracion({ previous, replacesSavedGame, onStart, onBack }: 
             <PlusIcon aria-hidden /> Añadir equipo
           </button>
         ) : (
-          <p className="nota">Ocho equipos es el máximo.</p>
+          <p className="nota">Seis equipos es el máximo.</p>
         )}
       </section>
 
@@ -168,15 +211,56 @@ export function Configuracion({ previous, replacesSavedGame, onStart, onBack }: 
                 checked={setup.mode === mode.value}
                 onChange={() => setSetup((s) => ({ ...s, mode: mode.value }))}
               />
-              <strong>{mode.title}</strong>
+              <strong>{mode.title(setup.clipSeconds)}</strong>
               <span>{mode.text}</span>
-              {/* La canción entera y el trozo de diez segundos que suena. */}
+              {/* La canción entera y el trozo que suena, más ancho cuantos más segundos. */}
               <svg viewBox="0 0 300 26" className="modo-esquema" role="img" aria-label={mode.value === 'intro' ? 'El corte empieza en el segundo cero' : 'El corte empieza en mitad de la canción'}>
                 <rect y="9" width="300" height="8" rx="4" className="esquema-cancion" />
-                <rect x={mode.value === 'intro' ? 0 : 168} width="36" height="26" rx="6" className="esquema-corte" />
+                <rect x={mode.value === 'intro' ? 0 : 168} width={18 + setup.clipSeconds * 1.8} height="26" rx="6" className="esquema-corte" />
               </svg>
             </label>
           ))}
+        </fieldset>
+        <fieldset className="config-segundos">
+          <legend>Cuánto suena</legend>
+          <Segundos
+            id="segundos-cancion"
+            label="Cada canción"
+            value={setup.clipSeconds}
+            onChange={(clipSeconds) => setSetup((s) => ({ ...s, clipSeconds }))}
+          />
+          {setup.mode === 'intro' && (
+            <Segundos
+              id="segundos-iconica"
+              label="La parte icónica, al pagar 1 ficha"
+              value={setup.hintSeconds}
+              onChange={(hintSeconds) => setSetup((s) => ({ ...s, hintSeconds }))}
+            />
+          )}
+        </fieldset>
+        <fieldset className="config-anios">
+          <legend>De qué años</legend>
+          <div className="anios">
+            <div className="campo">
+              <label htmlFor="anio-desde">Desde</label>
+              <select id="anio-desde" value={range.from} onChange={(e) => pickYears(Number(e.target.value), range.to)}>
+                {yearOptions.map((year) => <option key={year} value={year}>{year}</option>)}
+              </select>
+            </div>
+            <div className="campo">
+              <label htmlFor="anio-hasta">Hasta</label>
+              <select id="anio-hasta" value={range.to} onChange={(e) => pickYears(range.from, Number(e.target.value))}>
+                {yearOptions.map((year) => <option key={year} value={year}>{year}</option>)}
+              </select>
+            </div>
+          </div>
+          <p className="nota" aria-live="polite">
+            {families === null
+              ? 'Contando canciones…'
+              : setup.years
+                ? `${thousands.format(families)} canciones entre ${range.from} y ${range.to}.`
+                : `Todos los años: ${thousands.format(families)} canciones.`}
+          </p>
         </fieldset>
         <div className="config-sonido">
           <h2>Sonido</h2>
@@ -189,7 +273,7 @@ export function Configuracion({ previous, replacesSavedGame, onStart, onBack }: 
         <p role={error ? 'alert' : 'status'} className={error ? 'campo-error' : undefined}>
           {error
             ?? (shortCatalog
-              ? `Hay ${families} canciones. Con ${setup.teams.length} equipos conviene tener al menos ${warningSize} para que la partida no se quede corta.`
+              ? `${setup.years ? `En esos años hay ${families}` : `Hay ${families}`} canciones. Con ${setup.teams.length} equipos conviene tener al menos ${warningSize} para que la partida no se quede corta.`
               : replacesSavedGame
                 ? 'Al empezar se cierra la partida que teníais guardada.'
                 : 'Cada equipo recibe 2 fichas y una carta.')}
@@ -199,5 +283,36 @@ export function Configuracion({ previous, replacesSavedGame, onStart, onBack }: 
         </button>
       </footer>
     </main>
+  );
+}
+
+interface SegundosProps {
+  id: string;
+  label: string;
+  value: number;
+  onChange: (seconds: number) => void;
+}
+
+/** Barra de 1 a 30 segundos. El valor se lee al lado y lo anuncia el lector de pantalla. */
+function Segundos({ id, label, value, onChange }: SegundosProps) {
+  const fill = ((value - MIN_CLIP_SECONDS) / (MAX_CLIP_SECONDS - MIN_CLIP_SECONDS)) * 100;
+  return (
+    <div className="segundos">
+      <label htmlFor={id}>{label}</label>
+      <div className="segundos-barra">
+        <input
+          id={id}
+          type="range"
+          min={MIN_CLIP_SECONDS}
+          max={MAX_CLIP_SECONDS}
+          step={1}
+          value={value}
+          aria-valuetext={`${value} ${value === 1 ? 'segundo' : 'segundos'}`}
+          style={{ '--relleno': `${fill}%` } as CSSProperties}
+          onChange={(e) => onChange(Number(e.target.value))}
+        />
+        <output htmlFor={id}>{value} s</output>
+      </div>
+    </div>
   );
 }

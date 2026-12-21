@@ -27,6 +27,7 @@ export function useRoundAudio(client: GameClient, game: GameView, send: GameSess
   const clip = open ? (clipName === 'hint' ? round.hint : round.main) : null;
   const ref = clip?.ref ?? null;
   const resume = clip?.status === 'in_progress';
+  const limitMs = clip?.durationMs;
   const playOnLoad = useRef(false);
 
   useEffect(() => {
@@ -37,6 +38,7 @@ export function useRoundAudio(client: GameClient, game: GameView, send: GameSess
     player.load({
       ref,
       resume,
+      limitMs,
       url: () => client.clipUrl(game.id, ref),
       onStarted: () => void send({ type: 'ReportPlayback', clip: clipName, event: 'started', roundId: round?.id }),
       onCompleted: () => void send({ type: 'ReportPlayback', clip: clipName, event: 'completed', roundId: round?.id }),
@@ -48,7 +50,7 @@ export function useRoundAudio(client: GameClient, game: GameView, send: GameSess
       playOnLoad.current = false;
       void player.play();
     }
-  }, [client, game.id, ref, resume, clipName, round?.id, send]);
+  }, [client, game.id, ref, resume, limitMs, clipName, round?.id, send]);
 
   useEffect(() => () => player.stop(), []);
 

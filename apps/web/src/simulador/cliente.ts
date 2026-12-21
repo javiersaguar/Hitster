@@ -1,8 +1,8 @@
 import type { GameClient } from '../contrato/cliente';
-import type { CommandEnvelope, CommandResult, CreateGameInput, GameView } from '../contrato/tipos';
+import type { CatalogInfo, CommandEnvelope, CommandResult, CreateGameInput, GameView } from '../contrato/tipos';
 import { demoSongs, songById, type DemoSong } from './catalogo';
-import { apply, clipRef, createState, RuleError, toView, type SimState } from './motor';
-import { readOptions, writeOptions } from './opciones';
+import { apply, clipMsOf, clipRef, createState, RuleError, toView, type SimState } from './motor';
+import { defaultOptions, readOptions, writeOptions } from './opciones';
 import { renderClip, renderSoundCheck } from './sintetizador';
 
 const GAME_KEY = 'microsurco.sim.partida';
@@ -26,8 +26,10 @@ export class SimulatedClient implements GameClient {
   private clips = new Map<string, Promise<string>>();
   private broken = new Set<string>();
 
-  async catalogFamilies(): Promise<number> {
-    return demoSongs.length;
+  async catalog(): Promise<CatalogInfo> {
+    const byYear: Record<string, number> = {};
+    for (const song of demoSongs) byYear[song.year] = (byYear[song.year] ?? 0) + 1;
+    return { families: demoSongs.length, byYear };
   }
 
   async createGame(input: CreateGameInput): Promise<CommandResult> {
@@ -37,7 +39,8 @@ export class SimulatedClient implements GameClient {
       const state = createState(input, {
         id: `partida-${Date.now().toString(36)}`,
         seed: options.seed ?? Math.floor(Math.random() * 2 ** 31),
-        clipMs: options.clipMs,
+        // Los 10 s de serie no pisan lo que elija la mesa. Otro valor es un ensayo del panel.
+        clipMs: options.clipMs === defaultOptions.clipMs ? undefined : options.clipMs,
         recent: read<string[]>(HISTORY_KEY, []),
         script: options.script,
       });
@@ -108,7 +111,7 @@ export class SimulatedClient implements GameClient {
     const kind = clip === 'main' ? round.main.kind : 'iconic';
     let url = this.clips.get(ref);
     if (!url) {
-      url = renderClip(songById(round.songId), kind, state.clipMs).then((blob) => URL.createObjectURL(blob));
+      url = renderClip(songById(round.songId), kind, clipMsOf(state, clip)).then((blob) => URL.createObjectURL(blob));
       this.clips.set(ref, url);
     }
     return url;

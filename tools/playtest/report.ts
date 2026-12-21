@@ -9,7 +9,7 @@ if (!Number.isInteger(limit) || limit < 1) throw new Error('Indica cuántas part
 const pool = makePool();
 try {
   await migrate(pool);
-  const { rows: games } = await pool.query<{ id: string; created_at: Date; state: Pick<GameView, 'teams' | 'mode' | 'phase'>; reports: number }>(`
+  const { rows: games } = await pool.query<{ id: string; created_at: Date; state: Pick<GameView, 'teams' | 'mode' | 'phase'> & { config: Partial<GameView['config']> }; reports: number }>(`
     SELECT id, created_at, state, (SELECT count(*)::int FROM answer_reports WHERE game_id = games.id) AS reports
     FROM games ORDER BY created_at DESC LIMIT $1
   `, [limit]);
@@ -24,7 +24,8 @@ try {
     table.push({
       Fecha: game.created_at.toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' }),
       Equipos: s.teams,
-      Modo: game.state.mode === 'intro' ? '10 s' : 'Icónicos',
+      Modo: `${game.state.mode === 'intro' ? 'Primeros' : 'Icónicos'} ${game.state.config.clipSeconds ?? 10} s`,
+      Años: game.state.config.years ? `${game.state.config.years.from}-${game.state.config.years.to}` : 'todos',
       Terminada: game.state.phase === 'finished' ? 'sí' : 'no',
       Turnos: s.turns,
       'Turno típico': seconds(s.medianTurn),

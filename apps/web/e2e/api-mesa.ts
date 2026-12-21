@@ -27,6 +27,9 @@ export async function gameIdOf(page: Page) {
 }
 
 /** Solo para las pruebas: la API no envía la canción oculta a la interfaz. */
+/** La misma base que la API. Sin `DATABASE_URL`, la de desarrollo. */
+const database = process.env.DATABASE_URL ? new URL(process.env.DATABASE_URL).pathname.slice(1) || 'hitster' : 'hitster';
+
 export async function peekSong(page: Page) {
   const gameId = await gameIdOf(page);
   const sql = `SELECT id || E'\\t' || (metadata->>'title') || E'\\t' || (metadata->>'artist') || E'\\t' || (metadata->>'year') FROM catalog_songs WHERE id = (SELECT state->'round'->>'songId' FROM games WHERE id = '${gameId}')`;
@@ -37,7 +40,7 @@ export async function peekSong(page: Page) {
     '-U',
     'hitster',
     '-d',
-    'hitster',
+    database,
     '-tAc',
     sql,
   ]);

@@ -15,14 +15,21 @@ export async function durationMs(file: string): Promise<number> {
   return Math.round(seconds * 1_000);
 }
 
-export async function renderClip(input: string, output: string, offsetMs: number): Promise<void> {
+/** La mesa elige cuánto suena, hasta 30 s. Un corte más corto termina antes y la escucha cuenta igual. */
+export const MAX_CLIP_MS = 30_000;
+export const MIN_CLIP_MS = 10_000;
+
+/** Largo del corte que cabe desde `offsetMs` hasta el final del archivo. */
+export const clipLength = (fileMs: number, offsetMs: number) => Math.min(MAX_CLIP_MS, fileMs - offsetMs);
+
+export async function renderClip(input: string, output: string, offsetMs: number, lengthMs = MAX_CLIP_MS): Promise<void> {
   await run(process.env.HITSTER_FFMPEG ?? 'ffmpeg', [
     '-nostdin', '-hide_banner', '-loglevel', 'error', '-y', '-i', input,
     '-map', '0:a:0', '-map_metadata', '-1', '-map_chapters', '-1',
-    '-af', `atrim=start=${offsetMs / 1_000}:duration=10,asetpts=PTS-STARTPTS,loudnorm=I=-16:TP=-1:LRA=11`,
+    '-af', `atrim=start=${offsetMs / 1_000}:duration=${lengthMs / 1_000},asetpts=PTS-STARTPTS,loudnorm=I=-16:TP=-1:LRA=11`,
     '-vn', '-ar', '44100', '-c:a', 'libmp3lame', '-b:a', '128k', output,
   ]);
-  if (Math.abs(await durationMs(output) - 10_000) > 100) {
-    throw new Error('El corte generado no dura diez segundos dentro de la tolerancia de codificación.');
+  if (Math.abs(await durationMs(output) - lengthMs) > 100) {
+    throw new Error(`El corte generado no dura ${lengthMs / 1_000} s dentro de la tolerancia de codificación.`);
   }
 }

@@ -520,6 +520,51 @@
   width: 1rem;
 }
 
+/* La carta del turno ya colocada: ocupa su hueco en la fila y se puede volver a arrastrar. */
+.hueco.con-carta {
+  width: auto;
+  padding: 0;
+  border-radius: 0.7rem;
+  outline: 3px solid var(--violeta);
+  outline-offset: 2px;
+}
+.hueco.con-carta::after,
+.hueco.con-carta .hueco-texto {
+  display: none;
+}
+/* La radio sigue ahí para el teclado, pero el dedo agarra la carta. */
+.hueco.con-carta input {
+  pointer-events: none;
+}
+.hueco.con-carta:has(:focus-visible) {
+  outline-color: var(--marino);
+}
+.carta-oculta.es-colocada {
+  cursor: grab;
+  width: clamp(4rem, (100cqi - (var(--n) + 1) * var(--ancho-hueco) - (var(--n) + 1) * 2 * var(--aire)) / var(--n) - 1px, 8.8rem);
+  min-height: 9rem;
+  padding: 0.6rem;
+  gap: 0.15rem;
+  animation: colocar 200ms var(--salida);
+}
+.carta-oculta.es-colocada b {
+  font-size: 1rem;
+}
+.carta-oculta.es-colocada span:last-child {
+  font-size: 0.78rem;
+}
+.carta-oculta.es-colocada .carta-oculta-disco {
+  top: 0.55rem;
+  right: 0.55rem;
+  width: 2.1rem;
+}
+@keyframes colocar {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
 .linea-revelada {
   display: grid;
 }
@@ -1062,6 +1107,16 @@
 }
 
 @media (max-width: 760px) {
+  .hueco.con-carta {
+    padding: 0;
+  }
+  .carta-oculta.es-colocada {
+    width: 100%;
+  }
+  .carta-oculta.es-colocada {
+    min-height: 4.75rem;
+    padding: 0.6rem 0.9rem;
+  }
   .cabecera {
     flex-wrap: wrap;
   }
@@ -1411,6 +1466,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .carta-oculta.es-colocada {
+    animation: none;
+  }
   .disco .disco-surcos,
   .tocadiscos[data-estado='sonando'] .ondas i,
   .confeti i {

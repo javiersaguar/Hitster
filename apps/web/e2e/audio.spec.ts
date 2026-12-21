@@ -12,9 +12,11 @@ for (const mode of ['Primeros 10 s', '10 s icónicos'] as const) {
     await mesa.button(/^Escuchar: /).click();
     await expect(mesa.button(/^Pausar: /)).toBeVisible();
     const from = Date.now();
-    // Se puede pensar el hueco mientras suena, pero no confirmar.
+    // Mientras suena ya se puede colocar y confirmar. La carta deja la guía y pasa a la fila.
     await page.getByRole('radio', { name: 'Después de 1963' }).check();
-    await expect(page.getByRole('button', { name: 'Confirmar', exact: true })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Confirmar', exact: true })).toBeEnabled();
+    await expect(page.locator('.guia .carta-oculta')).toHaveCount(0);
+    await expect(page.locator('.linea .carta-oculta')).toBeVisible();
     await expect(mesa.heading('¿Dónde va esta canción?')).toBeVisible({ timeout: 15_000 });
     const seconds = (Date.now() - from) / 1000;
     expect(seconds).toBeGreaterThan(9);
@@ -32,6 +34,38 @@ for (const mode of ['Primeros 10 s', '10 s icónicos'] as const) {
     }
   });
 }
+
+test('se confirma mientras suena y la carta colocada se puede volver a arrastrar', async ({ page }) => {
+  await prepare(page, { clipMs: 10_000, script: ['demo-08', 'demo-34', 'demo-19'] });
+  const mesa = new Mesa(page);
+  await mesa.create(TEAMS);
+  await mesa.button('Empezar turno').click();
+  const confirm = page.getByRole('button', { name: 'Confirmar', exact: true });
+
+  // Antes de pulsar el disco se puede elegir sitio, pero no confirmar.
+  await page.getByRole('radio', { name: 'Antes de 1963' }).check();
+  await expect(confirm).toBeDisabled();
+  await mesa.button(/^Escuchar: /).click();
+  await expect(mesa.button(/^Pausar: /)).toBeVisible();
+  await expect(confirm).toBeEnabled();
+
+  // La carta está en la fila. Se arrastra al otro lado de la que ya había.
+  const placed = page.locator('.linea .carta-oculta');
+  const target = page.getByRole('radio', { name: 'Después de 1963' }).locator('..');
+  const from = (await placed.boundingBox())!;
+  const to = (await target.boundingBox())!;
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(from.x + from.width / 2 + 20, from.y + from.height / 2, { steps: 4 });
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 8 });
+  await page.mouse.up();
+  await expect(page.getByRole('radio', { name: 'Después de 1963' })).toBeChecked();
+  await expect(page.locator('.linea .carta-oculta')).toHaveCount(1);
+
+  await confirm.click();
+  await expect(mesa.heading(/HITSTER|Carta para|Nadie se lleva la carta|Se revela la canción/)).toBeVisible();
+  await expect(page.locator('.disco')).toHaveCount(0);
+});
 
 test('los dos cortes llevan sonido y son distintos', async ({ page }) => {
   await prepare(page);

@@ -6,12 +6,14 @@ import { parseArgs } from 'node:util';
 import { audioDirectory } from '../../apps/api/src/audio.ts';
 import type { CatalogEntry } from '../../apps/api/src/catalog.ts';
 import { makePool, migrate, transaction } from '../../apps/api/src/database.ts';
-import { durationMs, renderClip } from './clips.ts';
+import { clipLength, durationMs, MIN_CLIP_MS, renderClip } from './clips.ts';
 import { manifestSchema, resolveInput, retirementSchema, type ManifestEntry } from './manifest.ts';
 
 interface Prepared {
   entry: ManifestEntry;
   input: string;
+  /** Duración del archivo completo. */
+  length: number;
   song: CatalogEntry;
 }
 
@@ -34,13 +36,13 @@ async function inspect(library: string, tracks: ManifestEntry[]): Promise<Prepar
       if (entry.validUntil && Date.parse(entry.validUntil) <= Date.now()) throw new Error('El permiso indicado ha caducado.');
       const input = await resolveInput(library, entry.file);
       const length = await durationMs(input);
-      if (entry.iconicStartMs + 10_000 > length) throw new Error('El corte icónico supera el final del archivo.');
+      if (entry.iconicStartMs + MIN_CLIP_MS > length) throw new Error('El corte icónico supera el final del archivo.');
       const sourceSha256 = await hashFile(input);
       if (fingerprints.has(sourceSha256)) throw new Error('Archivo idéntico a otra canción del lote.');
       fingerprints.add(sourceSha256);
       const { file: _file, validUntil: _until, ...metadata } = entry;
       const revision = createHash('sha256').update(JSON.stringify({ metadata, sourceSha256 })).digest('hex');
-      output.push({ entry, input, song: { ...metadata, sourceSha256, id: revision } });
+      output.push({ entry, input, length, song: { ...metadata, sourceSha256, id: revision } });
     } catch (error) {
       problems.push(`${entry.familyId}: ${error instanceof Error ? error.message : String(error)}`);
     }
@@ -56,9 +58,9 @@ async function publish(prepared: Prepared[]): Promise<void> {
   const pool = makePool();
   try {
     await migrate(pool);
-    for (const { song, input, entry } of prepared) {
-      await renderClip(input, join(staging, `${song.id}-intro.mp3`), 0);
-      await renderClip(input, join(staging, `${song.id}-iconic.mp3`), entry.iconicStartMs);
+    for (const { song, input, entry, length } of prepared) {
+      await renderClip(input, join(staging, `${song.id}-intro.mp3`), 0, clipLength(length, 0));
+      await renderClip(input, join(staging, `${song.id}-iconic.mp3`), entry.iconicStartMs, clipLength(length, entry.iconicStartMs));
     }
     await transaction(pool, async (db) => {
       await db.query('SELECT pg_advisory_xact_lock(4549874)');

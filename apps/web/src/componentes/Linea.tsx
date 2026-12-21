@@ -23,6 +23,8 @@ interface Props {
   note?: string;
   /** Hueco que se abre mientras se arrastra la carta. */
   openGap?: GapRef | null;
+  /** La carta del turno, que se dibuja en el hueco elegido. */
+  placed?: ReactNode;
 }
 
 /** Trae el sitio elegido a la vista. La página solo se mueve cuando la línea es vertical. */
@@ -45,7 +47,7 @@ function show(track: HTMLElement, target: HTMLElement, vertical: boolean) {
  * extremo. El tabulador y las flechas siguen recorriendo esos sitios. Al
  * arrastrar, las cartas de al lado se apartan.
  */
-export function Linea({ team, teams, round, choice, note, openGap }: Props) {
+export function Linea({ team, teams, round, choice, note, openGap, placed }: Props) {
   const name = useId();
   const result = round?.result ?? null;
   // Tras revelar se enseña la línea tal y como estaba al decidir.
@@ -124,12 +126,15 @@ export function Linea({ team, teams, round, choice, note, openGap }: Props) {
 
     const chosen = sameGap(choice.value, gap);
     const opened = sameGap(openGap, gap);
+    // El hueco elegido lleva dentro la carta del turno. Es el mismo elemento, así el foco no salta.
+    const holds = chosen && !!placed;
     return (
-      <label className={clsx('hueco', chosen && 'es-elegido', opened && 'es-abierto')} {...drop}>
+      <label className={clsx('hueco', chosen && 'es-elegido', holds && 'con-carta', opened && 'es-abierto')} {...drop}>
         <input type="radio" name={name} aria-label={label} checked={chosen} onChange={() => choice.onChange(gap)} />
         <span className="hueco-texto" aria-hidden="true">
           {label}
         </span>
+        {holds && placed}
       </label>
     );
   };
@@ -139,7 +144,8 @@ export function Linea({ team, teams, round, choice, note, openGap }: Props) {
       className="linea"
       data-tono={choice?.tone}
       data-abre={openIndex >= 0 ? '' : undefined}
-      style={{ '--equipo': badgeColor(team.badge), '--n': cards.length } as CSSProperties}
+      // La carta colocada cuenta como una más para que la fila siga cabiendo.
+      style={{ '--equipo': badgeColor(team.badge), '--n': cards.length + (placed && choice?.value ? 1 : 0) } as CSSProperties}
       aria-label={`Línea de ${team.name}`}
     >
       <header className="linea-cabecera">

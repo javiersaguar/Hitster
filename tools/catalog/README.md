@@ -36,6 +36,6 @@ npm run catalog:import -- --root /ruta/musica --manifest /ruta/catalogo.json --a
 npm run catalog:import -- --retire artista-cancion
 ```
 
-El segmento inicial se toma desde 0:00. El corte icónico se elige a partir de los primeros diez segundos para que aporte una pista adicional. Ambas salidas tienen diez segundos, con margen de codificación de ±100 ms, y se nivelan con FFmpeg. Escuchar el resultado al revisar el lote.
+El segmento inicial se toma desde 0:00. El corte icónico se elige a partir de los primeros diez segundos para que aporte una pista adicional. Ambas salidas duran 30 s, o lo que quede hasta el final del archivo si es menos (nunca menos de 10 s), con margen de codificación de ±100 ms, y se nivelan con FFmpeg. La mesa elige al configurar cuántos segundos suenan (5, 10, 15, 20 o 30) y el reproductor corta ahí. Escuchar el resultado al revisar el lote.
 
 Se aceptan `titleAliases` y `artistAliases` para respuestas alternativas y `validUntil` con fecha y zona horaria cuando haya vencimiento. Retirar una familia la excluye de los próximos sorteos y bloquea la entrega de sus clips. Las partidas conservan su puntuación histórica. El estado local se guarda en PostgreSQL y el audio preparado por defecto en `.runtime/audio`.

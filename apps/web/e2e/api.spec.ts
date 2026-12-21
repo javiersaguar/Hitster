@@ -120,7 +120,7 @@ test.describe('partida contra la API', () => {
       await expect(mesa.button(/^Pausar: /)).toBeVisible();
       const from = Date.now();
       await mesa.gaps().first().check();
-      await expect(page.getByRole('button', { name: 'Confirmar', exact: true })).toBeDisabled();
+      await expect(page.getByRole('button', { name: 'Confirmar', exact: true })).toBeEnabled();
       await expect(mesa.heading('¿Dónde va esta canción?')).toBeVisible({ timeout: 15_000 });
       const seconds = (Date.now() - from) / 1000;
       expect(seconds).toBeGreaterThan(9);
@@ -129,6 +129,20 @@ test.describe('partida contra la API', () => {
       else await expect(mesa.button(/^Escuchar parte icónica/)).toBeVisible();
     });
   }
+
+  test('con 5 s elegidos, el clip de 10 s se corta a los 5', async ({ page }) => {
+    await prepareApi(page, false);
+    const mesa = new MesaApi(page);
+    await mesa.create(['Los Martes', 'Cara Dura'], 'Primeros 10 s', { seconds: 5 });
+    await mesa.button('Empezar turno').click();
+    await mesa.button(/^Escuchar: /).click();
+    await expect(mesa.button(/^Pausar: /)).toBeVisible();
+    const from = Date.now();
+    await expect(mesa.heading('¿Dónde va esta canción?')).toBeVisible({ timeout: 15_000 });
+    const seconds = (Date.now() - from) / 1000;
+    expect(seconds).toBeGreaterThan(4);
+    expect(seconds).toBeLessThan(7);
+  });
 
   test('si el fragmento falla, se reintenta y luego se cambia la canción', async ({ page }) => {
     await prepareApi(page);

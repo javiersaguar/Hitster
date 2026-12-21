@@ -1,7 +1,7 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
-import type { CommandEnvelope, CommandResult, CreateGameInput, ErrorCode, GameView } from '@hitster/contracts';
-import { apply, createState, familyCount, newlyExposed, resolveClip, RuleError, toView, type GameState } from '@hitster/game';
+import type { CatalogInfo, CommandEnvelope, CommandResult, CreateGameInput, ErrorCode, GameView } from '@hitster/contracts';
+import { apply, createState, familiesByYear, familyCount, newlyExposed, resolveClip, RuleError, toView, type GameState } from '@hitster/game';
 import { loadCatalog } from './catalog.ts';
 import { transaction } from './database.ts';
 
@@ -45,7 +45,9 @@ export async function createGame(pool: Pool, groupId: string, input: CreateGameI
         recent: rows.map((row) => row.family_id),
       });
       if (game.deck.ids.length < input.teams.length + game.config.targetCards - 1) {
-        return rejected('deck_empty', 'El mazo es demasiado pequeño para que un equipo llegue a la meta.');
+        return rejected('deck_empty', input.years
+          ? `Entre ${input.years.from} y ${input.years.to} solo hay ${game.deck.ids.length} canciones. Ampliad los años.`
+          : 'El mazo es demasiado pequeño para que un equipo llegue a la meta.');
       }
       if (current) {
         // La mesa pidió otra partida: se cierra la abierta sin ganador y se conserva el grupo.
@@ -116,9 +118,12 @@ export async function sendCommand(
   });
 }
 
-export async function catalogInfo(pool: Pool): Promise<{ families: number }> {
+export async function catalogInfo(pool: Pool): Promise<CatalogInfo> {
   const catalog = await loadCatalog(pool);
-  return { families: familyCount(catalog.songs, new Set(catalog.eligible.map((song) => song.id))) };
+  return {
+    families: familyCount(catalog.songs, new Set(catalog.eligible.map((song) => song.id))),
+    byYear: familiesByYear(catalog.eligible),
+  };
 }
 
 export async function getClip(pool: Pool, groupId: string, gameId: string, ref: string) {
