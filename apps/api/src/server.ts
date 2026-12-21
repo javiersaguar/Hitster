@@ -3,7 +3,7 @@ import fastifyCookie from '@fastify/cookie';
 import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify';
 import type { Pool } from 'pg';
 import { commandEnvelopeSchema, createGameSchema, reportAnswerSchema, type CommandResult } from '@hitster/contracts';
-import { audioExists, sendAudio } from './audio.ts';
+import { audioExists, sendAudio, sendCover } from './audio.ts';
 import { currentClip } from './catalog.ts';
 import { catalogInfo, createGame, getClip, getView, rejected, reportAnswer, sendCommand } from './games.ts';
 
@@ -105,6 +105,9 @@ export async function buildServer(pool: Pool, directory: string, logger = false)
     const file = clip && await currentClip(pool, clip.songId, clip.kind);
     return file ? sendAudio(reply, directory, file, request.headers.range) : reply.code(404).send();
   });
+
+  app.get<{ Params: { file: string } }>('/covers/:file', async (request, reply) =>
+    sendCover(reply, directory, request.params.file));
 
   return app;
 }
