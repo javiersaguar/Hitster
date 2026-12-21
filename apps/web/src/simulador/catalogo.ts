@@ -139,8 +139,28 @@ export const demoSongs: readonly DemoSong[] = rows.map(([year, title, artist, ti
   genre: genreOf[artist]!,
 }));
 
-export const songById = (id: string): DemoSong => {
-  const song = demoSongs.find((s) => s.id === id);
-  if (!song) throw new Error(`Canción de demo desconocida: ${id}`);
+/** Canción que reparte el motor del navegador: la demo o la de un paquete sin conexión. */
+export interface CatalogSong extends Omit<DemoSong, 'genre'> {
+  /** Sin género solo sale cuando la mesa deja todos los géneros. */
+  genre?: string;
+  /** Ruta pública de la funda. Sin ella se usa la de la demo. */
+  cover?: string;
+}
+
+let active: readonly CatalogSong[] = demoSongs;
+let index = new Map(active.map((song) => [song.id, song]));
+
+/** Canciones con las que juega ahora el motor del navegador. */
+export const catalogSongs = (): readonly CatalogSong[] => active;
+
+/** Cambia el catálogo del motor. El modo sin conexión pasa aquí las canciones de su paquete. */
+export function setCatalog(songs: readonly CatalogSong[]): void {
+  active = songs;
+  index = new Map(songs.map((song) => [song.id, song]));
+}
+
+export const songById = (id: string): CatalogSong => {
+  const song = index.get(id);
+  if (!song) throw new Error(`Canción desconocida: ${id}`);
   return song;
 };

@@ -23,7 +23,7 @@ import type {
   YearRange,
 } from '../contrato/tipos';
 import { createRandom, shuffle } from './azar';
-import { demoSongs, songById } from './catalogo';
+import { catalogSongs, songById } from './catalogo';
 import { matches } from './respuestas';
 
 export const CLIP_MS = 10_000;
@@ -36,7 +36,7 @@ export const inGenres = (song: { genre?: string }, genres?: readonly string[] | 
 
 /** Las canciones que puede repartir una configuración. */
 export const poolOf = (config: Pick<GameConfig, 'years' | 'genres'>) =>
-  demoSongs.filter((s) => inYears(s, config.years) && inGenres(s, config.genres));
+  catalogSongs().filter((s) => inYears(s, config.years) && inGenres(s, config.genres));
 const FREE_REPLAYS = 1;
 
 interface Clip {
@@ -195,7 +195,7 @@ function toCardView(card: Card): CardView {
     artist: song.artist,
     year: song.year,
     source: card.source,
-    cover: `/caratulas/${card.songId}.svg`,
+    cover: song.cover ?? `/caratulas/${card.songId}.svg`,
   };
 }
 
@@ -532,7 +532,7 @@ export function toView(state: SimState): GameView {
     teams: state.teams.map((t) => ({ ...t, cards: t.cards.map(toCardView) })),
     activeTeamId: state.teams[state.turn]!.id,
     deckRemaining: state.deck.length,
-    catalogFamilies: poolOf({ genres: null, ...state.config }).length,
+    catalogFamilies: poolOf({ ...state.config, genres: state.config.genres ?? null }).length,
     purchasedThisWindow: state.purchasedThisWindow,
     lastPurchase: state.lastPurchase && {
       teamId: state.lastPurchase.teamId,

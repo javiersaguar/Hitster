@@ -95,6 +95,13 @@
   padding-inline: 1.6rem;
   font-size: 1.25rem;
 }
+/* Acceso secundario sobre el fondo oscuro: texto claro y subrayado, sin caja. */
+.inicio-botones .boton-plano {
+  min-height: 3rem;
+  color: #fff5e5;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
 .inicio .nota {
   padding: 0.35rem 0.7rem;
   border-radius: 0.5rem;

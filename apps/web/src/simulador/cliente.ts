@@ -1,12 +1,24 @@
 import type { GameClient } from '../contrato/cliente';
 import type { CatalogInfo, CommandEnvelope, CommandResult, CreateGameInput, GameView } from '../contrato/tipos';
-import { demoSongs, songById, type DemoSong } from './catalogo';
+import type { AudioMode } from '../contrato/tipos';
+import { catalogSongs, songById, type CatalogSong } from './catalogo';
 import { apply, clipMsOf, clipRef, createState, RuleError, toView, type SimState } from './motor';
 import { defaultOptions, readOptions, writeOptions } from './opciones';
 import { renderClip, renderSoundCheck } from './sintetizador';
 
-const GAME_KEY = 'microsurco.sim.partida';
-const HISTORY_KEY = 'microsurco.sim.historial';
+/** Dónde guarda la partida y la memoria del grupo. El modo sin conexión usa las suyas. */
+export interface LocalKeys {
+  game: string;
+  history: string;
+}
+
+/** Devuelve una URL de `<audio>` con el corte de una canción. */
+export type LocalAudio = (song: CatalogSong, kind: AudioMode) => Promise<string>;
+
+const demoKeys: LocalKeys = { game: 'microsurco.sim.partida', history: 'microsurco.sim.historial' };
+/** El audio de la demo se sintetiza a partir del id de la canción. */
+const synthesized = (durationMs: number): LocalAudio => (song, kind) =>
+  renderClip(song, kind, durationMs).then((blob) => URL.createObjectURL(blob));
 /** Audio imposible de decodificar: provoca el mismo error que un clip dañado. */
 const BROKEN_AUDIO = 'data:audio/wav;base64,UklGRgAAAABXQVZF';
 
@@ -26,15 +38,23 @@ export class SimulatedClient implements GameClient {
   private clips = new Map<string, Promise<string>>();
   private broken = new Set<string>();
 
+  /** Sin `audio`, sintetiza la demo. El modo sin conexión pasa el audio de su paquete. */
+  constructor(
+    private readonly keys: LocalKeys = demoKeys,
+    private readonly audio?: LocalAudio,
+  ) {}
+
   async catalog(): Promise<CatalogInfo> {
     const byYear: Record<string, number> = {};
     const byGenreYear: Record<string, Record<string, number>> = {};
-    for (const song of demoSongs) {
+    const songs = catalogSongs();
+    for (const song of songs) {
       byYear[song.year] = (byYear[song.year] ?? 0) + 1;
+      if (!song.genre) continue;
       const row = (byGenreYear[song.genre] ??= {});
       row[song.year] = (row[song.year] ?? 0) + 1;
     }
-    return { families: demoSongs.length, byYear, byGenreYear };
+    return { families: songs.length, byYear, byGenreYear };
   }
 
   async createGame(input: CreateGameInput): Promise<CommandResult> {
@@ -46,7 +66,7 @@ export class SimulatedClient implements GameClient {
         seed: options.seed ?? Math.floor(Math.random() * 2 ** 31),
         // Los 10 s de serie no pisan lo que elija la mesa. Otro valor es un ensayo del panel.
         clipMs: options.clipMs === defaultOptions.clipMs ? undefined : options.clipMs,
-        recent: read<string[]>(HISTORY_KEY, []),
+        recent: read<string[]>(this.keys.history, []),
         script: options.script,
       });
       this.forgetClips();
@@ -64,7 +84,7 @@ export class SimulatedClient implements GameClient {
   }
 
   async getCurrentGame(): Promise<GameView | null> {
-    const state = read<SimState | null>(GAME_KEY, null);
+    const state = read<SimState | null>(this.keys.game, null);
     return state && state.phase !== 'finished' && state.phase !== 'setup' ? toView(state) : null;
   }
 
@@ -116,7 +136,7 @@ export class SimulatedClient implements GameClient {
     const kind = clip === 'main' ? round.main.kind : 'iconic';
     let url = this.clips.get(ref);
     if (!url) {
-      url = renderClip(songById(round.songId), kind, clipMsOf(state, clip)).then((blob) => URL.createObjectURL(blob));
+      url = (this.audio ?? synthesized(clipMsOf(state, clip)))(songById(round.songId), kind);
       this.clips.set(ref, url);
     }
     return url;
@@ -144,18 +164,18 @@ export class SimulatedClient implements GameClient {
   }
 
   /** Solo para la demo y las pruebas: la canción oculta del turno. */
-  peek(): DemoSong | null {
-    const state = read<SimState | null>(GAME_KEY, null);
+  peek(): CatalogSong | null {
+    const state = read<SimState | null>(this.keys.game, null);
     return state?.round ? songById(state.round.songId) : null;
   }
 
   private load(gameId: string): SimState | null {
-    const state = read<SimState | null>(GAME_KEY, null);
+    const state = read<SimState | null>(this.keys.game, null);
     return state?.id === gameId ? state : null;
   }
 
   private save(state: SimState): void {
-    localStorage.setItem(GAME_KEY, JSON.stringify(state));
+    localStorage.setItem(this.keys.game, JSON.stringify(state));
   }
 
   private wait(): Promise<void> {
@@ -177,7 +197,7 @@ export class SimulatedClient implements GameClient {
   private remember(before: SimState, after: SimState): void {
     const gone = before.deck.filter((id) => !after.deck.includes(id));
     if (!gone.length) return;
-    const history = read<string[]>(HISTORY_KEY, []).filter((id) => !gone.includes(id));
-    localStorage.setItem(HISTORY_KEY, JSON.stringify([...history, ...gone].slice(-200)));
+    const history = read<string[]>(this.keys.history, []).filter((id) => !gone.includes(id));
+    localStorage.setItem(this.keys.history, JSON.stringify([...history, ...gone].slice(-200)));
   }
 }

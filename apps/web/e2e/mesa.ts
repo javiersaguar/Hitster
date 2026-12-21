@@ -1,10 +1,10 @@
 import { expect, type Locator, type Page } from '@playwright/test';
-import type { DemoSong } from '../src/simulador/catalogo';
+import type { CatalogSong } from '../src/simulador/catalogo';
 import type { SimOptions } from '../src/simulador/opciones';
 
 declare global {
   interface Window {
-    microsurcoSim: { peek(): DemoSong | null };
+    microsurcoSim: { peek(): CatalogSong | null };
   }
 }
 

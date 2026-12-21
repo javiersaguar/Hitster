@@ -6,6 +6,9 @@ import '@fontsource/bungee/latin.css';
 import '@fontsource/shrikhand/latin.css';
 import { HttpClient } from './api/cliente';
 import { App } from './App';
+import type { GameClient } from './contrato/cliente';
+import { installedPack, PACK_KEYS, packAudio, packSongs } from './paquete/almacen';
+import { setCatalog } from './simulador/catalogo';
 import { SimulatedClient } from './simulador/cliente';
 import { PanelSimulador } from './simulador/PanelSimulador';
 import './estilos/base.css';
@@ -14,14 +17,38 @@ import './estilos/pantallas.css';
 import './estilos/portada.css';
 
 const api = import.meta.env.VITE_HITSTER_API === '1';
-const client = api ? new HttpClient() : new SimulatedClient();
-if (!api) {
+
+/**
+ * Tres maneras de jugar, por orden: con un paquete de canciones guardado en el
+ * dispositivo (sin conexión), con la API del ordenador de casa o con la demo.
+ */
+async function chooseClient(): Promise<{ client: GameClient; offline: boolean }> {
+  const pack = await installedPack();
+  if (pack) {
+    setCatalog(packSongs(pack));
+    return { client: new SimulatedClient(PACK_KEYS, packAudio(pack)), offline: true };
+  }
+  return { client: api ? new HttpClient() : new SimulatedClient(), offline: false };
+}
+
+// La app instalada se abre sin red. En desarrollo no se registra para no servir código viejo.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  void navigator.serviceWorker.register('/sw.js').catch(() => undefined);
+}
+
+const { client, offline } = await chooseClient();
+const simulated = !api && !offline;
+if (simulated) {
   // Las pruebas de navegador leen de aquí la solución para acertar o fallar a propósito.
   Object.assign(window, { microsurcoSim: client });
 }
 
 createRoot(document.getElementById('raiz')!).render(
   <StrictMode>
-    <App client={client} tools={api ? undefined : <PanelSimulador client={client as SimulatedClient} />} />
+    <App
+      client={client}
+      offline={offline}
+      tools={simulated ? <PanelSimulador client={client as SimulatedClient} /> : undefined}
+    />
   </StrictMode>,
 );

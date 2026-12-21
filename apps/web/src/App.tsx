@@ -2,12 +2,13 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { ClientProvider } from './componentes/Cliente';
 import type { GameClient } from './contrato/cliente';
 import type { GameView } from './contrato/tipos';
+import { Canciones } from './pantallas/Canciones';
 import { Configuracion, type Setup } from './pantallas/Configuracion';
 import { Inicio } from './pantallas/Inicio';
 import { Partida } from './pantallas/Partida';
 
 /** Rutas en el fragmento de la URL: recargar a mitad de turno vuelve a la partida. */
-const routes = { home: '#/', setup: '#/nueva', game: (id: string) => `#/partida/${id}` };
+const routes = { home: '#/', setup: '#/nueva', songs: '#/canciones', game:(id: string) => `#/partida/${id}` };
 
 function useHash(): string {
   const [hash, setHash] = useState(location.hash || routes.home);
@@ -23,8 +24,17 @@ const go = (hash: string) => {
   location.hash = hash;
 };
 
-/** `tools` son los controles del simulador. Con la API real no se pasan. */
-export function App({ client, tools }: { client: GameClient; tools?: ReactNode }) {
+/** Vuelve a la portada con la app recién arrancada, que así elige otra vez el catálogo. */
+const reload = () => {
+  history.replaceState(null, '', routes.home);
+  location.reload();
+};
+
+/**
+ * `tools` son los controles del simulador. Con la API real no se pasan.
+ * `offline` dice que se juega con el paquete de canciones del dispositivo.
+ */
+export function App({ client, tools, offline = false }: { client: GameClient; tools?: ReactNode; offline?: boolean }) {
   const hash = useHash();
   const [saved, setSaved] = useState<GameView | null>(null);
   const [previous, setPrevious] = useState<Setup | null>(null);
@@ -58,6 +68,9 @@ export function App({ client, tools }: { client: GameClient; tools?: ReactNode }
     <ClientProvider value={client}>
       {gameId ? (
         <Partida key={gameId} gameId={gameId} tools={tools} onExit={() => go(routes.home)} onRematch={rematch} />
+      ) : hash === routes.songs ? (
+        // El cliente se elige al arrancar: tras cambiar el paquete, se recarga la app.
+        <Canciones onBack={() => go(routes.home)} onChanged={reload} />
       ) : hash === routes.setup ? (
         <Configuracion previous={previous} replacesSavedGame={!!saved} onStart={(id) => go(routes.game(id))} onBack={() => go(routes.home)} />
       ) : (
@@ -68,6 +81,8 @@ export function App({ client, tools }: { client: GameClient; tools?: ReactNode }
             go(routes.setup);
           }}
           onResume={() => saved && go(routes.game(saved.id))}
+          offline={offline}
+          onSongs={() => go(routes.songs)}
         />
       )}
     </ClientProvider>

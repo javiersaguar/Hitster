@@ -1,4 +1,4 @@
-import { PauseIcon, PlayIcon } from '@phosphor-icons/react';
+import { CloudSlashIcon, PauseIcon, PlayIcon } from '@phosphor-icons/react';
 import { domAnimation, LazyMotion, useReducedMotion } from 'motion/react';
 import * as m from 'motion/react-m';
 import { useState, type CSSProperties } from 'react';
@@ -10,7 +10,16 @@ import { BRAND } from '../marca';
 
 const listed = new Intl.ListFormat('es', { type: 'conjunction' });
 
-export function Inicio({ saved, onCreate, onResume }: { saved: GameView | null; onCreate: () => void; onResume: () => void }) {
+interface Props {
+  saved: GameView | null;
+  onCreate: () => void;
+  onResume: () => void;
+  /** Se juega con el paquete de canciones guardado en este dispositivo. */
+  offline?: boolean;
+  onSongs?: () => void;
+}
+
+export function Inicio({ saved, onCreate, onResume, offline = false, onSongs }: Props) {
   const still = !!useReducedMotion();
   const [paused, setPaused] = useState(false);
 
@@ -64,7 +73,13 @@ export function Inicio({ saved, onCreate, onResume }: { saved: GameView | null; 
                 </button>
               }
             />
+            {onSongs && (
+              <button type="button" className="boton-plano" onClick={onSongs}>
+                <CloudSlashIcon aria-hidden /> <span>Canciones sin conexión</span>
+              </button>
+            )}
           </div>
+          {offline && <p className="nota">Sin conexión: se juega con las canciones guardadas en este dispositivo.</p>}
           {saved && <p className="nota">Guardada: {listed.format(saved.teams.map((t) => `${t.name} (${t.cards.length})`))}.</p>}
         </div>
         <PortadaEscena still={still} paused={paused} />
