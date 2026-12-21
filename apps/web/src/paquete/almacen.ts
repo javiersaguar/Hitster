@@ -49,6 +49,8 @@ export const packSupported = () => typeof caches !== 'undefined';
 export async function installedPack(): Promise<PackCatalog | null> {
   if (!packSupported()) return null;
   try {
+    // Abrir la caché la crearía vacía: primero se mira si existe.
+    if (!(await caches.has(PACK_CACHE))) return null;
     const response = await (await caches.open(PACK_CACHE)).match(PACK_PREFIX + CATALOG);
     return response ? parseCatalog(await response.text()) : null;
   } catch {
