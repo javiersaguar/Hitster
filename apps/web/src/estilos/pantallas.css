@@ -397,3 +397,95 @@
   height: 0.9rem;
   accent-color: var(--coral);
 }
+
+/* Mandos: QR en la pantalla y barra del móvil. */
+.mandos {
+  display: grid;
+  gap: 0.85rem;
+  justify-items: start;
+}
+.mandos-qr {
+  width: min(16rem, 70vw);
+  aspect-ratio: 1;
+  justify-self: center;
+  padding: 0.4rem;
+  border-radius: var(--radio);
+  background: #fff;
+}
+.mandos-qr svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.mandos-url {
+  justify-self: center;
+  font-size: 0.85rem;
+  color: var(--suave);
+  word-break: break-all;
+  text-align: center;
+}
+.mandos-lista {
+  display: grid;
+  gap: 0.4rem;
+}
+.mandos-lista li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.mandos-lista span {
+  color: var(--suave);
+}
+.mando-conexion {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 1rem;
+  min-height: 100dvh;
+  padding: 1.5rem;
+  text-align: center;
+}
+.mando-icono {
+  font-size: 3rem;
+}
+.mando-sitios {
+  display: grid;
+  gap: 0.6rem;
+  width: min(22rem, 100%);
+}
+.mando-sitios button {
+  width: 100%;
+  min-height: 3.5rem;
+}
+.mando-equipo {
+  border-left: 0.6rem solid var(--equipo);
+}
+.mando-barra {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 1rem;
+  background: var(--marino);
+  color: #fff5e5;
+  font-size: 0.95rem;
+}
+.mando-barra .boton-plano {
+  margin-left: auto;
+  color: inherit;
+  min-height: 2.5rem;
+}
+.mando-aviso {
+  position: fixed;
+  z-index: 20;
+  left: 50%;
+  bottom: 1.25rem;
+  translate: -50% 0;
+  padding: 0.7rem 1.1rem;
+  border-radius: var(--radio);
+  background: var(--marino);
+  color: #fff5e5;
+  box-shadow: 0 6px 18px rgb(15 19 53 / 0.25);
+}
+.mando-perdido {
+  margin: 0.75rem 1rem;
+}

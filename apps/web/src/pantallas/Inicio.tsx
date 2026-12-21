@@ -4,6 +4,7 @@ import * as m from 'motion/react-m';
 import { useState, type CSSProperties } from 'react';
 import { FuegosArtificiales } from '../componentes/FuegosArtificiales';
 import { PortadaEscena } from '../componentes/PortadaEscena';
+import { BotonMandos } from '../componentes/Mandos';
 import { Reglas } from '../componentes/Reglas';
 import type { GameView } from '../contrato/tipos';
 import { BRAND } from '../marca';
@@ -73,6 +74,7 @@ export function Inicio({ saved, onCreate, onResume, offline = false, onSongs }: 
                 </button>
               }
             />
+            <BotonMandos teams={saved?.teams} />
             {onSongs && (
               <button type="button" className="boton-plano" onClick={onSongs}>
                 <CloudSlashIcon aria-hidden /> <span>Canciones sin conexión</span>

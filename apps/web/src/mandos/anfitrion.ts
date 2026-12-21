@@ -1,0 +1,207 @@
+import { chooseClip, currentPlayer } from '../audio/useReproductor';
+import type { GameClient } from '../contrato/cliente';
+import type { CatalogInfo, CommandEnvelope, CommandResult, CreateGameInput, GameView } from '../contrato/tipos';
+import { listen, newRoom, type Link } from './enlace';
+import { playerRefusal, refusal, type Call, type CallResult, type Seat, type ToController, type ToHost } from './protocolo';
+
+/**
+ * Envuelve el cliente de verdad (API, paquete o demo) y avisa de cada partida
+ * nueva o cambiada. Así la pantalla del anfitrión se entera de lo que hace un
+ * mando, y los mandos de lo que se hace en la pantalla.
+ */
+export class SharedClient implements GameClient {
+  private listeners = new Set<(game: GameView) => void>();
+  current: GameView | null = null;
+
+  constructor(private readonly inner: GameClient) {}
+
+  private seen(game: GameView | null): void {
+    if (!game) return;
+    if (this.current?.id === game.id && game.version < this.current.version) return;
+    const changed = this.current?.id !== game.id || this.current.version !== game.version;
+    this.current = game;
+    if (changed) for (const listener of this.listeners) listener(game);
+  }
+
+  private result(result: CommandResult): CommandResult {
+    this.seen(result.game);
+    return result;
+  }
+
+  watch(listener: (game: GameView) => void): () => void {
+    this.listeners.add(listener);
+    return () => void this.listeners.delete(listener);
+  }
+
+  private started = new Set<(gameId: string) => void>();
+  onGameStarted(listener: (gameId: string) => void): () => void {
+    this.started.add(listener);
+    return () => void this.started.delete(listener);
+  }
+
+  async createGame(input: CreateGameInput): Promise<CommandResult> {
+    const result = this.result(await this.inner.createGame(input));
+    if (result.ok && result.game) for (const listener of this.started) listener(result.game.id);
+    return result;
+  }
+
+  catalog(): Promise<CatalogInfo> {
+    return this.inner.catalog();
+  }
+
+  async getGame(gameId: string): Promise<GameView | null> {
+    const game = await this.inner.getGame(gameId);
+    this.seen(game);
+    return game;
+  }
+
+  async getCurrentGame(): Promise<GameView | null> {
+    const game = await this.inner.getCurrentGame();
+    this.seen(game);
+    return game;
+  }
+
+  async send(gameId: string, envelope: CommandEnvelope): Promise<CommandResult> {
+    return this.result(await this.inner.send(gameId, envelope));
+  }
+
+  clipUrl(gameId: string, clipRef: string): Promise<string> {
+    return this.inner.clipUrl(gameId, clipRef);
+  }
+
+  soundCheckUrl(): Promise<string> {
+    return this.inner.soundCheckUrl();
+  }
+
+  async reportAnswer(gameId: string, report: { roundId: string; field: 'artist' | 'title' }): Promise<CommandResult> {
+    return this.result(await this.inner.reportAnswer(gameId, report));
+  }
+}
+
+export interface Controller {
+  id: number;
+  name: string;
+  seat: Seat;
+}
+
+export interface HostState {
+  room: string | null;
+  controllers: Controller[];
+  error: string | null;
+}
+
+/**
+ * La pantalla que tiene la partida y el sonido. Abre una sala, acepta mandos,
+ * ejecuta lo que piden si su sitio en la mesa lo permite y les cuenta cada cambio.
+ */
+export class Host {
+  private state: HostState = { room: null, controllers: [], error: null };
+  private listeners = new Set<() => void>();
+  private links = new Map<Link, Controller>();
+  private stop: (() => void) | null = null;
+  private next = 1;
+
+  constructor(private readonly client: SharedClient) {
+    client.watch((game) => this.broadcast({ t: 'game', game }));
+    const player = currentPlayer();
+    player.subscribe(() => this.broadcast({ t: 'player', state: player.getState() }));
+  }
+
+  subscribe = (listener: () => void) => {
+    this.listeners.add(listener);
+    return () => void this.listeners.delete(listener);
+  };
+
+  getState = () => this.state;
+
+  /** Abre la sala la primera vez. Sigue abierta para que un mando pueda volver. */
+  open(): string {
+    if (this.state.room) return this.state.room;
+    const room = newRoom();
+    this.stop = listen(room, (link) => this.add(link), (error) => this.update({ error }));
+    this.update({ room, error: null });
+    return room;
+  }
+
+  close(): void {
+    this.stop?.();
+    this.stop = null;
+    for (const link of this.links.keys()) link.close();
+    this.update({ room: null });
+  }
+
+  private update(changes: Partial<HostState>): void {
+    this.state = { ...this.state, ...changes };
+    for (const listener of this.listeners) listener();
+  }
+
+  private sync(): void {
+    this.update({ controllers: [...this.links.values()].map((controller) => ({ ...controller })) });
+  }
+
+  private broadcast(message: ToController): void {
+    for (const link of this.links.keys()) link.send(message);
+  }
+
+  private add(link: Link): void {
+    const controller: Controller = { id: this.next++, name: `Mando ${this.links.size + 1}`, seat: { kind: 'table' } };
+    this.links.set(link, controller);
+    this.sync();
+    link.onClose(() => {
+      this.links.delete(link);
+      this.sync();
+    });
+    link.onMessage((message) => void this.receive(link, controller, message as ToHost));
+    link.send({ t: 'welcome', game: this.client.current, player: currentPlayer().getState() } satisfies ToController);
+  }
+
+  private async receive(link: Link, controller: Controller, message: ToHost): Promise<void> {
+    if (message.t === 'hello') {
+      controller.seat = message.seat;
+      controller.name = message.name.slice(0, 40) || controller.name;
+      this.sync();
+      return;
+    }
+    if (message.t === 'player') {
+      const why = playerRefusal(controller.seat, message.intent, this.client.current);
+      if (why) return link.send({ t: 'refused', message: why } satisfies ToController);
+      const player = currentPlayer();
+      const { intent } = message;
+      if (intent.action === 'play') await player.play();
+      else if (intent.action === 'pause') player.pause();
+      else if (intent.action === 'volume') player.setVolume(Math.min(1, Math.max(0, intent.volume)));
+      else chooseClip(intent.roundId, intent.clip, intent.play);
+      return;
+    }
+    if (message.t === 'call') {
+      try {
+        const value = await this.call(controller, message.call);
+        link.send({ t: 'reply', id: message.id, ok: true, value } satisfies ToController);
+      } catch (error) {
+        link.send({ t: 'reply', id: message.id, ok: false, message: error instanceof Error ? error.message : 'Error' } satisfies ToController);
+      }
+    }
+  }
+
+  private async call(controller: Controller, call: Call): Promise<CallResult> {
+    const client = this.client;
+    switch (call.method) {
+      case 'createGame':
+        return client.createGame(call.input);
+      case 'catalog':
+        return client.catalog();
+      case 'getGame':
+        return client.getGame(call.gameId);
+      case 'getCurrentGame':
+        return client.getCurrentGame();
+      case 'reportAnswer':
+        return client.reportAnswer(call.gameId, call.report);
+      case 'send': {
+        const game = client.current?.id === call.gameId ? client.current : await client.getGame(call.gameId);
+        const why = refusal(controller.seat, call.envelope.command, game);
+        if (why) return { ok: false, error: { code: 'not_allowed', message: why }, game };
+        return client.send(call.gameId, call.envelope);
+      }
+    }
+  }
+}

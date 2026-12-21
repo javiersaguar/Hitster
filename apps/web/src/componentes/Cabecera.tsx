@@ -5,6 +5,7 @@ import type { GameView } from '../contrato/tipos';
 import { badgeColor } from '../marca';
 import { Fichas } from './Ficha';
 import { Galleta } from './Galleta';
+import { BotonMandos } from './Mandos';
 
 /** Placa del equipo en juego, marcador de todos y salida. La partida queda guardada. */
 export function Cabecera({ game, kicker, onExit }: { game: GameView; kicker: string; onExit: () => void }) {
@@ -30,6 +31,7 @@ export function Cabecera({ game, kicker, onExit }: { game: GameView; kicker: str
           </li>
         ))}
       </ul>
+      <BotonMandos teams={game.teams} className="boton-plano mandos-boton" />
       <button type="button" className="boton-plano salir" onClick={onExit}>
         <SignOutIcon aria-hidden /> Salir
       </button>

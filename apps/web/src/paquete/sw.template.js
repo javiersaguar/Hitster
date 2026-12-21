@@ -4,7 +4,7 @@ const FILES = __FILES__;
 const SHELL = `hitster-app-${VERSION}`;
 const PACK = 'hitster-paquete-v1';
 /** Rutas de la API del anfitrión: siempre a la red. */
-const API = ['/games', '/groups', '/catalog', '/covers'];
+const API = ['/games', '/groups', '/catalog', '/covers', '/signal'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(SHELL).then((cache) => cache.addAll(FILES)).then(() => self.skipWaiting()));

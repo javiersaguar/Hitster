@@ -7,6 +7,9 @@ import '@fontsource/shrikhand/latin.css';
 import { HttpClient } from './api/cliente';
 import { App } from './App';
 import type { GameClient } from './contrato/cliente';
+import { HostContext } from './componentes/Mandos';
+import { Host, SharedClient } from './mandos/anfitrion';
+import { CONTROLLER_KEY, Mando, savedController } from './pantallas/Mando';
 import { installedPack, PACK_KEYS, packAudio, packSongs } from './paquete/almacen';
 import { setCatalog } from './simulador/catalogo';
 import { SimulatedClient } from './simulador/cliente';
@@ -36,19 +39,35 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   void navigator.serviceWorker.register('/sw.js').catch(() => undefined);
 }
 
-const { client, offline } = await chooseClient();
-const simulated = !api && !offline;
-if (simulated) {
-  // Las pruebas de navegador leen de aquí la solución para acertar o fallar a propósito.
-  Object.assign(window, { microsurcoSim: client });
-}
+const root = createRoot(document.getElementById('raiz')!);
+// Un móvil que escanea el QR de la pantalla se convierte en mando de esa partida.
+const room = location.hash.match(/^#\/mando\/([a-z0-9]{8,40})$/)?.[1] ?? savedController()?.room;
 
-createRoot(document.getElementById('raiz')!).render(
-  <StrictMode>
-    <App
-      client={client}
-      offline={offline}
-      tools={simulated ? <PanelSimulador client={client as SimulatedClient} /> : undefined}
-    />
-  </StrictMode>,
-);
+if (room) {
+  sessionStorage.setItem(CONTROLLER_KEY, JSON.stringify({ ...savedController(), room }));
+  root.render(
+    <StrictMode>
+      <Mando room={room} />
+    </StrictMode>,
+  );
+} else {
+  const { client, offline } = await chooseClient();
+  const simulated = !api && !offline;
+  if (simulated) {
+    // Las pruebas de navegador leen de aquí la solución para acertar o fallar a propósito.
+    Object.assign(window, { microsurcoSim: client });
+  }
+  // Esta pantalla es el anfitrión: tiene la partida y el sonido, y acepta mandos.
+  const shared = new SharedClient(client);
+  root.render(
+    <StrictMode>
+      <HostContext.Provider value={new Host(shared)}>
+        <App
+          client={shared}
+          offline={offline}
+          tools={simulated ? <PanelSimulador client={client as SimulatedClient} /> : undefined}
+        />
+      </HostContext.Provider>
+    </StrictMode>,
+  );
+}

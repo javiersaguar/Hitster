@@ -24,6 +24,13 @@ const go = (hash: string) => {
   location.hash = hash;
 };
 
+interface Props {
+  client: GameClient;
+  tools?: ReactNode;
+  offline?: boolean;
+  controller?: boolean;
+}
+
 /** Vuelve a la portada con la app recién arrancada, que así elige otra vez el catálogo. */
 const reload = () => {
   history.replaceState(null, '', routes.home);
@@ -33,12 +40,16 @@ const reload = () => {
 /**
  * `tools` son los controles del simulador. Con la API real no se pasan.
  * `offline` dice que se juega con el paquete de canciones del dispositivo.
+ * `controller` es un móvil que maneja la partida de otra pantalla.
  */
-export function App({ client, tools, offline = false }: { client: GameClient; tools?: ReactNode; offline?: boolean }) {
+export function App({ client, tools, offline = false, controller = false }: Props) {
   const hash = useHash();
   const [saved, setSaved] = useState<GameView | null>(null);
   const [previous, setPrevious] = useState<Setup | null>(null);
   const gameId = hash.match(/^#\/partida\/(.+)$/)?.[1];
+
+  // Con mandos: si empieza una partida en otro dispositivo, todos van a ella.
+  useEffect(() => client.onGameStarted?.((id) => location.hash !== routes.game(id) && go(routes.game(id))), [client]);
 
   useEffect(() => {
     if (gameId) return;
@@ -82,7 +93,7 @@ export function App({ client, tools, offline = false }: { client: GameClient; to
           }}
           onResume={() => saved && go(routes.game(saved.id))}
           offline={offline}
-          onSongs={() => go(routes.songs)}
+          onSongs={controller ? undefined : () => go(routes.songs)}
         />
       )}
     </ClientProvider>

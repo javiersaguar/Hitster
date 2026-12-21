@@ -3,6 +3,7 @@ import { join, relative, sep } from 'node:path';
 import react from '@vitejs/plugin-react';
 import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
+import { createSignalStore } from './servidor/senales';
 
 const api = 'http://127.0.0.1:5174';
 const proxy = {
@@ -46,6 +47,20 @@ function offlineShell(): Plugin {
   };
 }
 
+/** `/signal`: donde anfitrión y mandos se encuentran. Una sola memoria por servidor. */
+function controllerSignals(): Plugin {
+  const store = createSignalStore();
+  return {
+    name: 'hitster-senales',
+    configureServer(server) {
+      server.middlewares.use('/signal', store.middleware);
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use('/signal', store.middleware);
+    },
+  };
+}
+
 function simpleHash(text: string): string {
   let hash = 5381;
   for (let i = 0; i < text.length; i += 1) hash = ((hash << 5) + hash + text.charCodeAt(i)) | 0;
@@ -53,7 +68,7 @@ function simpleHash(text: string): string {
 }
 
 export default defineConfig({
-  plugins: [react(), offlineShell()],
+  plugins: [react(), offlineShell(), controllerSignals()],
   // Puerto propio para poder levantar a la vez la API del otro worktree.
   server: { port: 5273, strictPort: true, proxy },
   preview: { port: 5274, strictPort: true, proxy },

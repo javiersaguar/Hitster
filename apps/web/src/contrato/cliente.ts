@@ -21,4 +21,8 @@ export interface GameClient {
   soundCheckUrl(): Promise<string>;
   /** POST /games/:id/answer-reports. Aviso de catálogo; no cambia el marcador. */
   reportAnswer(gameId: string, report: { roundId: string; field: 'artist' | 'title' }): Promise<CommandResult>;
+  /** Con mandos conectados: avisa de cada cambio de partida, lo haga quien lo haga. */
+  watch?(listener: (game: GameView) => void): () => void;
+  /** Con mandos: avisa cuando empieza otra partida, para que todos vayan a ella. */
+  onGameStarted?(listener: (gameId: string) => void): () => void;
 }

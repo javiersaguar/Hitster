@@ -1,0 +1,192 @@
+import type { ClipName, Player } from '../audio/useReproductor';
+import type { PlayerState } from '../audio/reproductor';
+import type { GameClient } from '../contrato/cliente';
+import type { CatalogInfo, CommandEnvelope, CommandResult, CreateGameInput, GameView } from '../contrato/tipos';
+import type { Link } from './enlace';
+import type { Call, CallResult, PlayerIntent, Seat, ToController, ToHost } from './protocolo';
+
+/** Tiempo máximo para que la pantalla conteste una orden. */
+const REPLY_MS = 15_000;
+
+const lost = (): CommandResult => ({ ok: false, error: { code: 'network', message: 'Se ha perdido la conexión con la pantalla.' }, game: null });
+
+/**
+ * El mando habla con la pantalla como si fuera el servidor: cada orden viaja por
+ * el canal directo y la pantalla la ejecuta con su propio cliente. No suena nada aquí.
+ */
+export class RemoteClient implements GameClient {
+  private pending = new Map<number, { done: (value: CallResult) => void; fail: (error: Error) => void }>();
+  private listeners = new Set<(game: GameView) => void>();
+  private next = 1;
+  private latest: GameView | null;
+  private connected = true;
+
+  constructor(
+    private readonly link: Link,
+    welcome: Extract<ToController, { t: 'welcome' }>,
+    readonly player: RemotePlayer,
+    private readonly onRefused: (message: string) => void,
+  ) {
+    this.latest = welcome.game;
+    link.onMessage((message) => this.receive(message as ToController));
+    link.onClose(() => {
+      this.connected = false;
+      for (const { fail } of this.pending.values()) fail(new Error('lost'));
+      this.pending.clear();
+    });
+  }
+
+  private receive(message: ToController): void {
+    if (message.t === 'reply') {
+      const waiting = this.pending.get(message.id);
+      this.pending.delete(message.id);
+      if (!waiting) return;
+      if (message.ok) waiting.done(message.value);
+      else waiting.fail(new Error(message.message));
+    } else if (message.t === 'game') {
+      const switched = this.latest?.id !== message.game.id;
+      this.latest = message.game;
+      if (switched) for (const listener of this.started) listener(message.game.id);
+      for (const listener of this.listeners) listener(message.game);
+    } else if (message.t === 'player') {
+      this.player.receive(message.state);
+    } else if (message.t === 'refused') {
+      this.onRefused(message.message);
+    }
+  }
+
+  private call(call: Call): Promise<CallResult> {
+    if (!this.connected) return Promise.reject(new Error('lost'));
+    const id = this.next++;
+    return new Promise((done, fail) => {
+      const timer = setTimeout(() => {
+        this.pending.delete(id);
+        fail(new Error('lost'));
+      }, REPLY_MS);
+      this.pending.set(id, {
+        done: (value) => {
+          clearTimeout(timer);
+          done(value);
+        },
+        fail: (error) => {
+          clearTimeout(timer);
+          fail(error);
+        },
+      });
+      this.link.send({ t: 'call', id, call } satisfies ToHost);
+    });
+  }
+
+  /** Sitio en la mesa: toda la mesa o un equipo. */
+  sit(seat: Seat, name: string): void {
+    this.link.send({ t: 'hello', seat, name } satisfies ToHost);
+  }
+
+  current(): GameView | null {
+    return this.latest;
+  }
+
+  watch(listener: (game: GameView) => void): () => void {
+    this.listeners.add(listener);
+    return () => void this.listeners.delete(listener);
+  }
+
+  private started = new Set<(gameId: string) => void>();
+  onGameStarted(listener: (gameId: string) => void): () => void {
+    this.started.add(listener);
+    return () => void this.started.delete(listener);
+  }
+
+  async createGame(input: CreateGameInput): Promise<CommandResult> {
+    return (await this.call({ method: 'createGame', input }).catch(lost)) as CommandResult;
+  }
+
+  async catalog(): Promise<CatalogInfo> {
+    return (await this.call({ method: 'catalog' })) as CatalogInfo;
+  }
+
+  async getGame(gameId: string): Promise<GameView | null> {
+    if (!this.connected) return this.latest?.id === gameId ? this.latest : null;
+    return (await this.call({ method: 'getGame', gameId })) as GameView | null;
+  }
+
+  async getCurrentGame(): Promise<GameView | null> {
+    if (!this.connected) return null;
+    return (await this.call({ method: 'getCurrentGame' })) as GameView | null;
+  }
+
+  async send(gameId: string, envelope: CommandEnvelope): Promise<CommandResult> {
+    return (await this.call({ method: 'send', gameId, envelope }).catch(lost)) as CommandResult;
+  }
+
+  /** El mando nunca descarga audio: suena en la pantalla. */
+  async clipUrl(): Promise<string> {
+    return '';
+  }
+
+  async soundCheckUrl(): Promise<string> {
+    throw new Error('La prueba de sonido se hace en la pantalla.');
+  }
+
+  async reportAnswer(gameId: string, report: { roundId: string; field: 'artist' | 'title' }): Promise<CommandResult> {
+    return (await this.call({ method: 'reportAnswer', gameId, report }).catch(lost)) as CommandResult;
+  }
+}
+
+/** Reflejo del disco de la pantalla. Tocarlo pide a la pantalla que suene o pare. */
+export class RemotePlayer implements Player {
+  private listeners = new Set<() => void>();
+  private frames = new Set<(seconds: number) => void>();
+  private send: (intent: PlayerIntent) => void = () => undefined;
+
+  constructor(private state: PlayerState) {}
+
+  attach(send: (intent: PlayerIntent) => void): void {
+    this.send = send;
+  }
+
+  receive(state: PlayerState): void {
+    this.state = state;
+    for (const listener of this.listeners) listener();
+    for (const listener of this.frames) listener(state.second);
+  }
+
+  subscribe = (listener: () => void) => {
+    this.listeners.add(listener);
+    return () => void this.listeners.delete(listener);
+  };
+
+  getState = () => this.state;
+
+  onFrame(listener: (seconds: number) => void) {
+    this.frames.add(listener);
+    listener(this.state.second);
+    return () => void this.frames.delete(listener);
+  }
+
+  levels(target: Uint8Array<ArrayBuffer>) {
+    target.fill(0);
+  }
+
+  /** La pantalla carga el corte por su cuenta al ver la ronda. */
+  load() {}
+
+  async play() {
+    this.send({ action: 'play' });
+  }
+
+  pause() {
+    this.send({ action: 'pause' });
+  }
+
+  /** Salir de la ronda en el mando no para la pantalla. */
+  stop() {}
+
+  setVolume(volume: number) {
+    this.send({ action: 'volume', volume });
+  }
+
+  choose(roundId: string, clip: ClipName, play: boolean) {
+    this.send({ action: 'choose', roundId, clip, play });
+  }
+}

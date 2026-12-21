@@ -79,6 +79,9 @@ export function useGame(client: GameClient, gameId: string): GameSession {
     };
   }, [client, gameId, accept]);
 
+  // Con mandos, la partida también cambia desde otro dispositivo: se ve al momento.
+  useEffect(() => client.watch?.((next) => next.id === gameId && accept(next)), [client, gameId, accept]);
+
   const run = useCallback(
     async (command: Command, reuse?: CommandEnvelope): Promise<boolean> => {
       const envelope = () =>
