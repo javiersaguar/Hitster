@@ -82,7 +82,7 @@ export function Desafio({ game, round, session }: { game: GameView; round: Round
         </p>
         <div className="cartel-botones">
           <button type="button" className="boton-principal boton-coral" disabled={session.busy || rival.tokens < cost} onClick={() => setPlacing(true)}>
-            Sí, HITSTER <Precio n={cost} />
+            Sí, HITSTER <Precio n={cost} desafio />
           </button>
           <button type="button" className="boton" disabled={session.busy} onClick={() => void pass()}>
             No
@@ -124,7 +124,7 @@ export function Desafio({ game, round, session }: { game: GameView; round: Round
           Cancelar
         </button>
         <button type="button" className="boton-principal boton-coral" disabled={!gap || session.busy} onClick={() => void confirm()}>
-          Confirmar HITSTER <Precio n={cost} />
+          Confirmar HITSTER <Precio n={cost} desafio />
         </button>
       </footer>
     </div>

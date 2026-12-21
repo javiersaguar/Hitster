@@ -2,19 +2,19 @@
 export const BRAND = { name: 'HITSTER', edition: 'Festival edition' };
 
 /**
- * Color de cada distintivo. Todos son claros para leer tinta encima y ninguno
- * coincide con los que ya significan algo: violeta, lima, coral y ámbar.
- * El dibujo de la galleta distingue a los equipos también sin color.
+ * Distintivo de cada equipo: un dibujo y un fondo claro para leer tinta encima.
+ * Ningún fondo repite el color del dibujo que lleva. El dibujo distingue a los
+ * equipos también sin color.
  */
 export const BADGES = [
-  { color: '#ffb199', name: 'diana' },
-  { color: '#b6dfff', name: 'mitades' },
-  { color: '#d5ed86', name: 'rayas' },
-  { color: '#ffe08a', name: 'cuartos' },
-  { color: '#f3c7a4', name: 'pétalos' },
-  { color: '#9ee0d0', name: 'banda' },
-  { color: '#f4b8c8', name: 'puntos' },
-  { color: '#d7c4ff', name: 'triángulo' },
+  { color: '#ffe08a', name: 'vinilo con cascos', icon: 'vinilo-cascos' },
+  { color: '#d5ed86', name: 'megáfono', icon: 'megafono' },
+  { color: '#ffb199', name: 'radiocasete', icon: 'radiocasete' },
+  { color: '#b6dfff', name: 'altavoz', icon: 'altavoz' },
+  { color: '#f4b8c8', name: 'casete con gafas', icon: 'casete' },
+  { color: '#9ee0d0', name: 'disco radiante', icon: 'disco-sol' },
 ] as const;
 
-export const badgeColor = (badge: number) => BADGES[badge % BADGES.length]!.color;
+const badgeOf = (badge: number) => BADGES[badge % BADGES.length]!;
+export const badgeColor = (badge: number) => badgeOf(badge).color;
+export const badgeIcon = (badge: number) => `/equipos/${badgeOf(badge).icon}.png`;

@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { fillLine, Mesa, prepare } from './mesa';
 
-const EIGHT = ['Los Martes', 'Cara Dura', 'Sofá Rojo', 'La Cuarta Pata', 'Las del Fondo', 'Gente Seria', 'Ruido Blanco', 'Vermú y Vinilo'];
+const SIX = ['Los Martes', 'Cara Dura', 'Sofá Rojo', 'La Cuarta Pata', 'Las del Fondo', 'Gente Seria'];
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
 /** Sin fallos de axe, sin desplazamiento horizontal de página y con controles que se aciertan con el dedo. */
@@ -49,17 +49,17 @@ async function everyScreen(page: Page, names: string[]) {
   await audit(page, 'resultado');
 }
 
-test('cada pantalla cumple AA con tres equipos', ({ page }) => everyScreen(page, EIGHT.slice(0, 3)));
+test('cada pantalla cumple AA con tres equipos', ({ page }) => everyScreen(page, SIX.slice(0, 3)));
 
-test('ocho equipos caben en 320 píxeles de ancho', async ({ page }) => {
+test('seis equipos caben en 320 píxeles de ancho', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
-  await everyScreen(page, EIGHT);
+  await everyScreen(page, SIX);
 });
 
 test('con zoom al 200 % en un portátil no se tapa la línea', async ({ page, isMobile }) => {
   test.skip(isMobile, 'Es una prueba de escritorio.');
   await page.setViewportSize({ width: 683, height: 384 });
-  await everyScreen(page, EIGHT.slice(0, 3));
+  await everyScreen(page, SIX.slice(0, 3));
 });
 
 test('la configuración y el final también cumplen AA', async ({ page }) => {
@@ -67,8 +67,9 @@ test('la configuración y el final también cumplen AA', async ({ page }) => {
   const mesa = new Mesa(page);
   await page.goto('/');
   await mesa.button('Crear partida').click();
-  for (let i = 2; i < 8; i++) await mesa.button('Añadir equipo').click();
-  await expect(page.getByLabel('Equipo 8', { exact: true })).toBeVisible();
+  for (let i = 2; i < 6; i++) await mesa.button('Añadir equipo').click();
+  await expect(page.getByLabel('Equipo 6', { exact: true })).toBeVisible();
+  await expect(page.getByText('Seis equipos es el máximo.')).toBeVisible();
   await audit(page, 'configuración');
   // Un nombre repetido se explica en su campo.
   await page.getByLabel('Equipo 1', { exact: true }).fill('Los Martes');
@@ -89,7 +90,7 @@ test('la configuración y el final también cumplen AA', async ({ page }) => {
 test('los avisos de audio se leen enteros', async ({ page }) => {
   await prepare(page, { mainFault: 'siempre', hintFault: 'una-vez' });
   const mesa = new Mesa(page);
-  await mesa.create(EIGHT.slice(0, 2));
+  await mesa.create(SIX.slice(0, 2));
   await mesa.button('Empezar turno').click();
   await expect(page.getByRole('alert')).toBeVisible();
   await audit(page, 'primer fallo');

@@ -194,9 +194,8 @@ h1:focus {
 
 .ficha-icono {
   flex: none;
-  width: 1.25em;
-  height: 1.25em;
-  color: var(--ambar);
+  width: 1.35em;
+  height: 1.35em;
 }
 .fichas {
   display: inline-flex;
@@ -212,20 +211,10 @@ h1:focus {
   padding-left: 0.65em;
   border-left: 2px solid currentColor;
 }
-.boton-principal .ficha-icono {
-  color: var(--tinta);
-}
-.boton-principal .ficha-icono g {
-  fill: var(--violeta);
-}
-.boton-principal:disabled .ficha-icono {
-  color: var(--suave);
-}
-.boton-principal:disabled .ficha-icono g {
-  fill: var(--panel-alto);
-}
-.dialogo .boton-principal .ficha-icono g {
-  fill: var(--violeta);
+/* Sin poder pagar, la moneda se apaga con el botón. */
+:disabled .ficha-icono {
+  filter: grayscale(1);
+  opacity: 0.55;
 }
 
 .campo {
