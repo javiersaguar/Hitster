@@ -9,9 +9,10 @@ for (const mode of ['Primeros 10 s', '10 s icónicos'] as const) {
     const mesa = new Mesa(page);
     await mesa.create(TEAMS, mode);
     await mesa.button('Empezar turno').click();
+    // Se cuenta desde la pulsación: esperar al botón de pausa empezaba tarde en máquinas lentas.
+    const from = Date.now();
     await mesa.button(/^Escuchar: /).click();
     await expect(mesa.button(/^Pausar: /)).toBeVisible();
-    const from = Date.now();
     // Mientras suena ya se puede colocar y confirmar. La carta deja la guía y pasa a la fila.
     await page.getByRole('radio', { name: 'Después de 1963' }).check();
     await expect(page.getByRole('button', { name: 'Confirmar', exact: true })).toBeEnabled();
@@ -19,7 +20,7 @@ for (const mode of ['Primeros 10 s', '10 s icónicos'] as const) {
     await expect(page.locator('.linea .carta-oculta')).toBeVisible();
     await expect(mesa.heading('¿Dónde va esta canción?')).toBeVisible({ timeout: 15_000 });
     const seconds = (Date.now() - from) / 1000;
-    expect(seconds).toBeGreaterThan(9);
+    expect(seconds).toBeGreaterThan(9.5);
     expect(seconds).toBeLessThan(13);
     await expect(page.getByRole('button', { name: 'Confirmar', exact: true })).toBeEnabled();
 
