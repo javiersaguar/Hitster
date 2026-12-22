@@ -134,6 +134,25 @@
   display: grid;
   gap: 0.85rem;
 }
+/* Con la compra hay un botón más: la carta va al lado para que el título no quede tapado. */
+@media (min-width: 761px) {
+  .con-compra .guia:has(> .carta-oculta) {
+    grid-template: 'carta nota' auto 'carta pie' 1fr / auto minmax(0, 1fr);
+    column-gap: 1.25rem;
+  }
+  .con-compra .guia:has(> .carta-oculta) > .carta-oculta {
+    grid-area: carta;
+  }
+}
+@media (min-width: 761px) and (max-height: 740px) {
+  .guia:has(> .carta-oculta) {
+    grid-template: 'carta nota' auto 'carta pie' 1fr / auto minmax(0, 1fr);
+    column-gap: 1.25rem;
+  }
+  .guia:has(> .carta-oculta) > .carta-oculta {
+    grid-area: carta;
+  }
+}
 .campos {
   display: grid;
   grid-template-columns: 1fr 1fr;

@@ -34,7 +34,7 @@ La simulación ejecuta 10.000 partidas sintéticas usando las cuotas del piloto.
 
 La fase de una partida y los identificadores de comando se guardan en la base de datos. Recargar el navegador o reiniciar la API conserva el turno. La cookie del anfitrión identifica el grupo. El historial persiste para una revancha.
 
-Si se crea otra partida con una abierta, la anterior se cierra sin ganador y el grupo sigue igual. Tras revelar, la mesa puede sumar la ficha de artista y título con `AwardSpokenAnswer`. `GET /catalog` dice cuántas familias hay; con menos de `equipos + 3 × (objetivo − 1)` conviene avisar antes de empezar. Una familia entra en el historial al repartir la carta inicial, al comprarla o al oír el primer clip del turno.
+Si se crea otra partida con una abierta, la anterior se cierra sin ganador y el grupo sigue igual. Tras revelar, la mesa puede sumar la ficha de artista y título con `AwardSpokenAnswer`. `GET /catalog` dice cuántas familias hay; con menos de `equipos × salida + 3 × (objetivo − salida)` conviene avisar antes de empezar. Una familia entra en el historial al repartir la carta inicial, al comprarla o al oír el primer clip del turno.
 
 ## Pruebas de mesa
 

@@ -1,7 +1,7 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
 import type { CatalogInfo, CommandEnvelope, CommandResult, CreateGameInput, ErrorCode, GameView } from '@hitster/contracts';
-import { apply, createState, familiesByGenreYear, familiesByYear, familyCount, newlyExposed, resolveClip, RuleError, toView, type GameState } from '@hitster/game';
+import { apply, createState, familiesByGenreYear, familiesByYear, familyCount, minimumDeck, newlyExposed, resolveClip, RuleError, toView, type GameState } from '@hitster/game';
 import { loadCatalog } from './catalog.ts';
 import { transaction } from './database.ts';
 
@@ -44,7 +44,7 @@ export async function createGame(pool: Pool, groupId: string, input: CreateGameI
         songs: catalog.eligible,
         recent: rows.map((row) => row.family_id),
       });
-      if (game.deck.ids.length < input.teams.length + game.config.targetCards - 1) {
+      if (game.deck.ids.length < minimumDeck(input.teams.length, game.config.targetCards, game.config.startingCards)) {
         return rejected('deck_empty', input.years || input.genres
           ? `Con esos ${input.genres ? (input.years ? 'años y géneros' : 'géneros') : 'años'} solo hay ${game.deck.ids.length} canciones. Ampliad la selección.`
           : 'El mazo es demasiado pequeño para que un equipo llegue a la meta.');

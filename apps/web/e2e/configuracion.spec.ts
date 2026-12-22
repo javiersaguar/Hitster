@@ -42,6 +42,46 @@ test('la mesa elige los años y cuántos segundos suena cada canción', async ({
   expect(hintSeconds).toBeLessThan(6);
 });
 
+test('la mesa elige las cartas y compra la canción que suena', async ({ page }) => {
+  await prepare(page);
+  const mesa = new Mesa(page);
+  await page.goto('/');
+  await mesa.button('Crear partida').click();
+  // Bajar la meta arrastra las cartas de salida.
+  await page.getByLabel('Con las que empieza cada equipo').fill('5');
+  await page.getByLabel('Para ganar').fill('4');
+  await expect(page.getByLabel('Con las que empieza cada equipo')).toHaveValue('3');
+  await expect(page.getByText('Cada equipo recibe 2 fichas y 3 cartas. Gana el primero que reúna 4.')).toBeVisible();
+  await page.getByRole('radio', { name: /^Mientras suena/ }).check();
+  await mesa.button('Empezar').click();
+
+  await expect(mesa.button('Empezar turno')).toBeVisible();
+  await expect(mesa.button(/^Comprar/)).toHaveCount(0);
+  await mesa.button('Empezar turno').click();
+  await expect(mesa.button(/^Comprar esta canción/)).toBeDisabled();
+  await mesa.listen();
+  const active = (await page.locator('.placa b').textContent())!;
+  expect(await mesa.score(active)).toEqual({ cards: 3, tokens: 2 });
+  const song = await mesa.song();
+  await mesa.button(/^Comprar esta canción/).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: /^Comprar/ }).click();
+
+  // Se revela, no hay HITSTER ni ficha por acertarla, y era la que faltaba.
+  await expect(page.getByText('Carta comprada', { exact: true })).toBeVisible();
+  await expect(page.locator('.cartel-solucion')).toContainText(song.title);
+  await expect(mesa.button(/^Sumar 1 ficha/)).toHaveCount(0);
+  await expect(mesa.heading(`Carta para ${active}`)).toBeFocused();
+  expect(await mesa.score(active)).toEqual({ cards: 4, tokens: 0 });
+  await mesa.button('Ver el final').click();
+  await expect(mesa.heading(`Victoria de ${active}`)).toBeVisible();
+
+  // La revancha conserva los ajustes.
+  await mesa.button('Revancha').click();
+  await expect(page.getByLabel('Para ganar')).toHaveValue('4');
+  await expect(page.getByLabel('Con las que empieza cada equipo')).toHaveValue('3');
+  await expect(page.getByRole('radio', { name: /^Mientras suena/ })).toBeChecked();
+});
+
 test('la mesa marca los géneros que quiere oír', async ({ page }) => {
   await prepare(page);
   const mesa = new Mesa(page);

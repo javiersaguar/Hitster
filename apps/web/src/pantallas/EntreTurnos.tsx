@@ -1,7 +1,7 @@
-import { AlertDialog } from '@base-ui/react/alert-dialog';
 import clsx from 'clsx';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { coverUrl } from '../caratulas';
+import { DialogoCompra } from '../componentes/DialogoCompra';
 import { fichas, Fichas, Precio } from '../componentes/Ficha';
 import { Galleta } from '../componentes/Galleta';
 import { Titular } from '../componentes/Titular';
@@ -35,7 +35,9 @@ export function EntreTurnos({ game, session }: { game: GameView; session: GameSe
     if (team.tokens < cost) return `Falta${cost - team.tokens === 1 ? '' : 'n'} ${fichas(cost - team.tokens)}`;
     return null;
   };
-  const anyoneCanBuy = game.teams.some((team) => !whyNot(team));
+  // Si se compra la canción que suena, aquí solo se comparan las líneas.
+  const buysHere = game.config.purchaseTiming === 'between_turns';
+  const anyoneCanBuy = buysHere && game.teams.some((team) => !whyNot(team));
 
   return (
     <>
@@ -46,7 +48,9 @@ export function EntreTurnos({ game, session }: { game: GameView; session: GameSe
             ? `Carta para ${boughtBy.name}: «${bought.card.title}», de ${bought.card.year}.`
             : anyoneCanBuy
               ? `Cuesta ${fichas(cost)} y llega ya colocada en la línea. Solo antes de empezar el turno.`
-              : 'Ningún equipo puede comprar ahora.'}
+              : buysHere
+                ? 'Ningún equipo puede comprar ahora.'
+                : `Si no os sabéis la canción, podréis comprarla mientras suena por ${fichas(cost)}.`}
         </p>
         <ul ref={list} className="entre-lineas">
           {game.teams.map((team) => {
@@ -80,7 +84,7 @@ export function EntreTurnos({ game, session }: { game: GameView; session: GameSe
                     </li>
                   ))}
                 </ol>
-                {reason ? (
+                {!buysHere ? null : reason ? (
                   <span className="entre-motivo">{reason}</span>
                 ) : (
                   <button
@@ -118,40 +122,15 @@ export function EntreTurnos({ game, session }: { game: GameView; session: GameSe
         </button>
       </footer>
 
-      <AlertDialog.Root open={!!buyer} onOpenChange={(open) => !open && setBuyer(null)}>
-        <AlertDialog.Portal>
-          <AlertDialog.Backdrop className="velo" />
-          <AlertDialog.Popup
-            className="dialogo dialogo-corto"
-            // Tras comprar, el botón que abrió el diálogo ya no existe.
-            finalFocus={() => (opener.current?.isConnected ? opener.current : document.querySelector<HTMLElement>('.titular'))}
-          >
-            {buyer && (
-              <>
-                <div className="dialogo-cabecera">
-                  <AlertDialog.Title>Comprar para {buyer.name}</AlertDialog.Title>
-                  <Galleta badge={buyer.badge} />
-                </div>
-                <AlertDialog.Description>
-                  Una carta del mazo, visible y ya colocada en su línea. Después quedará{buyer.tokens - cost === 1 ? '' : 'n'}{' '}
-                  {fichas(buyer.tokens - cost)}.
-                </AlertDialog.Description>
-                <div className="dialogo-botones">
-                  <AlertDialog.Close className="boton">Cancelar</AlertDialog.Close>
-                  <button
-                    type="button"
-                    className="boton-principal"
-                    disabled={session.busy}
-                    onClick={() => void session.send({ type: 'BuyCard', teamId: buyer.id }).then(() => setBuyer(null))}
-                  >
-                    Comprar <Precio n={cost} />
-                  </button>
-                </div>
-              </>
-            )}
-          </AlertDialog.Popup>
-        </AlertDialog.Portal>
-      </AlertDialog.Root>
+      <DialogoCompra
+        buyer={buyer}
+        cost={cost}
+        text="Una carta del mazo, visible y ya colocada en su línea."
+        busy={session.busy}
+        opener={opener}
+        onBuy={(team) => void session.send({ type: 'BuyCard', teamId: team.id }).then(() => setBuyer(null))}
+        onClose={() => setBuyer(null)}
+      />
     </>
   );
 }

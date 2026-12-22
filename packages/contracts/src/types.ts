@@ -81,6 +81,8 @@ export interface RoundResult {
   /** Huecos de la línea del equipo activo donde el año era válido. */
   validGaps: GapRef[];
   placementCorrect: boolean;
+  /** El equipo del turno compró la canción: no hubo colocación ni desafíos. */
+  purchased?: boolean;
   /** `null` cuando nadie acertó y la carta se descarta. */
   awardedTo: string | null;
   answer: {
@@ -104,6 +106,7 @@ export interface RoundView {
   hint: (ClipView & { refunded: boolean }) | null;
   /** Cuántas canciones se han cambiado en este turno por fallo de audio. */
   replacements: number;
+  /** `null` hasta confirmar, y también en el resultado de una canción comprada. */
   placement: { gap: GapRef } | null;
   challenges: ChallengeView[];
   passes: string[];
@@ -142,8 +145,26 @@ export const DEFAULT_CLIP_SECONDS = 10;
 /** Lo que suena la parte icónica al pagarla en el modo Primeros segundos. */
 export const DEFAULT_HINT_SECONDS = 10;
 
+/** Cartas para ganar, contando las de salida. */
+export const MIN_TARGET_CARDS = 3;
+export const MAX_TARGET_CARDS = 20;
+export const DEFAULT_TARGET_CARDS = 10;
+/** Cartas de salida de cada equipo. Siempre menos que las de ganar. */
+export const MIN_STARTING_CARDS = 1;
+export const MAX_STARTING_CARDS = 5;
+export const DEFAULT_STARTING_CARDS = 1;
+
+/**
+ * Cuándo se compra. `between_turns`: cualquier equipo se lleva una carta del
+ * mazo antes de cada turno. `during_song`: el equipo del turno se queda la
+ * canción que suena, ya colocada, y su turno termina.
+ */
+export type PurchaseTiming = 'between_turns' | 'during_song';
+
 export interface GameConfig {
   targetCards: number;
+  startingCards: number;
+  purchaseTiming: PurchaseTiming;
   /** `null` cuando la partida usa el catálogo entero. */
   years: YearRange | null;
   clipSeconds: number;
@@ -234,6 +255,12 @@ export interface CreateGameInput {
   hintSeconds?: number;
   /** Sin géneros, salen todos. */
   genres?: Genre[];
+  /** Por defecto, `DEFAULT_TARGET_CARDS`. */
+  targetCards?: number;
+  /** Por defecto, `DEFAULT_STARTING_CARDS`. Tiene que ser menor que `targetCards`. */
+  startingCards?: number;
+  /** Por defecto, `between_turns`. */
+  purchaseTiming?: PurchaseTiming;
 }
 
 /** Tamaño del catálogo elegible, para avisar antes de empezar. */

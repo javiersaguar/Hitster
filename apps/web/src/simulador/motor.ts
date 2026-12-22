@@ -2,6 +2,7 @@
  * Motor de reglas del simulador. Es provisional: el definitivo es packages/game.
  * Sigue PLAN.md 2 para poder enseñar cada pantalla con consecuencias reales.
  */
+import { DEFAULT_STARTING_CARDS, DEFAULT_TARGET_CARDS } from '@hitster/contracts';
 import { gapsOf, sameGap } from '../contrato/huecos';
 import type {
   Answer,
@@ -97,7 +98,9 @@ export class RuleError extends Error {
 }
 
 const defaultConfig: GameConfig = {
-  targetCards: 10,
+  targetCards: DEFAULT_TARGET_CARDS,
+  startingCards: DEFAULT_STARTING_CARDS,
+  purchaseTiming: 'between_turns',
   years: null,
   genres: null,
   clipSeconds: CLIP_MS / 1_000,
@@ -106,6 +109,9 @@ const defaultConfig: GameConfig = {
   maxTokens: 5,
   costs: { purchase: 2, challenge: 1, hint: 1 },
 };
+
+/** Las partidas guardadas antes de estos ajustes no los traen. */
+const configOf = (state: Pick<SimState, 'config'>): GameConfig => ({ ...defaultConfig, ...state.config });
 
 export interface SimSetup {
   id: string;
@@ -134,9 +140,15 @@ export function createState(input: CreateGameInput, setup: SimSetup): SimState {
     genres: input.genres?.length ? [...input.genres] : null,
     clipSeconds: input.clipSeconds ?? defaultConfig.clipSeconds,
     hintSeconds: input.hintSeconds ?? defaultConfig.hintSeconds,
+    targetCards: input.targetCards ?? defaultConfig.targetCards,
+    startingCards: input.startingCards ?? defaultConfig.startingCards,
+    purchaseTiming: input.purchaseTiming ?? defaultConfig.purchaseTiming,
   };
+  if (config.startingCards < 1 || config.startingCards >= config.targetCards) {
+    throw new RuleError('invalid_setup', 'Las cartas de salida tienen que ser menos que las de ganar.');
+  }
   const pool = poolOf(config);
-  if (pool.length < input.teams.length + config.targetCards - 1) {
+  if (pool.length < input.teams.length * config.startingCards + config.targetCards - config.startingCards) {
     throw new RuleError('deck_empty', years || config.genres
       ? `Con esos ${config.genres ? (years ? 'años y géneros' : 'géneros') : 'años'} solo hay ${pool.length} canciones. Ampliad la selección.`
       : 'El mazo es demasiado pequeño para que un equipo llegue a la meta.');
@@ -258,7 +270,7 @@ function pendingRivals(state: SimState): string[] {
 /** Aplica un comando y devuelve el estado nuevo. Lanza RuleError sin tocar nada si no procede. */
 export function apply(previous: SimState, command: Command): SimState {
   const state = structuredClone(previous);
-  const { costs, targetCards, maxTokens } = state.config;
+  const { costs, targetCards, startingCards, purchaseTiming, maxTokens } = configOf(state);
   const team = (id: string) => {
     const found = state.teams.find((t) => t.id === id);
     if (!found) throw new RuleError('not_allowed', 'Ese equipo no juega esta partida.');
@@ -287,12 +299,42 @@ export function apply(previous: SimState, command: Command): SimState {
   switch (command.type) {
     case 'StartGame': {
       inPhase('setup');
-      for (const t of state.teams) t.cards.push({ songId: state.deck.shift()!, source: 'initial' });
+      for (let i = 0; i < startingCards; i++) {
+        for (const t of state.teams) insertSorted(t.cards, { songId: state.deck.shift()!, source: 'initial' });
+      }
       state.phase = 'between_turns';
       break;
     }
 
     case 'BuyCard': {
+      if (purchaseTiming === 'during_song') {
+        inPhase('listening', 'placing');
+        const r = round();
+        if (command.teamId !== r.teamId) throw new RuleError('not_allowed', 'Solo puede comprarla el equipo del turno.');
+        if (state.phase === 'listening' && r.main.status !== 'in_progress') {
+          throw new RuleError('not_allowed', 'Escuchad la canción antes de comprarla.');
+        }
+        const buyer = team(r.teamId);
+        const song = songById(r.songId);
+        const line = buyer.cards.map(toCardView);
+        charge(buyer.id, costs.purchase, 'purchase');
+        insertSorted(buyer.cards, { songId: song.id, source: 'purchase' });
+        r.main.status = 'closed';
+        if (r.hint) r.hint.status = r.hint.status === 'failed' ? 'failed' : 'closed';
+        r.result = {
+          card: toCardView({ songId: song.id, source: 'purchase' }),
+          validGaps: gapsOf(line).filter((g) => gapIsValid(line, g, song.year)),
+          placementCorrect: false,
+          purchased: true,
+          awardedTo: buyer.id,
+          answer: { submitted: { artist: '', title: '' }, artistCorrect: false, titleCorrect: false, tokenAwarded: false, atTokenCap: false },
+          challenges: [],
+          movements: r.movements,
+        };
+        state.phase = 'result';
+        winIfComplete(buyer.id, 'purchase');
+        break;
+      }
       inPhase('between_turns');
       if (state.purchasedThisWindow.includes(command.teamId)) {
         throw new RuleError('already_purchased', 'Solo se permite una compra por equipo antes de cada turno.');
@@ -317,7 +359,7 @@ export function apply(previous: SimState, command: Command): SimState {
 
     case 'ReportPlayback': {
       // Si se confirmó con el disco sonando, el final de esa escucha llega tarde y ya no cuenta.
-      if (command.event === 'completed' && state.round?.placement) break;
+      if (command.event === 'completed' && (state.round?.placement || state.round?.result)) break;
       inPhase('listening', 'placing');
       if (command.roundId && command.roundId !== round().id) {
         throw new RuleError('not_allowed', 'El fragmento corresponde a un turno anterior.');
@@ -469,6 +511,7 @@ export function apply(previous: SimState, command: Command): SimState {
       const r = round();
       const result = r.result;
       if (!result) throw new RuleError('invalid_phase', 'Todavía no hay solución que juzgar.');
+      if (result.purchased) throw new RuleError('not_allowed', 'Una canción comprada no da ficha.');
       if (result.answer.tokenAwarded) break;
       const active = team(r.teamId);
       const atTokenCap = active.tokens >= maxTokens;
@@ -528,7 +571,7 @@ export function toView(state: SimState): GameView {
     version: state.version,
     phase: state.phase,
     mode: state.mode,
-    config: { ...defaultConfig, ...state.config },
+    config: configOf(state),
     teams: state.teams.map((t) => ({ ...t, cards: t.cards.map(toCardView) })),
     activeTeamId: state.teams[state.turn]!.id,
     deckRemaining: state.deck.length,

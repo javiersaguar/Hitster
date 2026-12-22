@@ -198,3 +198,63 @@ describe('géneros de la partida', () => {
     expect(() => createState({ mode: 'intro', teams, genres: ['Hip-hop, rap y trap'] }, { id: 'p', seed: 3 })).toThrow(RuleError);
   });
 });
+
+describe('ajustes de la mesa', () => {
+  const custom = (extra: object) => run(createState({
+    mode: 'intro', teams: [{ name: 'A', badge: 0 }, { name: 'B', badge: 1 }], ...extra,
+  }, { id: 'p', seed: 1 }), { type: 'StartGame' });
+  const playing: Command[] = [
+    { type: 'StartTurn' },
+    { type: 'ReportPlayback', clip: 'main', event: 'started' },
+  ];
+
+  it('reparte las cartas de salida ordenadas y gana al llegar a la meta elegida', () => {
+    const game = custom({ targetCards: 4, startingCards: 3 });
+    for (const team of toView(game).teams) {
+      const years = team.cards.map((card) => card.year);
+      expect(years).toHaveLength(3);
+      expect(years).toEqual([...years].sort((a, b) => a - b));
+    }
+    const done = toView(run(game, { type: 'BuyCard', teamId: 'equipo-1' }));
+    expect(done.outcome).toEqual({ kind: 'winner', teamId: 'equipo-1', via: 'purchase' });
+  });
+
+  it('no admite salir con las cartas de ganar', () => {
+    expect(() => custom({ targetCards: 3, startingCards: 3 })).toThrow('menos que las de ganar');
+  });
+
+  it('al comprar la canción que suena, el equipo del turno se la queda y se revela', () => {
+    const between = custom({ purchaseTiming: 'during_song' });
+    const active = between.teams[between.turn]!.id;
+    const rival = between.teams.find((team) => team.id !== active)!.id;
+    const buy: Command = { type: 'BuyCard', teamId: active };
+    expect(() => run(between, buy)).toThrow('ya no toca');
+    expect(() => run(between, { type: 'StartTurn' }, buy)).toThrow('Escuchad la canción');
+    const open = run(between, ...playing);
+    expect(() => run(open, { type: 'BuyCard', teamId: rival })).toThrow('Solo puede comprarla');
+    // Sin saldo no se compra.
+    const poor = { ...open, teams: open.teams.map((team) => ({ ...team, tokens: 1 })) };
+    expect(() => run(poor, buy)).toThrow('fichas suficientes');
+
+    // El final del fragmento puede llegar tarde y no estorba.
+    const bought = run(open, buy, { type: 'ReportPlayback', clip: 'main', event: 'completed' });
+    const { phase, round, teams } = toView(bought);
+    const buyer = teams.find((team) => team.id === active)!;
+    expect(phase).toBe('result');
+    expect(round!.result).toMatchObject({ purchased: true, awardedTo: active, card: { id: open.round!.songId } });
+    expect(buyer.tokens).toBe(0);
+    const years = buyer.cards.map((card) => card.year);
+    expect(years).toHaveLength(2);
+    expect(years).toEqual([...years].sort((a, b) => a - b));
+    expect(() => run(bought, { type: 'AwardSpokenAnswer' })).toThrow('no da ficha');
+    expect(run(bought, { type: 'Continue' }).turn).not.toBe(between.turn);
+  });
+
+  it('gana si la canción comprada completa la meta', () => {
+    const game = custom({ targetCards: 3, startingCards: 2, purchaseTiming: 'during_song' });
+    const active = game.teams[game.turn]!.id;
+    const done = toView(run(game, ...playing, { type: 'BuyCard', teamId: active }));
+    expect(done.outcome).toEqual({ kind: 'winner', teamId: active, via: 'purchase' });
+    expect(done.round!.result!.purchased).toBe(true);
+  });
+});

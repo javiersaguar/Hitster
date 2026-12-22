@@ -1,12 +1,15 @@
 import { ArrowLeftIcon, CheckIcon, PlusIcon, TrashIcon } from '@phosphor-icons/react';
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
-import { GENRES, DEFAULT_CLIP_SECONDS, DEFAULT_HINT_SECONDS, MAX_CLIP_SECONDS, MIN_CLIP_SECONDS } from '@hitster/contracts';
+import {
+  GENRES, DEFAULT_CLIP_SECONDS, DEFAULT_HINT_SECONDS, DEFAULT_STARTING_CARDS, DEFAULT_TARGET_CARDS, MAX_CLIP_SECONDS,
+  MAX_STARTING_CARDS, MAX_TARGET_CARDS, MIN_CLIP_SECONDS, MIN_STARTING_CARDS, MIN_TARGET_CARDS,
+} from '@hitster/contracts';
 import { useClient } from '../componentes/Cliente';
 import { deliver } from '../partida/usePartida';
 import { Galleta } from '../componentes/Galleta';
 import { PruebaSonido } from '../componentes/PruebaSonido';
 import { Volumen } from '../componentes/Volumen';
-import type { AudioMode, CatalogInfo, Genre, YearRange } from '../contrato/tipos';
+import type { AudioMode, CatalogInfo, Genre, PurchaseTiming, YearRange } from '../contrato/tipos';
 import { BADGES } from '../marca';
 
 const MIN = 2;
@@ -22,6 +25,10 @@ export interface Setup {
   hintSeconds: number;
   /** `null` mientras salgan todos. Vacío si la mesa los ha desmarcado todos. */
   genres: Genre[] | null;
+  /** Cartas para ganar, contando las de salida. */
+  targetCards: number;
+  startingCards: number;
+  purchaseTiming: PurchaseTiming;
 }
 
 const initial: Setup = {
@@ -34,6 +41,9 @@ const initial: Setup = {
   clipSeconds: DEFAULT_CLIP_SECONDS,
   hintSeconds: DEFAULT_HINT_SECONDS,
   genres: null,
+  targetCards: DEFAULT_TARGET_CARDS,
+  startingCards: DEFAULT_STARTING_CARDS,
+  purchaseTiming: 'between_turns',
 };
 
 const modes: { value: AudioMode; title: (seconds: number) => string; text: string }[] = [
@@ -48,6 +58,21 @@ const modes: { value: AudioMode; title: (seconds: number) => string; text: strin
     text: 'Suena directamente la parte más reconocible. No hay pista extra.',
   },
 ];
+
+const purchases: { value: PurchaseTiming; title: string; text: string }[] = [
+  {
+    value: 'between_turns',
+    title: 'Antes de cada turno',
+    text: 'Cualquier equipo puede llevarse una carta sorpresa del mazo, ya colocada en su línea.',
+  },
+  {
+    value: 'during_song',
+    title: 'Mientras suena',
+    text: 'Si el equipo del turno no se la sabe, se queda esa misma canción ya colocada y termina su turno.',
+  },
+];
+
+const cartas = (n: number) => `${n} ${n === 1 ? 'carta' : 'cartas'}`;
 
 /** Sin catálogo que consultar, el selector ofrece todos los años posibles. */
 const FALLBACK_SPAN: YearRange = { from: 1950, to: new Date().getFullYear() };
@@ -68,8 +93,8 @@ export function Configuracion({ previous, replacesSavedGame, onStart, onBack }: 
   const [checked, setChecked] = useState(false);
   const [starting, setStarting] = useState(false);
   const [catalog, setCatalog] = useState<CatalogInfo | null>(null);
-  const targetCards = 10;
-  const warningSize = setup.teams.length + 3 * (targetCards - 1);
+  const { targetCards, startingCards } = setup;
+  const warningSize = setup.teams.length * startingCards + 3 * (targetCards - startingCards);
 
   // Años que tiene el catálogo, del más antiguo al más reciente.
   const span = useMemo<YearRange>(() => {
@@ -147,6 +172,9 @@ export function Configuracion({ previous, replacesSavedGame, onStart, onBack }: 
         teams: setup.teams,
         mode: setup.mode,
         clipSeconds: setup.clipSeconds,
+        targetCards,
+        startingCards,
+        purchaseTiming: setup.purchaseTiming,
         ...(setup.mode === 'intro' ? { hintSeconds: setup.hintSeconds } : {}),
         ...(setup.years ? { years: setup.years } : {}),
         ...(setup.genres?.length ? { genres: setup.genres } : {}),
@@ -172,52 +200,96 @@ export function Configuracion({ previous, replacesSavedGame, onStart, onBack }: 
         <h1 tabIndex={-1}>Preparad la mesa</h1>
       </header>
 
-      <section className="config-equipos" aria-labelledby="titulo-equipos">
-        <h2 id="titulo-equipos">Equipos</h2>
-        <ul>
-          {setup.teams.map((team, i) => {
-            const message = checked ? problem(i) : null;
-            return (
-              <li key={team.badge}>
-                <Galleta badge={team.badge} />
-                <div className="campo">
-                  <label htmlFor={`equipo-${team.badge}`}>Equipo {i + 1}</label>
-                  <input
-                    id={`equipo-${team.badge}`}
-                    value={team.name}
-                    maxLength={20}
-                    autoComplete="off"
-                    aria-invalid={!!message}
-                    aria-describedby={message ? `error-${team.badge}` : undefined}
-                    onChange={(e) => rename(i, e.target.value)}
-                  />
-                  {message && (
-                    <p className="campo-error" id={`error-${team.badge}`}>
-                      {message}
-                    </p>
-                  )}
-                </div>
-                <button
-                  type="button"
-                  className="boton-plano"
-                  aria-label={`Quitar ${team.name || `equipo ${i + 1}`}`}
-                  disabled={setup.teams.length <= MIN}
-                  onClick={() => remove(i)}
-                >
-                  <TrashIcon aria-hidden />
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-        {setup.teams.length < MAX ? (
-          <button type="button" className="boton" onClick={add}>
-            <PlusIcon aria-hidden /> Añadir equipo
-          </button>
-        ) : (
-          <p className="nota">Seis equipos es el máximo.</p>
-        )}
-      </section>
+      <div className="config-mesa">
+        <section className="config-equipos" aria-labelledby="titulo-equipos">
+          <h2 id="titulo-equipos">Equipos</h2>
+          <ul>
+            {setup.teams.map((team, i) => {
+              const message = checked ? problem(i) : null;
+              return (
+                <li key={team.badge}>
+                  <Galleta badge={team.badge} />
+                  <div className="campo">
+                    <label htmlFor={`equipo-${team.badge}`}>Equipo {i + 1}</label>
+                    <input
+                      id={`equipo-${team.badge}`}
+                      value={team.name}
+                      maxLength={20}
+                      autoComplete="off"
+                      aria-invalid={!!message}
+                      aria-describedby={message ? `error-${team.badge}` : undefined}
+                      onChange={(e) => rename(i, e.target.value)}
+                    />
+                    {message && (
+                      <p className="campo-error" id={`error-${team.badge}`}>
+                        {message}
+                      </p>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    className="boton-plano"
+                    aria-label={`Quitar ${team.name || `equipo ${i + 1}`}`}
+                    disabled={setup.teams.length <= MIN}
+                    onClick={() => remove(i)}
+                  >
+                    <TrashIcon aria-hidden />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          {setup.teams.length < MAX ? (
+            <button type="button" className="boton" onClick={add}>
+              <PlusIcon aria-hidden /> Añadir equipo
+            </button>
+          ) : (
+            <p className="nota">Seis equipos es el máximo.</p>
+          )}
+        </section>
+
+        <section className="config-cartas" aria-label="Cartas">
+          <fieldset>
+            <legend>Cuántas cartas</legend>
+            <Barra
+              id="cartas-ganar"
+              label="Para ganar"
+              min={MIN_TARGET_CARDS}
+              max={MAX_TARGET_CARDS}
+              value={targetCards}
+              text={cartas(targetCards)}
+              // Las de salida bajan si la meta las alcanza.
+              onChange={(next) => setSetup((s) => ({ ...s, targetCards: next, startingCards: Math.min(s.startingCards, next - 1) }))}
+            />
+            <Barra
+              id="cartas-salida"
+              label="Con las que empieza cada equipo"
+              min={MIN_STARTING_CARDS}
+              max={Math.min(MAX_STARTING_CARDS, targetCards - 1)}
+              value={startingCards}
+              text={cartas(startingCards)}
+              onChange={(next) => setSetup((s) => ({ ...s, startingCards: next }))}
+            />
+          </fieldset>
+          <fieldset>
+            <legend>Cuándo se compra carta</legend>
+            {purchases.map((option) => (
+              <label key={option.value} className="modo">
+                <input
+                  type="radio"
+                  name="compra"
+                  value={option.value}
+                  checked={setup.purchaseTiming === option.value}
+                  onChange={() => setSetup((s) => ({ ...s, purchaseTiming: option.value }))}
+                />
+                <strong>{option.title}</strong>
+                <span>{option.text}</span>
+              </label>
+            ))}
+            <p className="nota">Comprar cuesta 2 fichas.</p>
+          </fieldset>
+        </section>
+      </div>
 
       <section className="config-modo">
         <fieldset>
@@ -243,17 +315,17 @@ export function Configuracion({ previous, replacesSavedGame, onStart, onBack }: 
         </fieldset>
         <fieldset className="config-segundos">
           <legend>Cuánto suena</legend>
-          <Segundos
+          <Barra
             id="segundos-cancion"
             label="Cada canción"
-            value={setup.clipSeconds}
+            {...segundos(setup.clipSeconds)}
             onChange={(clipSeconds) => setSetup((s) => ({ ...s, clipSeconds }))}
           />
           {setup.mode === 'intro' && (
-            <Segundos
+            <Barra
               id="segundos-iconica"
               label="La parte icónica, al pagar 1 ficha"
-              value={setup.hintSeconds}
+              {...segundos(setup.hintSeconds)}
               onChange={(hintSeconds) => setSetup((s) => ({ ...s, hintSeconds }))}
             />
           )}
@@ -327,7 +399,7 @@ export function Configuracion({ previous, replacesSavedGame, onStart, onBack }: 
               ? `${setup.genres ? `Con esa selección hay ${families}` : setup.years ? `En esos años hay ${families}` : `Hay ${families}`} canciones. Con ${setup.teams.length} equipos conviene tener al menos ${warningSize} para que la partida no se quede corta.`
               : replacesSavedGame
                 ? 'Al empezar se cierra la partida que teníais guardada.'
-                : 'Cada equipo recibe 2 fichas y una carta.')}
+                : `Cada equipo recibe 2 fichas y ${startingCards === 1 ? 'una carta' : cartas(startingCards)}. Gana el primero que reúna ${targetCards}.`)}
         </p>
         <button type="button" className="boton-principal" disabled={starting} onClick={() => void start()}>
           Empezar
@@ -337,16 +409,30 @@ export function Configuracion({ previous, replacesSavedGame, onStart, onBack }: 
   );
 }
 
-interface SegundosProps {
+const segundos = (value: number) => ({
+  min: MIN_CLIP_SECONDS,
+  max: MAX_CLIP_SECONDS,
+  value,
+  text: `${value} s`,
+  spoken: `${value} ${value === 1 ? 'segundo' : 'segundos'}`,
+});
+
+interface BarraProps {
   id: string;
   label: string;
+  min: number;
+  max: number;
   value: number;
-  onChange: (seconds: number) => void;
+  /** El valor que se lee al lado de la barra. */
+  text: string;
+  /** Lo que anuncia el lector de pantalla, si no es lo mismo. */
+  spoken?: string;
+  onChange: (value: number) => void;
 }
 
-/** Barra de 1 a 30 segundos. El valor se lee al lado y lo anuncia el lector de pantalla. */
-function Segundos({ id, label, value, onChange }: SegundosProps) {
-  const fill = ((value - MIN_CLIP_SECONDS) / (MAX_CLIP_SECONDS - MIN_CLIP_SECONDS)) * 100;
+/** Barra de números enteros con su valor al lado. */
+function Barra({ id, label, min, max, value, text, spoken = text, onChange }: BarraProps) {
+  const fill = ((value - min) / (max - min)) * 100;
   return (
     <div className="segundos">
       <label htmlFor={id}>{label}</label>
@@ -354,15 +440,15 @@ function Segundos({ id, label, value, onChange }: SegundosProps) {
         <input
           id={id}
           type="range"
-          min={MIN_CLIP_SECONDS}
-          max={MAX_CLIP_SECONDS}
+          min={min}
+          max={max}
           step={1}
           value={value}
-          aria-valuetext={`${value} ${value === 1 ? 'segundo' : 'segundos'}`}
+          aria-valuetext={spoken}
           style={{ '--relleno': `${fill}%` } as CSSProperties}
           onChange={(e) => onChange(Number(e.target.value))}
         />
-        <output htmlFor={id}>{value} s</output>
+        <output htmlFor={id}>{text}</output>
       </div>
     </div>
   );

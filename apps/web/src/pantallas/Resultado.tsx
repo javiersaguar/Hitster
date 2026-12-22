@@ -1,4 +1,4 @@
-import { CheckCircleIcon, HandPalmIcon, ProhibitIcon } from '@phosphor-icons/react';
+import { CheckCircleIcon, CoinsIcon, HandPalmIcon, ProhibitIcon } from '@phosphor-icons/react';
 import { useRef, useState } from 'react';
 import { coverUrl } from '../caratulas';
 import { AvisoRespuesta } from '../componentes/AvisoRespuesta';
@@ -34,10 +34,11 @@ export function Resultado({ game, round, result, session, onFinish }: Props) {
   const { card, answer } = result;
   const winner = result.awardedTo && nameOf(result.awardedTo);
   const late = result.challenges.filter((c) => c.correct && !c.won && !result.placementCorrect);
-  const tone = result.placementCorrect ? 'acierto' : winner ? 'desafio' : 'descarte';
-  const Icon = result.placementCorrect ? CheckCircleIcon : winner ? HandPalmIcon : ProhibitIcon;
+  const purchased = !!result.purchased;
+  const tone = result.placementCorrect || purchased ? 'acierto' : winner ? 'desafio' : 'descarte';
+  const Icon = purchased ? CoinsIcon : result.placementCorrect ? CheckCircleIcon : winner ? HandPalmIcon : ProhibitIcon;
   const [awardError, setAwardError] = useState<string | null>(null);
-  const canAward = !answer.tokenAwarded && !answer.atTokenCap;
+  const canAward = !purchased && !answer.tokenAwarded && !answer.atTokenCap;
 
   const award = async () => {
     setAwardError(null);
@@ -65,11 +66,13 @@ export function Resultado({ game, round, result, session, onFinish }: Props) {
         <div className="resultado-texto">
           <p className="resultado-marca">
             <Icon weight="fill" aria-hidden />
-            {result.placementCorrect ? 'Acierto' : winner ? 'Gana el HITSTER' : 'Carta descartada'}
+            {purchased ? 'Carta comprada' : result.placementCorrect ? 'Acierto' : winner ? 'Gana el HITSTER' : 'Carta descartada'}
           </p>
           <Titular>{winner ? `Carta para ${winner}` : 'Nadie se lleva la carta'}</Titular>
           <p className="entradilla">
-            Es de {card.year} y estaba puesta {lowerFirst(gapLabel(before, round.placement!.gap))}. {result.placementCorrect ? 'Encaja.' : 'No encaja.'}
+            {round.placement
+              ? `Es de ${card.year} y estaba puesta ${lowerFirst(gapLabel(before, round.placement.gap))}. ${result.placementCorrect ? 'Encaja.' : 'No encaja.'}`
+              : `Es de ${card.year} y llega ya colocada en la línea.`}
             {late.map((c) => ` El hueco de ${nameOf(c.teamId)} también valía, pero se confirmó después.`)}
           </p>
           {canAward && (
@@ -106,11 +109,11 @@ export function Resultado({ game, round, result, session, onFinish }: Props) {
               ))}
             </ul>
           )}
-          <AvisoRespuesta gameId={game.id} roundId={round.id} />
+          {!purchased && <AvisoRespuesta gameId={game.id} roundId={round.id} />}
         </div>
       </div>
 
-      <Linea team={active} teams={game.teams} round={round} note={result.awardedTo && !result.placementCorrect ? `La carta pasa a la línea de ${winner}` : undefined} />
+      <Linea team={active} teams={game.teams} round={round} note={result.awardedTo && !result.placementCorrect && !purchased ? `La carta pasa a la línea de ${winner}` : undefined} />
 
       <footer className="accion">
         <p>{onFinish ? `${winner}: ${game.config.targetCards} de ${game.config.targetCards} cartas.` : winner ? `Al aceptar, la carta pasa a la línea de ${winner}.` : ''}</p>

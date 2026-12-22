@@ -7,7 +7,7 @@ La cookie `hitster_group` se establece en la primera creación. Para que el nave
 | Operación | Petición | Respuesta |
 | --- | --- | --- |
 | Crear partida | `POST /games` con `CreateGameInput` | `201` y `CommandResult`. Si el grupo ya tenía una partida abierta, la cierra sin ganador y conserva el historial. |
-| Tamaño del catálogo | `GET /catalog` | `{ families }`. Antes de empezar, avisar si hay menos de `equipos + 3 × (objetivo − 1)` familias. |
+| Tamaño del catálogo | `GET /catalog` | `{ families }`. Antes de empezar, avisar si hay menos de `equipos × salida + 3 × (objetivo − salida)` familias. |
 | Recuperar partida en curso | `GET /games/current` | `GameView` o `null` |
 | Consultar partida | `GET /games/:id` | `GameView`. `404` con respuesta vacía si no pertenece al grupo. |
 | Aplicar acción | `POST /games/:id/commands` con `CommandEnvelope` | `CommandResult` con la versión vigente. |
@@ -42,6 +42,11 @@ La cookie `hitster_group` se establece en la primera creación. Para que el nave
   "command": { "type": "ReportPlayback", "clip": "main", "event": "started", "roundId": "turno-1" }
 }
 ```
+
+`CreateGameInput` admite además `targetCards` (3 a 20, 10 por defecto), `startingCards` (1 a 5, 1 por defecto y siempre menos que `targetCards`) y `purchaseTiming`:
+
+- `between_turns`, por defecto: `BuyCard` se acepta entre turnos, de cualquier equipo, y da una carta del mazo.
+- `during_song`: `BuyCard` se acepta del equipo del turno desde que la canción empieza a sonar hasta que confirma. Se queda esa canción ya colocada, sin desafíos ni ficha por acertarla. La fase pasa a `result` con `round.result.purchased` y `round.placement` a `null`.
 
 El equipo activo se sortea. La versión inicial es 1. Para reproducir la primera ronda, crear la partida, ejecutar `StartGame` y `StartTurn`, leer `round.main.ref` y servir la URL de audio.
 

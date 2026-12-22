@@ -32,7 +32,8 @@ El proyecto arranca en `javiersaguar/Hitster`, cuya rama `main` contiene el READ
 - Un rival gasta **1 comodín** al confirmar un hueco alternativo **en la línea del equipo activo**. Se admite un intento por rival y un desafío por hueco. Los rivales pueden elegir huecos distintos. La interfaz muestra el coste y el hueco antes de confirmar.
 - Si el equipo activo acertó, se queda la carta. Los desafiantes gastan su ficha aunque hayan elegido otro hueco válido para ese mismo año.
 - Si el equipo activo falló y hay desafíos válidos, el primero confirmado entre los acertantes gana la carta. Se inserta ordenada en la línea del equipo ganador. Todos los desafíos confirmados cobran su ficha. Si nadie acertó, la carta se descarta y queda fuera del mazo de esa partida.
-- Una compra nunca impugna ni sustituye la carta del turno. Se concede una carta distinta del mazo, visible y colocada automáticamente.
+- La mesa elige al crear la partida las cartas para ganar (3–20), las de salida (1–5) y cuándo se compra: antes de cada turno o la canción que suena. En este segundo caso, el equipo del turno paga 2 comodines, se queda esa carta ya colocada y termina su turno, sin desafíos.
+- En la compra entre turnos, una compra nunca impugna ni sustituye la carta del turno. Se concede una carta distinta del mazo, visible y colocada automáticamente.
 - Las reglas de año empatado y prioridad del equipo activo siguen el criterio de la referencia. Para el piloto se usa el orden de **confirmación registrado** para resolver los desafíos rivales. [Reglas oficiales de Hitster Original](https://hitstergame.com/es-es/pages/como-jugar-original)
 
 ### Economía de comodines

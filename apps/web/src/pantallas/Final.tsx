@@ -7,9 +7,9 @@ import type { GameView } from '../contrato/tipos';
 import { badgeColor } from '../marca';
 
 const how = {
-  placement: 'La décima carta llegó colocándola en su sitio.',
-  challenge: 'La décima carta llegó ganando un HITSTER.',
-  purchase: 'La décima carta llegó comprándola.',
+  placement: 'La carta que faltaba llegó colocándola en su sitio.',
+  challenge: 'La carta que faltaba llegó ganando un HITSTER.',
+  purchase: 'La carta que faltaba llegó comprándola.',
 };
 
 export function Final({ game, onRematch, onExit }: { game: GameView; onRematch: () => void; onExit: () => void }) {

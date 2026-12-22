@@ -85,7 +85,7 @@ export function Linea({ team, teams, round, choice, note, openGap, placed }: Pro
 
     if (result) {
       const valid = result.validGaps.some((g) => sameGap(g, gap));
-      const tone = result.awardedTo === null ? 'descarte' : result.placementCorrect ? 'acierto' : 'desafio';
+      const tone = result.awardedTo === null ? 'descarte' : result.placementCorrect || result.purchased ? 'acierto' : 'desafio';
       return (
         <>
           {sameGap(revealAt, gap) && (

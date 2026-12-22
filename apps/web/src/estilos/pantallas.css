@@ -18,13 +18,25 @@
 .configuracion h2,
 .config-modo legend,
 .config-anios legend,
-.config-segundos legend {
+.config-segundos legend,
+.config-cartas legend {
   margin-bottom: 0.9rem;
   font: 700 1.4rem/1.1 var(--titular);
 }
-.config-equipos {
+.config-mesa {
   grid-area: equipos;
+  display: grid;
+  align-content: start;
+  gap: 1.75rem;
   padding-left: 1.5rem;
+}
+.config-cartas {
+  display: grid;
+  gap: 1.75rem;
+}
+.config-cartas .segundos output {
+  min-width: 6.25rem;
+  white-space: nowrap;
 }
 .config-equipos ul {
   display: grid;
@@ -320,7 +332,7 @@
   .configuracion {
     grid-template: 'cabecera' auto 'equipos' auto 'modo' 1fr 'accion' auto / minmax(0, 1fr);
   }
-  .config-equipos,
+  .config-mesa,
   .config-modo {
     padding-inline: 1rem;
   }

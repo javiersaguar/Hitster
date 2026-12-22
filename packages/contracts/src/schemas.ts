@@ -1,5 +1,9 @@
 import { z } from 'zod';
-import { GENRES, MAX_CLIP_SECONDS, MIN_CLIP_SECONDS, type Command, type CommandEnvelope, type CreateGameInput } from './types.ts';
+import {
+  DEFAULT_STARTING_CARDS, DEFAULT_TARGET_CARDS, GENRES, MAX_CLIP_SECONDS, MAX_STARTING_CARDS, MAX_TARGET_CARDS,
+  MIN_CLIP_SECONDS, MIN_STARTING_CARDS, MIN_TARGET_CARDS,
+  type Command, type CommandEnvelope, type CreateGameInput,
+} from './types.ts';
 
 const id = z.string().min(1).max(128);
 const mode = z.enum(['intro', 'iconic']);
@@ -18,7 +22,13 @@ export const createGameSchema = z.strictObject({
   genres: z.array(z.enum(GENRES)).min(1, 'Marcad al menos un género.').max(GENRES.length)
     .refine((list) => new Set(list).size === list.length, 'Hay un género repetido.')
     .optional(),
-}) satisfies z.ZodType<CreateGameInput>;
+  targetCards: z.number().int().min(MIN_TARGET_CARDS).max(MAX_TARGET_CARDS).optional(),
+  startingCards: z.number().int().min(MIN_STARTING_CARDS).max(MAX_STARTING_CARDS).optional(),
+  purchaseTiming: z.enum(['between_turns', 'during_song']).optional(),
+}).refine(
+  (input) => (input.startingCards ?? DEFAULT_STARTING_CARDS) < (input.targetCards ?? DEFAULT_TARGET_CARDS),
+  'Las cartas de salida tienen que ser menos que las de ganar.',
+) satisfies z.ZodType<CreateGameInput>;
 
 const command = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('StartGame') }),

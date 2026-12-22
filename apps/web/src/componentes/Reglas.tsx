@@ -15,7 +15,7 @@ export function Reglas({ trigger }: { trigger: ReactElement }) {
         <p>Si el año coincide con el de una carta de la línea, valen los dos lados.</p>
         <h3>Las fichas</h3>
         <dl>
-          <div><dt>Comprar una carta</dt><dd>2 fichas, entre turnos</dd></div>
+          <div><dt>Comprar una carta</dt><dd>2 fichas. Al preparar la mesa elegís si se compra una del mazo antes de cada turno o la canción que está sonando</dd></div>
           <div><dt>HITSTER</dt><dd>1 ficha, aciertes o no</dd></div>
           <div><dt>Escuchar la parte icónica</dt><dd>1 ficha, en el modo Primeros segundos</dd></div>
           <div><dt>Acertar artista y título</dt><dd>Se dicen en voz alta. Al ver la solución, sumáis 1 ficha, hasta un máximo de 5</dd></div>
@@ -26,7 +26,7 @@ export function Reglas({ trigger }: { trigger: ReactElement }) {
           correcto. Si nadie acierta, se descarta.
         </p>
         <h3>Ganar</h3>
-        <p>Gana el primer equipo que reúne 10 cartas, contando la inicial.</p>
+        <p>Gana el primer equipo que reúne las cartas elegidas al preparar la mesa, contando las de salida. Si no lo cambiáis, son 10.</p>
       </div>
     </Dialogo>
   );

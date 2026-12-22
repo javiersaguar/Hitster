@@ -1,4 +1,5 @@
 /** Reglas de la mesa compartida, independientes del almacenamiento y de la interfaz. */
+import { DEFAULT_STARTING_CARDS, DEFAULT_TARGET_CARDS } from '@hitster/contracts';
 import { gapsOf, sameGap } from './gaps.ts';
 import type {
   Answer,
@@ -19,7 +20,7 @@ import type {
   TokenMovement,
 } from '@hitster/contracts';
 import { createRandom } from './random.ts';
-import { familyCount, inGenres, inYears, requireSong, type Catalog, type Song } from './catalog.ts';
+import { familyCount, inGenres, inYears, minimumDeck, requireSong, type Catalog, type Song } from './catalog.ts';
 import { buildDeck, draw, pruneDeck, type Deck } from './deck.ts';
 import { matches } from './answers.ts';
 
@@ -81,7 +82,9 @@ export class RuleError extends Error {
 }
 
 const defaultConfig: GameConfig = {
-  targetCards: 10,
+  targetCards: DEFAULT_TARGET_CARDS,
+  startingCards: DEFAULT_STARTING_CARDS,
+  purchaseTiming: 'between_turns',
   years: null,
   genres: null,
   clipSeconds: CLIP_MS / 1_000,
@@ -115,7 +118,13 @@ export function createState(input: CreateGameInput, setup: Setup): GameState {
     genres: input.genres?.length ? [...input.genres] : null,
     clipSeconds: input.clipSeconds ?? defaultConfig.clipSeconds,
     hintSeconds: input.hintSeconds ?? defaultConfig.hintSeconds,
+    targetCards: input.targetCards ?? defaultConfig.targetCards,
+    startingCards: input.startingCards ?? defaultConfig.startingCards,
+    purchaseTiming: input.purchaseTiming ?? defaultConfig.purchaseTiming,
   };
+  if (config.startingCards < 1 || config.startingCards >= config.targetCards) {
+    throw new RuleError('invalid_setup', 'Las cartas de salida tienen que ser menos que las de ganar.');
+  }
 
   const random = createRandom(setup.seed);
   return {
@@ -221,7 +230,7 @@ export function apply(previous: GameState, command: Command, catalog: Catalog, e
   const state = structuredClone(previous);
   if (eligible) pruneDeck(state.deck, eligible);
   const cardView = (card: Card) => toCardView(catalog, card);
-  const { costs, targetCards, maxTokens } = state.config;
+  const { costs, targetCards, startingCards, purchaseTiming, maxTokens } = configOf(state);
   const team = (id: string) => {
     const found = state.teams.find((t) => t.id === id);
     if (!found) throw new RuleError('not_allowed', 'Ese equipo no juega esta partida.');
@@ -254,15 +263,45 @@ export function apply(previous: GameState, command: Command, catalog: Catalog, e
   switch (command.type) {
     case 'StartGame': {
       inPhase('setup');
-      if (state.deck.ids.length < state.teams.length + targetCards - 1) {
+      if (state.deck.ids.length < minimumDeck(state.teams.length, targetCards, startingCards)) {
         throw new RuleError('deck_empty', 'El mazo es demasiado pequeño para que un equipo llegue a la meta.');
       }
-      for (const t of state.teams) t.cards.push({ songId: draw(state.deck, catalog)!, source: 'initial' });
+      for (let i = 0; i < startingCards; i++) {
+        for (const t of state.teams) insertSorted(catalog, t.cards, { songId: draw(state.deck, catalog)!, source: 'initial' });
+      }
       state.phase = 'between_turns';
       break;
     }
 
     case 'BuyCard': {
+      if (purchaseTiming === 'during_song') {
+        inPhase('listening', 'placing');
+        const r = round();
+        if (command.teamId !== r.teamId) throw new RuleError('not_allowed', 'Solo puede comprarla el equipo del turno.');
+        if (state.phase === 'listening' && r.main.status !== 'in_progress') {
+          throw new RuleError('not_allowed', 'Escuchad la canción antes de comprarla.');
+        }
+        const buyer = team(r.teamId);
+        const song = requireSong(catalog, r.songId);
+        const line = buyer.cards.map(cardView);
+        charge(buyer.id, costs.purchase, 'purchase');
+        insertSorted(catalog, buyer.cards, { songId: song.id, source: 'purchase' });
+        r.main.status = 'closed';
+        if (r.hint) r.hint.status = r.hint.status === 'failed' ? 'failed' : 'closed';
+        r.result = {
+          card: cardView({ songId: song.id, source: 'purchase' }),
+          validGaps: gapsOf(line).filter((g) => gapIsValid(line, g, song.year)),
+          placementCorrect: false,
+          purchased: true,
+          awardedTo: buyer.id,
+          answer: { submitted: { artist: '', title: '' }, artistCorrect: false, titleCorrect: false, tokenAwarded: false, atTokenCap: false },
+          challenges: [],
+          movements: r.movements,
+        };
+        state.phase = 'result';
+        winIfComplete(buyer.id, 'purchase');
+        break;
+      }
       inPhase('between_turns');
       if (state.purchasedThisWindow.includes(command.teamId)) {
         throw new RuleError('already_purchased', 'Solo se permite una compra por equipo antes de cada turno.');
@@ -287,7 +326,7 @@ export function apply(previous: GameState, command: Command, catalog: Catalog, e
 
     case 'ReportPlayback': {
       // Si se confirmó con el disco sonando, el final de esa escucha llega tarde y ya no cuenta.
-      if (command.event === 'completed' && state.round?.placement) break;
+      if (command.event === 'completed' && (state.round?.placement || state.round?.result)) break;
       inPhase('listening', 'placing');
       const currentRound = round();
       if (command.roundId && command.roundId !== currentRound.id) {
@@ -442,6 +481,7 @@ export function apply(previous: GameState, command: Command, catalog: Catalog, e
       const current = round();
       const result = current.result;
       if (!result) throw new RuleError('invalid_phase', 'Todavía no hay solución que juzgar.');
+      if (result.purchased) throw new RuleError('not_allowed', 'Una canción comprada no da ficha.');
       if (result.answer.tokenAwarded) break;
       const active = team(current.teamId);
       const atTokenCap = active.tokens >= maxTokens;

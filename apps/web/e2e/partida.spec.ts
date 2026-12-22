@@ -70,5 +70,5 @@ test('la décima carta también gana si se compra', async ({ page }) => {
   await mesa.button(/^Comprar carta.*Los Martes$/).click();
   await page.getByRole('alertdialog').getByRole('button', { name: /^Comprar/ }).click();
   await expect(mesa.heading('Victoria de Los Martes')).toBeVisible();
-  await expect(page.getByText('La décima carta llegó comprándola.')).toBeVisible();
+  await expect(page.getByText('La carta que faltaba llegó comprándola.')).toBeVisible();
 });

@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import clsx from 'clsx';
+import { useRef, useState } from 'react';
 import { DEFINITIVE_FAILURES, usePlayer, useRoundAudio, type ClipName } from '../audio/useReproductor';
 import { CartaOculta } from '../componentes/CartaOculta';
 import { useClient } from '../componentes/Cliente';
+import { DialogoCompra } from '../componentes/DialogoCompra';
 import { Disco } from '../componentes/Disco';
-import { Precio } from '../componentes/Ficha';
+import { fichas, Precio } from '../componentes/Ficha';
 import { Linea } from '../componentes/Linea';
 import { Titular } from '../componentes/Titular';
 import { useArrastre } from '../componentes/useArrastre';
@@ -29,6 +31,10 @@ export function Ronda({ game, round, session }: { game: GameView; round: RoundVi
   const started = heard || round.main.status === 'in_progress' || round.main.status === 'heard';
   const hint = round.hint;
   const cost = game.config.costs.hint;
+  const buys = game.config.purchaseTiming === 'during_song';
+  const price = game.config.costs.purchase;
+  const [buying, setBuying] = useState(false);
+  const buyButton = useRef<HTMLButtonElement>(null);
 
   const submit = (chosen = gap) => {
     if (!chosen) return;
@@ -48,7 +54,7 @@ export function Ronda({ game, round, session }: { game: GameView; round: RoundVi
 
   return (
     <>
-      <div className="escenario">
+      <div className={clsx('escenario', buys && 'con-compra')}>
         <div className="plato">
           <div className="plato-disco">
             {clip && <Disco clip={clip} name={clipTitle(clip)} />}
@@ -85,6 +91,26 @@ export function Ronda({ game, round, session }: { game: GameView; round: RoundVi
                 {heard && team.tokens < cost && <p className="nota">No os quedan fichas.</p>}
               </div>
             )}
+            {buys && (
+              <div className="pista-extra">
+                <button
+                  ref={buyButton}
+                  type="button"
+                  className="boton boton-ficha"
+                  disabled={!started || team.tokens < price || session.busy}
+                  onClick={() => setBuying(true)}
+                >
+                  Comprar esta canción <Precio n={price} />
+                </button>
+                {team.tokens < price ? (
+                  <p className="nota">
+                    Os falta{price - team.tokens === 1 ? '' : 'n'} {fichas(price - team.tokens)}.
+                  </p>
+                ) : (
+                  !started && <p className="nota">Disponible cuando empiece a sonar.</p>
+                )}
+              </div>
+            )}
             <Volumen />
           </div>
         </div>
@@ -113,6 +139,18 @@ export function Ronda({ game, round, session }: { game: GameView; round: RoundVi
           Confirmar
         </button>
       </footer>
+
+      {buys && (
+        <DialogoCompra
+          buyer={buying ? team : null}
+          cost={price}
+          text="Os quedáis esta canción, ya colocada en su sitio, y termina vuestro turno."
+          busy={session.busy}
+          opener={buyButton}
+          onBuy={() => void session.send({ type: 'BuyCard', teamId: team.id }).then(() => setBuying(false))}
+          onClose={() => setBuying(false)}
+        />
+      )}
     </>
   );
 }
