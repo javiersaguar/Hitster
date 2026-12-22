@@ -18,6 +18,7 @@ import './estilos/base.css';
 import './estilos/mesa.css';
 import './estilos/pantallas.css';
 import './estilos/portada.css';
+import './estilos/movil.css';
 
 const api = import.meta.env.VITE_HITSTER_API === '1';
 

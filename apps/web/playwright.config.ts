@@ -20,7 +20,7 @@ export default defineConfig({
   },
   projects: [
     { name: 'escritorio', use: { ...devices['Desktop Chrome'], viewport: { width: 1366, height: 768 } } },
-    { name: 'movil', testMatch: api ? /$^/ : /(accesibilidad|ronda-tres)\.spec\.ts/, use: { ...devices['Pixel 7'] } },
+    { name: 'movil', testMatch: api ? /$^/ : /(accesibilidad|ronda-tres|movil)\.spec\.ts/, use: { ...devices['Pixel 7'] } },
     { name: 'tableta', testMatch: api ? /$^/ : /(accesibilidad|ronda-tres)\.spec\.ts/, use: { ...devices['Desktop Chrome'], viewport: { width: 1180, height: 820 }, hasTouch: true } },
     // WebKit se parece a Safari, pero no sustituye a un iPhone real.
     { name: 'firefox', testMatch: api ? /$^/ : /(audio|partida|salida-y-vuelta)\.spec\.ts/, use: { ...devices['Desktop Firefox'], viewport: { width: 1366, height: 768 } } },

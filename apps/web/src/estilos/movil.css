@@ -1,0 +1,537 @@
+/*
+ * Móvil. El turno cabe entero en la pantalla: disco, carta y botón están siempre a la vista
+ * y solo se desliza la línea. En apaisado va en dos columnas, con la línea a la derecha.
+ */
+@media (max-width: 760px), (max-height: 500px) {
+  .cabecera {
+    flex-wrap: nowrap;
+  }
+  .placa {
+    flex: 0 1 auto;
+    padding: 0.3rem 0.75rem;
+  }
+  .placa span {
+    font-size: 0.8rem;
+  }
+  .placa b {
+    font-size: 1.2rem;
+  }
+  .marcador,
+  .marcador:is([data-equipos='5'], [data-equipos='6'], [data-equipos='7'], [data-equipos='8']) {
+    flex: 1;
+    order: 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.1rem 0.15rem;
+    padding: 0.25rem 0.5rem;
+  }
+  /* El icono basta para reconocer al equipo: el nombre del turno ya está en la placa. */
+  .marcador-nombre {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .marcador li {
+    position: relative;
+    gap: 0.3rem;
+    padding: 0 0.35rem;
+    border-radius: 0.4rem;
+  }
+  .marcador .es-turno {
+    background: color-mix(in oklab, var(--marino) 12%, transparent);
+  }
+  .marcador .fichas {
+    font-size: 0.85rem;
+  }
+  .cabecera .salir,
+  .cabecera .mandos-boton {
+    align-self: center;
+    flex: none;
+    width: 2.75rem;
+    margin: 0;
+    padding: 0;
+    justify-content: center;
+    font-size: 0;
+  }
+  .cabecera .salir svg,
+  .cabecera .mandos-boton svg {
+    width: 1.4rem;
+    height: 1.4rem;
+  }
+
+  .mesa:is([data-fase='listening'], [data-fase='placing'], [data-fase='challenging']) {
+    height: 100dvh;
+    min-height: 32rem;
+  }
+  .plato {
+    position: static;
+    flex: none;
+    gap: 0.9rem;
+    padding: 0.6rem 1rem;
+  }
+  .plato-texto {
+    gap: 0.25rem;
+  }
+  .plato .titular {
+    font-size: 1.3rem;
+  }
+  .plato .entradilla {
+    font-size: 0.95rem;
+    line-height: 1.3;
+  }
+  .tocadiscos {
+    width: 6.75rem;
+  }
+  .disco {
+    width: 100%;
+  }
+  .disco-galleta {
+    font-size: 0.85rem;
+  }
+  .guia {
+    flex: none;
+    gap: 0.6rem;
+    padding: 0 1rem 0.7rem;
+  }
+  .guia > .nota {
+    display: none;
+  }
+  .guia-pie {
+    gap: 0.4rem;
+  }
+  .pista-extra {
+    gap: 0.2rem;
+  }
+  .pista-extra .boton {
+    justify-self: start;
+    min-height: 2.75rem;
+    padding: 0.3rem 0.8rem;
+    font-size: 0.95rem;
+  }
+  .pista-extra .nota {
+    font-size: 0.8rem;
+    line-height: 1.2;
+  }
+
+  /* Con dos botones no hay sitio para las notas: el precio y el botón apagado ya lo dicen. */
+  .con-compra .pista-extra .nota {
+    display: none;
+  }
+
+  .carta-oculta,
+  .carta-oculta.es-colocada {
+    align-content: center;
+    width: 100%;
+    min-height: 3.75rem;
+    padding: 0.4rem 1rem;
+    gap: 0.1rem;
+    box-shadow: none;
+  }
+  .carta-oculta b,
+  .carta-oculta.es-colocada b {
+    font-size: 1.1rem;
+  }
+  .carta-oculta span:last-child,
+  .carta-oculta.es-colocada span:last-child {
+    font-size: 0.85rem;
+  }
+  .carta-oculta .carta-oculta-disco,
+  .carta-oculta.es-colocada .carta-oculta-disco {
+    top: calc(50% - 1.2rem);
+    right: 0.8rem;
+    width: 2.4rem;
+  }
+
+  .linea {
+    padding: 0.5rem 0;
+  }
+  .linea-cabecera {
+    flex-wrap: nowrap;
+    gap: 0.75rem;
+    padding: 0 1rem 0.3rem;
+  }
+  .linea-cabecera h2 {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 1rem;
+  }
+  .linea-cabecera p {
+    flex: none;
+    font-size: 0.85rem;
+  }
+  .linea-pista {
+    align-items: stretch;
+    gap: 0;
+    padding: 0.35rem 1rem;
+  }
+  .mesa:is([data-fase='listening'], [data-fase='placing'], [data-fase='challenging']) .linea {
+    flex: 1 1 0;
+    display: flex;
+    flex-direction: column;
+    min-height: 7.5rem;
+  }
+  .mesa:is([data-fase='listening'], [data-fase='placing'], [data-fase='challenging']) .linea-pista {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+  }
+  .linea-pista > * {
+    flex-shrink: 0;
+  }
+  .carta,
+  .linea-revelada .carta {
+    grid-template-columns: 2.4rem 3.4rem minmax(0, 1fr);
+    column-gap: 0.7rem;
+    padding: 0.25rem 0.6rem 0.25rem 0.25rem;
+    box-shadow: none;
+  }
+  .carta-funda {
+    grid-row: 1 / 3;
+    width: 2.4rem;
+  }
+  .carta-anio {
+    grid-area: 1 / 2 / 3 / 3;
+    font-size: 1.35rem;
+  }
+  .carta-titulo {
+    grid-area: 1 / 3;
+    align-self: end;
+  }
+  .carta-artista {
+    grid-area: 2 / 3;
+    align-self: start;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .carta-destino {
+    padding: 0.2rem 0 0.1rem 0.4rem;
+  }
+  .linea-revelada {
+    margin-block: 0.4rem;
+  }
+  /* El hueco se pulsa entero, 44 px, aunque pise un poco las cartas de al lado. */
+  .hueco {
+    z-index: 1;
+    justify-content: center;
+    min-height: 2.75rem;
+    margin-block: -0.4rem;
+    padding: 0 0.9rem;
+    color: var(--suave);
+    font-size: 0.85rem;
+    scroll-margin-block: 3.5rem;
+  }
+  .hueco::after {
+    display: none;
+  }
+  .hueco.es-elegido,
+  .hueco.es-abierto {
+    margin-block: 0.3rem;
+    background: var(--papel);
+    color: var(--texto);
+  }
+  .hueco.es-abierto {
+    box-shadow: inset 0 0 0 3px var(--violeta);
+  }
+  .hueco.con-carta {
+    margin-block: 0.45rem;
+    padding: 0;
+    box-shadow: none;
+  }
+  .hueco-fijo {
+    min-height: 2.5rem;
+    margin-block: 0.3rem;
+    padding-block: 0.2rem;
+    font-size: 0.9rem;
+  }
+  .hueco-fijo .galleta {
+    width: 1.6rem;
+  }
+  .linea-pista > .hueco-mudo {
+    display: block;
+    height: 0.3rem;
+  }
+
+  .desafio {
+    flex: none;
+    gap: 0.4rem;
+    padding: 0.8rem 1rem;
+  }
+  .desafio .titular {
+    font-size: 1.4rem;
+  }
+  .desafio .entradilla {
+    display: none;
+  }
+  .cartel {
+    padding: 1.25rem 1rem;
+  }
+  .cartel-botones {
+    width: 100%;
+  }
+  .cartel-botones > * {
+    flex: 1 1 auto;
+  }
+
+  /* La solución: carátula a un lado y año al otro, con el resultado sin bajar la página. */
+  .cartel-solucion {
+    flex: none;
+    gap: 0.8rem;
+  }
+  .cartel-solucion .resultado-funda {
+    container-type: normal;
+    display: grid;
+    grid-template-columns: 7.5rem minmax(0, 1fr);
+    align-content: center;
+    column-gap: 1rem;
+    width: 100%;
+    min-height: 0;
+    aspect-ratio: auto;
+    padding: 0.6rem;
+  }
+  .cartel-solucion .resultado-caratula {
+    grid-row: 1 / 4;
+    margin: 0;
+  }
+  .cartel-solucion .resultado-funda > :not(img) {
+    grid-column: 2;
+    overflow-wrap: anywhere;
+  }
+  .cartel-solucion .resultado-funda b {
+    align-self: end;
+    font-size: 3.4rem;
+  }
+  .cartel-solucion .resultado-funda strong {
+    font-size: 1.1rem;
+  }
+  .cartel-solucion .titular {
+    font-size: 1.7rem;
+    letter-spacing: -0.02em;
+  }
+  .resultado-texto {
+    gap: 0.5rem;
+  }
+
+  .entre {
+    align-content: start;
+    gap: 0.5rem;
+    padding-block: 0.9rem;
+  }
+  .entre > .titular {
+    font-size: 1.5rem;
+  }
+  .entre > .entradilla {
+    font-size: 1rem;
+    line-height: 1.35;
+  }
+  .accion {
+    flex-wrap: nowrap;
+    min-height: 0;
+    padding: 0.5rem 1rem max(0.5rem, env(safe-area-inset-bottom));
+  }
+  .accion p {
+    flex: 1 1 0;
+    font-size: 0.95rem;
+    line-height: 1.25;
+  }
+  .accion .boton-principal,
+  .accion .boton {
+    flex: none;
+    min-height: 3rem;
+    padding-inline: 1.2rem;
+  }
+
+  .configuracion {
+    gap: 1.25rem;
+  }
+  .configuracion > header {
+    flex-wrap: nowrap;
+    gap: 0.25rem;
+    padding: 0.5rem 0.5rem 0;
+  }
+  .configuracion h1 {
+    font-size: 1.4rem;
+  }
+  .modo {
+    padding: 0.75rem 0.9rem;
+  }
+  .modo-esquema {
+    display: none;
+  }
+}
+
+/* Dos botones y una frase no caben en una fila estrecha. */
+@media (max-width: 760px) and (orientation: portrait) {
+  .accion:has(.boton) {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .accion:has(.boton) p {
+    flex: 1 0 100%;
+  }
+  .accion:has(.boton) :is(.boton, .boton-principal) {
+    flex: 1 1 auto;
+    gap: 0.3rem;
+    padding-inline: 0.35rem;
+    font-size: 0.88rem;
+  }
+  .entre-lineas > li {
+    padding-block: 0.55rem;
+  }
+}
+
+/* En el móvil el volumen lo llevan sus botones. */
+@media (max-width: 760px) and (pointer: coarse), (max-height: 500px) and (pointer: coarse) {
+  .guia .volumen {
+    display: none;
+  }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .mesa:is([data-fase='listening'], [data-fase='placing'], [data-fase='challenging']) {
+    min-height: 18rem;
+    display: grid;
+    grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 1.15fr);
+  }
+  .mesa > :is(.cabecera, .aviso-mesa, .accion, .cartel),
+  .mesa > .fase > .accion {
+    grid-column: 1 / -1;
+  }
+  .mesa > .cartel {
+    grid-row: 2 / -1;
+    min-height: 0;
+    overflow: auto;
+  }
+  .mesa > .linea,
+  .mesa > .fase > .linea {
+    grid-area: 2 / 2 / 4 / 3;
+  }
+  .mesa:is([data-fase='listening'], [data-fase='placing'], [data-fase='challenging']) .linea {
+    min-height: 0;
+  }
+  .mesa > .aviso-mesa {
+    position: fixed;
+    inset: 3.5rem 1rem auto;
+    z-index: 5;
+    margin: 0;
+  }
+  .mesa .plato,
+  .mesa .desafio {
+    grid-area: 2 / 1;
+  }
+  .mesa .guia {
+    grid-area: 3 / 1;
+    align-content: start;
+    min-height: 0;
+    overflow: auto;
+  }
+  .mesa .accion {
+    grid-row: 4;
+    padding-block: 0.35rem;
+  }
+  .placa {
+    padding-block: 0.15rem;
+  }
+  .placa p {
+    display: flex;
+    align-items: baseline;
+    gap: 0.4rem;
+  }
+  .plato {
+    padding-block: 0.5rem;
+  }
+  .plato .titular {
+    font-size: 1.15rem;
+  }
+  .tocadiscos {
+    width: 5.5rem;
+  }
+  .disco-galleta svg {
+    width: 1.2rem;
+    height: 1.2rem;
+  }
+  .disco-galleta {
+    font-size: 0.75rem;
+  }
+  /* Dos botones bajo la carta: el disco y la carta ceden lo justo. */
+  .con-compra .plato {
+    padding-block: 0.3rem;
+  }
+  .con-compra .tocadiscos {
+    width: 4.75rem;
+  }
+  .con-compra .disco-galleta {
+    font-size: 0.68rem;
+  }
+  .con-compra .guia {
+    gap: 0.4rem;
+  }
+  .con-compra .carta-oculta {
+    min-height: 3rem;
+  }
+  .accion .boton-principal,
+  .accion .boton {
+    min-height: 2.75rem;
+  }
+  .cartel {
+    width: 100%;
+    gap: 0.5rem;
+    padding-block: 0.6rem;
+  }
+  .cartel-botones > * {
+    flex: 0 1 auto;
+  }
+  .cartel-botones .boton,
+  .cartel-botones .boton-principal {
+    min-height: 3rem;
+  }
+  .cartel .titular {
+    font-size: 2.2rem;
+  }
+  .cartel-solucion {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 1.25rem;
+  }
+  .cartel-solucion .titular {
+    font-size: 1.4rem;
+  }
+  .entre-lineas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .inicio {
+    grid-template: minmax(0, 1fr) / minmax(0, 1.3fr) minmax(0, 1fr);
+  }
+  .portada {
+    order: 0;
+  }
+  .inicio-texto {
+    gap: 0.75rem;
+    padding: 1rem 0 1rem 1.25rem;
+  }
+  .inicio-letras {
+    font-size: min(10.5vw, 26dvh);
+  }
+  .inicio-edicion {
+    font-size: min(5.6vw, 14dvh);
+  }
+  .inicio-botones {
+    gap: 0.4rem 0.6rem;
+  }
+  .inicio-botones :is(.boton, .boton-principal) {
+    min-height: 2.75rem;
+    padding-inline: 1rem;
+    font-size: 1rem;
+  }
+  .inicio-botones .boton-plano {
+    min-height: 2.75rem;
+  }
+  .inicio-pausa {
+    left: auto;
+    right: 1rem;
+  }
+}
