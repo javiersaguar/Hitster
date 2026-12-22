@@ -21,6 +21,7 @@ export interface PackSong {
   artist: string;
   year: number;
   genre?: string;
+  fame?: number;
   titleAliases?: string[];
   artistAliases?: string[];
   intro: string;
@@ -89,6 +90,7 @@ async function main(): Promise<void> {
       artist: song.artist,
       year: song.year,
       ...(song.genre ? { genre: song.genre } : {}),
+      ...(song.fame !== undefined ? { fame: song.fame } : {}),
       ...(song.titleAliases?.length ? { titleAliases: song.titleAliases } : {}),
       ...(song.artistAliases?.length ? { artistAliases: song.artistAliases } : {}),
       intro: `audio/${row.intro_file}`,

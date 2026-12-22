@@ -2,14 +2,14 @@ import { ArrowLeftIcon, CheckIcon, PlusIcon, TrashIcon } from '@phosphor-icons/r
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import {
   GENRES, DEFAULT_CLIP_SECONDS, DEFAULT_HINT_SECONDS, DEFAULT_STARTING_CARDS, DEFAULT_TARGET_CARDS, MAX_CLIP_SECONDS,
-  MAX_STARTING_CARDS, MAX_TARGET_CARDS, MIN_CLIP_SECONDS, MIN_STARTING_CARDS, MIN_TARGET_CARDS,
+  MAX_FAME, MAX_STARTING_CARDS, MAX_TARGET_CARDS, MIN_CLIP_SECONDS, MIN_FAME, MIN_STARTING_CARDS, MIN_TARGET_CARDS,
 } from '@hitster/contracts';
 import { useClient } from '../componentes/Cliente';
 import { deliver } from '../partida/usePartida';
 import { Galleta } from '../componentes/Galleta';
 import { PruebaSonido } from '../componentes/PruebaSonido';
 import { Volumen } from '../componentes/Volumen';
-import type { AudioMode, CatalogInfo, Genre, PurchaseTiming, YearRange } from '../contrato/tipos';
+import type { AudioMode, CatalogInfo, FameRange, Genre, PurchaseTiming, YearRange } from '../contrato/tipos';
 import { BADGES } from '../marca';
 
 const MIN = 2;
@@ -25,6 +25,8 @@ export interface Setup {
   hintSeconds: number;
   /** `null` mientras salgan todos. Vacío si la mesa los ha desmarcado todos. */
   genres: Genre[] | null;
+  /** `null` mientras la mesa no acote lo conocidas que son. */
+  fame: FameRange | null;
   /** Cartas para ganar, contando las de salida. */
   targetCards: number;
   startingCards: number;
@@ -41,6 +43,7 @@ const initial: Setup = {
   clipSeconds: DEFAULT_CLIP_SECONDS,
   hintSeconds: DEFAULT_HINT_SECONDS,
   genres: null,
+  fame: null,
   targetCards: DEFAULT_TARGET_CARDS,
   startingCards: DEFAULT_STARTING_CARDS,
   purchaseTiming: 'between_turns',
@@ -73,6 +76,10 @@ const purchases: { value: PurchaseTiming; title: string; text: string }[] = [
 ];
 
 const cartas = (n: number) => `${n} ${n === 1 ? 'carta' : 'cartas'}`;
+
+/** Qué significa cada tramo del índice, para leerlo junto a las barras. */
+const fameText = (n: number) =>
+  n <= 2 ? 'casi nadie la recuerda' : n <= 4 ? 'para entendidos' : n <= 6 ? 'le suena a bastante gente' : n <= 8 ? 'muy conocida' : 'la conoce casi todo el mundo';
 
 /** Sin catálogo que consultar, el selector ofrece todos los años posibles. */
 const FALLBACK_SPAN: YearRange = { from: 1950, to: new Date().getFullYear() };
@@ -108,15 +115,22 @@ export function Configuracion({ previous, replacesSavedGame, onStart, onBack }: 
     Object.entries(counts ?? {})
       .filter(([year]) => !setup.years || (Number(year) >= range.from && Number(year) <= range.to))
       .reduce((total, [, count]) => total + count, 0);
-  const byGenre = (genre: Genre) => (catalog ? sumYears(catalog.byGenreYear[genre]) : null);
+  // Con el índice acotado, los recuentos salen de sus filas y no de las generales.
+  const sumFame = (genre?: Genre) =>
+    Object.entries(catalog?.byFame ?? {})
+      .filter(([value]) => setup.fame && Number(value) >= setup.fame.from && Number(value) <= setup.fame.to)
+      .flatMap(([, genres]) => (genre ? [genres[genre]] : Object.values(genres)))
+      .reduce((total, years) => total + sumYears(years), 0);
+  const byGenre = (genre: Genre) => (catalog ? (setup.fame ? sumFame(genre) : sumYears(catalog.byGenreYear[genre])) : null);
   const families = useMemo(() => {
     if (!catalog) return null;
-    if (setup.genres) return setup.genres.reduce((total, genre) => total + sumYears(catalog.byGenreYear[genre]), 0);
+    if (setup.genres) return setup.genres.reduce((total, genre) => total + (byGenre(genre) ?? 0), 0);
+    if (setup.fame) return sumFame();
     if (!setup.years || !Object.keys(catalog.byYear).length) return catalog.families;
     return sumYears(catalog.byYear);
-    // sumYears solo depende de los años, que ya están en la lista.
-  }, [catalog, setup.years, setup.genres, range.from, range.to]);
-  const narrowed = setup.years !== null || setup.genres !== null;
+    // Las sumas solo dependen de los años y del índice, que ya están en la lista.
+  }, [catalog, setup.years, setup.genres, setup.fame, range.from, range.to]);
+  const narrowed = setup.years !== null || setup.genres !== null || setup.fame !== null;
   // Con años elegidos también avisa de un rango vacío. Sin ellos, 0 es que no se pudo consultar.
   const shortCatalog = families !== null && (narrowed || families > 0) && families < warningSize;
   const noGenre = setup.genres?.length === 0;
@@ -135,6 +149,11 @@ export function Configuracion({ previous, replacesSavedGame, onStart, onBack }: 
       // El rango completo no se envía: así las canciones nuevas de otros años también entran.
       return { ...s, years: next.from === span.from && next.to === span.to ? null : next };
     });
+
+  const fame = setup.fame ?? { from: MIN_FAME, to: MAX_FAME };
+  const pickFame = (from: number, to: number) =>
+    // El tramo completo no se envía: así entran también las canciones sin índice.
+    setSetup((s) => ({ ...s, fame: from === MIN_FAME && to === MAX_FAME ? null : { from, to } }));
 
   useEffect(() => {
     let alive = true;
@@ -178,6 +197,7 @@ export function Configuracion({ previous, replacesSavedGame, onStart, onBack }: 
         ...(setup.mode === 'intro' ? { hintSeconds: setup.hintSeconds } : {}),
         ...(setup.years ? { years: setup.years } : {}),
         ...(setup.genres?.length ? { genres: setup.genres } : {}),
+        ...(setup.fame ? { fame: setup.fame } : {}),
       });
       if (!created.ok) return setError(created.error.message);
       const { id, version } = created.game;
@@ -330,6 +350,34 @@ export function Configuracion({ previous, replacesSavedGame, onStart, onBack }: 
             />
           )}
         </fieldset>
+        <fieldset className="config-segundos">
+          <legend>Cómo de conocidas</legend>
+          <Barra
+            id="fama-minimo"
+            label="Como mínimo"
+            min={MIN_FAME}
+            max={MAX_FAME}
+            value={fame.from}
+            text={String(fame.from)}
+            spoken={`${fame.from} de ${MAX_FAME}: ${fameText(fame.from)}`}
+            onChange={(from) => pickFame(from, Math.max(from, fame.to))}
+          />
+          <Barra
+            id="fama-maximo"
+            label="Como máximo"
+            min={MIN_FAME}
+            max={MAX_FAME}
+            value={fame.to}
+            text={String(fame.to)}
+            spoken={`${fame.to} de ${MAX_FAME}: ${fameText(fame.to)}`}
+            onChange={(to) => pickFame(Math.min(fame.from, to), to)}
+          />
+          <p className="nota" aria-live="polite">
+            {setup.fame
+              ? `${fame.from === fame.to ? `Solo ${fame.from}: ${fameText(fame.from)}` : `De ${fame.from} (${fameText(fame.from)}) a ${fame.to} (${fameText(fame.to)})`}.${families === null ? '' : ` ${thousands.format(families)} canciones.`}`
+              : 'Según lo conocidas que son en España: 0, casi nadie la recuerda; 10, la conoce casi todo el mundo.'}
+          </p>
+        </fieldset>
         <fieldset className="config-anios">
           <legend>De qué años</legend>
           <div className="anios">
@@ -353,7 +401,9 @@ export function Configuracion({ previous, replacesSavedGame, onStart, onBack }: 
                 ? `${thousands.format(families)} canciones de esos géneros${setup.years ? ` entre ${range.from} y ${range.to}` : ''}.`
                 : setup.years
                   ? `${thousands.format(families)} canciones entre ${range.from} y ${range.to}.`
-                  : `Todos los años: ${thousands.format(families)} canciones.`}
+                  : setup.fame
+                    ? `Todos los años, con ese grado de conocidas: ${thousands.format(families)} canciones.`
+                    : `Todos los años: ${thousands.format(families)} canciones.`}
           </p>
         </fieldset>
         <fieldset className="config-generos" aria-describedby={noGenre && checked ? 'error-generos' : undefined}>
@@ -396,7 +446,7 @@ export function Configuracion({ previous, replacesSavedGame, onStart, onBack }: 
         <p role={error ? 'alert' : 'status'} className={error ? 'campo-error' : undefined}>
           {error
             ?? (shortCatalog
-              ? `${setup.genres ? `Con esa selección hay ${families}` : setup.years ? `En esos años hay ${families}` : `Hay ${families}`} canciones. Con ${setup.teams.length} equipos conviene tener al menos ${warningSize} para que la partida no se quede corta.`
+              ? `${setup.genres || setup.fame ? `Con esa selección hay ${families}` : setup.years ? `En esos años hay ${families}` : `Hay ${families}`} canciones. Con ${setup.teams.length} equipos conviene tener al menos ${warningSize} para que la partida no se quede corta.`
               : replacesSavedGame
                 ? 'Al empezar se cierra la partida que teníais guardada.'
                 : `Cada equipo recibe 2 fichas y ${startingCards === 1 ? 'una carta' : cartas(startingCards)}. Gana el primero que reúna ${targetCards}.`)}

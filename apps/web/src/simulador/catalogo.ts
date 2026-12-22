@@ -8,6 +8,8 @@ export interface DemoSong {
   titleAliases?: string[];
   artistAliases?: string[];
   genre: string;
+  /** Lo conocida que es, de 0 a 10. */
+  fame: number;
 }
 
 const rows: [year: number, title: string, artist: string, titleAlias?: string, artistAlias?: string][] = [
@@ -137,12 +139,16 @@ export const demoSongs: readonly DemoSong[] = rows.map(([year, title, artist, ti
   titleAliases: titleAlias ? [titleAlias] : undefined,
   artistAliases: artistAlias ? [artistAlias] : undefined,
   genre: genreOf[artist]!,
+  // Reparto inventado, el mismo que fixtures/songs.ts.
+  fame: (i * 7) % 11,
 }));
 
 /** Canción que reparte el motor del navegador: la demo o la de un paquete sin conexión. */
-export interface CatalogSong extends Omit<DemoSong, 'genre'> {
+export interface CatalogSong extends Omit<DemoSong, 'genre' | 'fame'> {
   /** Sin género solo sale cuando la mesa deja todos los géneros. */
   genre?: string;
+  /** Sin índice solo sale cuando la mesa no lo acota. */
+  fame?: number;
   /** Ruta pública de la funda. Sin ella se usa la de la demo. */
   cover?: string;
 }

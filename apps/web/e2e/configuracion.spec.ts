@@ -82,6 +82,22 @@ test('la mesa elige las cartas y compra la canción que suena', async ({ page })
   await expect(page.getByRole('radio', { name: /^Mientras suena/ })).toBeChecked();
 });
 
+test('la mesa elige cómo de conocidas son las canciones', async ({ page }) => {
+  await prepare(page);
+  const mesa = new Mesa(page);
+  await page.goto('/');
+  await mesa.button('Crear partida').click();
+  await expect(page.getByText('Todos los años: 67 canciones.')).toBeVisible();
+  await page.getByLabel('Como máximo').fill('4');
+  // El mínimo empuja al máximo si lo pasa.
+  await page.getByLabel('Como mínimo').fill('6');
+  await expect(page.getByLabel('Como máximo')).toHaveValue('6');
+  await page.getByLabel('Como máximo').fill('10');
+  await expect(page.getByText(/^De 6 .* a 10 .* 30 canciones\.$/)).toBeVisible();
+  await mesa.button('Empezar').click();
+  await expect(page.getByText('Quedan 28 canciones en el mazo.')).toBeVisible();
+});
+
 test('la mesa marca los géneros que quiere oír', async ({ page }) => {
   await prepare(page);
   const mesa = new Mesa(page);

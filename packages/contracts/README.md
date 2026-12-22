@@ -48,6 +48,8 @@ La cookie `hitster_group` se establece en la primera creación. Para que el nave
 - `between_turns`, por defecto: `BuyCard` se acepta entre turnos, de cualquier equipo, y da una carta del mazo.
 - `during_song`: `BuyCard` se acepta del equipo del turno desde que la canción empieza a sonar hasta que confirma. Se queda esa canción ya colocada, sin desafíos ni ficha por acertarla. La fase pasa a `result` con `round.result.purchased` y `round.placement` a `null`.
 
+Con `fame: { from, to }` (enteros de 0 a 10) solo se juega con canciones cuyo índice de conocida en España caiga en ese tramo, ambos extremos incluidos. Sin el campo, o con `null`, entran todas, también las que no tienen índice. `GET /catalog` devuelve en `byFame` cuántas familias hay por índice, género y año.
+
 El equipo activo se sortea. La versión inicial es 1. Para reproducir la primera ronda, crear la partida, ejecutar `StartGame` y `StartTurn`, leer `round.main.ref` y servir la URL de audio.
 
 ## Recuperación y errores

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import {
-  DEFAULT_STARTING_CARDS, DEFAULT_TARGET_CARDS, GENRES, MAX_CLIP_SECONDS, MAX_STARTING_CARDS, MAX_TARGET_CARDS,
-  MIN_CLIP_SECONDS, MIN_STARTING_CARDS, MIN_TARGET_CARDS,
+  DEFAULT_STARTING_CARDS, DEFAULT_TARGET_CARDS, GENRES, MAX_CLIP_SECONDS, MAX_FAME, MAX_STARTING_CARDS, MAX_TARGET_CARDS,
+  MIN_CLIP_SECONDS, MIN_FAME, MIN_STARTING_CARDS, MIN_TARGET_CARDS,
   type Command, type CommandEnvelope, type CreateGameInput,
 } from './types.ts';
 
@@ -21,6 +21,9 @@ export const createGameSchema = z.strictObject({
   hintSeconds: z.number().int().min(MIN_CLIP_SECONDS).max(MAX_CLIP_SECONDS).optional(),
   genres: z.array(z.enum(GENRES)).min(1, 'Marcad al menos un género.').max(GENRES.length)
     .refine((list) => new Set(list).size === list.length, 'Hay un género repetido.')
+    .optional(),
+  fame: z.strictObject({ from: z.number().int().min(MIN_FAME).max(MAX_FAME), to: z.number().int().min(MIN_FAME).max(MAX_FAME) })
+    .refine((range) => range.from <= range.to, 'El mínimo de conocidas no puede pasar del máximo.')
     .optional(),
   targetCards: z.number().int().min(MIN_TARGET_CARDS).max(MAX_TARGET_CARDS).optional(),
   startingCards: z.number().int().min(MIN_STARTING_CARDS).max(MAX_STARTING_CARDS).optional(),

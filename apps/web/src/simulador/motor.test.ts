@@ -199,6 +199,21 @@ describe('géneros de la partida', () => {
   });
 });
 
+describe('canciones según lo conocidas que son', () => {
+  const teams = [{ name: 'Equipo 1', badge: 0 }, { name: 'Equipo 2', badge: 1 }];
+  it('solo reparte las del tramo elegido', () => {
+    const game = run(createState({ mode: 'intro', teams, fame: { from: 7, to: 10 } }, { id: 'p', seed: 3 }), { type: 'StartGame' });
+    const dealt = [...game.deck, ...game.teams.flatMap((team) => team.cards.map((card) => card.songId))];
+    const inside = demoSongs.filter((song) => song.fame >= 7).map((song) => song.id);
+    expect(dealt.sort()).toEqual([...inside].sort());
+    expect(toView(game).catalogFamilies).toBe(inside.length);
+  });
+
+  it('avisa si el tramo no da para una partida', () => {
+    expect(() => createState({ mode: 'intro', teams, fame: { from: 10, to: 10 } }, { id: 'p', seed: 3 })).toThrow(RuleError);
+  });
+});
+
 describe('ajustes de la mesa', () => {
   const custom = (extra: object) => run(createState({
     mode: 'intro', teams: [{ name: 'A', badge: 0 }, { name: 'B', badge: 1 }], ...extra,

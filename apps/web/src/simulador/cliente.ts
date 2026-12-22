@@ -47,14 +47,19 @@ export class SimulatedClient implements GameClient {
   async catalog(): Promise<CatalogInfo> {
     const byYear: Record<string, number> = {};
     const byGenreYear: Record<string, Record<string, number>> = {};
+    const byFame: CatalogInfo['byFame'] = {};
     const songs = catalogSongs();
     for (const song of songs) {
       byYear[song.year] = (byYear[song.year] ?? 0) + 1;
+      if (song.fame !== undefined) {
+        const years = ((byFame[song.fame] ??= {})[song.genre ?? ''] ??= {});
+        years[song.year] = (years[song.year] ?? 0) + 1;
+      }
       if (!song.genre) continue;
       const row = (byGenreYear[song.genre] ??= {});
       row[song.year] = (row[song.year] ?? 0) + 1;
     }
-    return { families: songs.length, byYear, byGenreYear };
+    return { families: songs.length, byYear, byGenreYear, byFame };
   }
 
   async createGame(input: CreateGameInput): Promise<CommandResult> {

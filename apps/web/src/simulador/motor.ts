@@ -14,6 +14,7 @@ import type {
   Command,
   CreateGameInput,
   ErrorCode,
+  FameRange,
   GameConfig,
   GameView,
   GapRef,
@@ -35,9 +36,12 @@ export const inYears = (song: { year: number }, years?: YearRange | null) =>
 export const inGenres = (song: { genre?: string }, genres?: readonly string[] | null) =>
   !genres || (!!song.genre && genres.includes(song.genre));
 
+export const inFame = (song: { fame?: number }, fame?: FameRange | null) =>
+  !fame || (song.fame !== undefined && song.fame >= fame.from && song.fame <= fame.to);
+
 /** Las canciones que puede repartir una configuración. */
-export const poolOf = (config: Pick<GameConfig, 'years' | 'genres'>) =>
-  catalogSongs().filter((s) => inYears(s, config.years) && inGenres(s, config.genres));
+export const poolOf = (config: Pick<GameConfig, 'years' | 'genres' | 'fame'>) =>
+  catalogSongs().filter((s) => inYears(s, config.years) && inGenres(s, config.genres) && inFame(s, config.fame));
 const FREE_REPLAYS = 1;
 
 interface Clip {
@@ -103,6 +107,7 @@ const defaultConfig: GameConfig = {
   purchaseTiming: 'between_turns',
   years: null,
   genres: null,
+  fame: null,
   clipSeconds: CLIP_MS / 1_000,
   hintSeconds: CLIP_MS / 1_000,
   startingTokens: 2,
@@ -138,19 +143,23 @@ export function createState(input: CreateGameInput, setup: SimSetup): SimState {
     ...defaultConfig,
     years,
     genres: input.genres?.length ? [...input.genres] : null,
+    fame: input.fame ? { ...input.fame } : null,
     clipSeconds: input.clipSeconds ?? defaultConfig.clipSeconds,
     hintSeconds: input.hintSeconds ?? defaultConfig.hintSeconds,
     targetCards: input.targetCards ?? defaultConfig.targetCards,
     startingCards: input.startingCards ?? defaultConfig.startingCards,
     purchaseTiming: input.purchaseTiming ?? defaultConfig.purchaseTiming,
   };
+  if (config.fame && config.fame.from > config.fame.to) {
+    throw new RuleError('invalid_setup', 'El mínimo de conocidas no puede pasar del máximo.');
+  }
   if (config.startingCards < 1 || config.startingCards >= config.targetCards) {
     throw new RuleError('invalid_setup', 'Las cartas de salida tienen que ser menos que las de ganar.');
   }
   const pool = poolOf(config);
   if (pool.length < input.teams.length * config.startingCards + config.targetCards - config.startingCards) {
-    throw new RuleError('deck_empty', years || config.genres
-      ? `Con esos ${config.genres ? (years ? 'años y géneros' : 'géneros') : 'años'} solo hay ${pool.length} canciones. Ampliad la selección.`
+    throw new RuleError('deck_empty', years || config.genres || config.fame
+      ? `Con esa selección solo hay ${pool.length} canciones. Ampliadla.`
       : 'El mazo es demasiado pequeño para que un equipo llegue a la meta.');
   }
 
@@ -575,7 +584,7 @@ export function toView(state: SimState): GameView {
     teams: state.teams.map((t) => ({ ...t, cards: t.cards.map(toCardView) })),
     activeTeamId: state.teams[state.turn]!.id,
     deckRemaining: state.deck.length,
-    catalogFamilies: poolOf({ ...state.config, genres: state.config.genres ?? null }).length,
+    catalogFamilies: poolOf(configOf(state)).length,
     purchasedThisWindow: state.purchasedThisWindow,
     lastPurchase: state.lastPurchase && {
       teamId: state.lastPurchase.teamId,

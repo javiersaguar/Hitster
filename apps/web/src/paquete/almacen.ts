@@ -19,6 +19,7 @@ export interface PackSong {
   artist: string;
   year: number;
   genre?: string;
+  fame?: number;
   titleAliases?: string[];
   artistAliases?: string[];
   /** Rutas dentro del paquete, como `audio/<revisión>-intro.mp3`. */

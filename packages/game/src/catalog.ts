@@ -1,4 +1,4 @@
-import type { Genre, YearRange } from '@hitster/contracts';
+import type { FameRange, Genre, YearRange } from '@hitster/contracts';
 
 export interface Song {
   id: string;
@@ -12,6 +12,8 @@ export interface Song {
   cover?: string;
   /** Género editorial. Las canciones sin él solo salen cuando entran todos. */
   genre?: string;
+  /** Lo conocida que es en España, de 0 a 10. Sin índice solo sale cuando entran todas. */
+  fame?: number;
 }
 
 /** Familias mínimas de aviso: equipos × salida + 3 × (objetivo − salida). */
@@ -28,15 +30,19 @@ export const inYears = (song: Pick<Song, 'year'>, years?: YearRange | null) =>
 export const inGenres = (song: Pick<Song, 'genre'>, genres?: readonly Genre[] | null) =>
   !genres || (!!song.genre && (genres as readonly string[]).includes(song.genre));
 
+export const inFame = (song: Pick<Song, 'fame'>, fame?: FameRange | null) =>
+  !fame || (song.fame !== undefined && song.fame >= fame.from && song.fame <= fame.to);
+
 export function familyCount(
   catalog: Catalog,
   eligible?: ReadonlySet<string>,
   years?: YearRange | null,
   genres?: readonly Genre[] | null,
+  fame?: FameRange | null,
 ): number {
   const families = new Set<string>();
   for (const song of catalog.values()) {
-    if ((!eligible || eligible.has(song.id)) && inYears(song, years) && inGenres(song, genres)) families.add(song.familyId);
+    if ((!eligible || eligible.has(song.id)) && inYears(song, years) && inGenres(song, genres) && inFame(song, fame)) families.add(song.familyId);
   }
   return families.size;
 }
@@ -64,6 +70,17 @@ export function familiesByGenreYear(songs: Iterable<Song>): Record<string, Recor
   for (const { genre, year } of firstOfFamily(songs)) {
     if (!genre) continue;
     const row = (counts[genre] ??= {});
+    row[year] = (row[year] ?? 0) + 1;
+  }
+  return counts;
+}
+
+/** Familias por índice de conocida, género y año. Las que no tienen índice no aparecen. */
+export function familiesByFame(songs: Iterable<Song>): Record<string, Record<string, Record<string, number>>> {
+  const counts: Record<string, Record<string, Record<string, number>>> = {};
+  for (const { fame, genre = '', year } of firstOfFamily(songs)) {
+    if (fame === undefined) continue;
+    const row = ((counts[fame] ??= {})[genre] ??= {});
     row[year] = (row[year] ?? 0) + 1;
   }
   return counts;

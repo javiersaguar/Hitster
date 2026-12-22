@@ -132,5 +132,7 @@ export const demoSongs: readonly Song[] = rows.map(([year, title, artist, titleA
     artistAliases: artistAlias ? [artistAlias] : undefined,
     cover: `/caratulas/${id}.svg`,
     genre: genreOf[artist],
+    // Reparto inventado para probar el índice de conocidas.
+    fame: (i * 7) % 11,
   };
 });

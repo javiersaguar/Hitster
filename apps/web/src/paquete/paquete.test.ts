@@ -18,7 +18,7 @@ describe('paquete sin conexión', () => {
   const catalog = {
     version: 1,
     created: '2026-12-21T12:00:00.000Z',
-    songs: [{ id: 'abc', title: 'Canción', artist: 'Grupo', year: 1984, genre: 'Pop', intro: 'audio/abc-intro.mp3', iconic: 'audio/abc-iconic.mp3', cover: 'covers/abc-cover.jpg' }],
+    songs: [{ id: 'abc', title: 'Canción', artist: 'Grupo', year: 1984, genre: 'Pop', fame: 7, intro: 'audio/abc-intro.mp3', iconic: 'audio/abc-iconic.mp3', cover: 'covers/abc-cover.jpg' }],
   };
   const audio = Buffer.alloc(1300, 7);
   const tar = Buffer.concat([
@@ -51,7 +51,7 @@ describe('paquete sin conexión', () => {
 
   it('valida el catálogo y da a las fundas su ruta pública', () => {
     const parsed = parseCatalog(JSON.stringify(catalog));
-    expect(packSongs(parsed)).toEqual([{ id: 'abc', title: 'Canción', artist: 'Grupo', year: 1984, genre: 'Pop', cover: '/paquete/covers/abc-cover.jpg' }]);
+    expect(packSongs(parsed)).toEqual([{ id: 'abc', title: 'Canción', artist: 'Grupo', year: 1984, genre: 'Pop', fame: 7, cover: '/paquete/covers/abc-cover.jpg' }]);
     expect(() => parseCatalog('{"version":1,"songs":[{"id":"x","title":"t","artist":"a","year":1,"intro":"../../etc","iconic":"audio/x.mp3"}]}')).toThrow();
     expect(() => parseCatalog('{"songs":[]}')).toThrow('no es un paquete');
   });

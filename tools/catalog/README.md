@@ -23,6 +23,7 @@ El importador trabaja con archivos locales MP3, FLAC o WAV cuya procedencia y us
       "genre": "Pop",
       "language": "es",
       "artistCountry": "ES",
+      "fame": 7,
       "familyFriendly": true,
       "iconicStartMs": 42000
     }
@@ -39,7 +40,7 @@ npm run catalog:import -- --retire artista-cancion
 
 El segmento inicial empieza en `introStartMs`, o en 0:00 si falta, para saltar el silencio del principio. El corte icónico se elige a partir de los primeros diez segundos para que aporte una pista adicional. Ambas salidas duran 30 s, o lo que quede hasta el final del archivo si es menos (nunca menos de 10 s), con margen de codificación de ±100 ms. Se nivelan con FFmpeg a −16 LUFS y llevan un fundido de 10 ms al principio y al final para que el corte no chasquee. La mesa elige al configurar cuántos segundos suenan (de 1 a 30) y el reproductor corta ahí. Escuchar el resultado al revisar el lote.
 
-`coverFile` apunta a una imagen JPG, PNG o WebP de la biblioteca. El importador recorta su centro en un cuadrado de 320 px y la guarda junto a los cortes como `<revisión>-cover.jpg`. La API la sirve en `/covers/` y la carta la muestra al destaparse. `genre` y `language` son opcionales: una canción sin género solo sale cuando la mesa deja todos los géneros.
+`coverFile` apunta a una imagen JPG, PNG o WebP de la biblioteca. El importador recorta su centro en un cuadrado de 320 px y la guarda junto a los cortes como `<revisión>-cover.jpg`. La API la sirve en `/covers/` y la carta la muestra al destaparse. `genre` y `language` son opcionales: una canción sin género solo sale cuando la mesa deja todos los géneros. `fame`, también opcional, dice de 0 a 10 lo conocida que es la canción en España: sin él, la canción solo sale cuando la mesa no acota ese tramo.
 
 `--jobs` indica cuántos archivos se analizan y cortan a la vez (4 por defecto). Con `--skip-invalid`, una canción con problemas se anota en `skipped` y el resto del lote se publica. Una revisión ya publicada con sus cortes no se vuelve a renderizar.
 

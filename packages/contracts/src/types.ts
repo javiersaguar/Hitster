@@ -138,6 +138,15 @@ export const GENRES = [
 ] as const;
 export type Genre = (typeof GENRES)[number];
 
+/** Índice de lo conocida que es una canción en España: 0, casi nadie; 10, casi todo el mundo. */
+export const MIN_FAME = 0;
+export const MAX_FAME = 10;
+/** Tramo del índice que puede salir, ambos incluidos. */
+export interface FameRange {
+  from: number;
+  to: number;
+}
+
 /** Segundos que puede sonar cada corte, en saltos de uno. */
 export const MIN_CLIP_SECONDS = 1;
 export const MAX_CLIP_SECONDS = 30;
@@ -172,6 +181,8 @@ export interface GameConfig {
   hintSeconds: number;
   /** `null` cuando salen todos, también las canciones sin género asignado. */
   genres: Genre[] | null;
+  /** `null` cuando salen todas, también las canciones sin índice. */
+  fame: FameRange | null;
   startingTokens: number;
   maxTokens: number;
   costs: { purchase: number; challenge: number; hint: number };
@@ -255,6 +266,8 @@ export interface CreateGameInput {
   hintSeconds?: number;
   /** Sin géneros, salen todos. */
   genres?: Genre[];
+  /** Sin tramo, salen canciones más y menos conocidas. */
+  fame?: FameRange;
   /** Por defecto, `DEFAULT_TARGET_CARDS`. */
   targetCards?: number;
   /** Por defecto, `DEFAULT_STARTING_CARDS`. Tiene que ser menor que `targetCards`. */
@@ -270,4 +283,6 @@ export interface CatalogInfo {
   byYear: Record<string, number>;
   /** Familias elegibles por género y año, para contar las de una selección. */
   byGenreYear: Record<string, Record<string, number>>;
+  /** Familias elegibles por índice de conocida, género y año. Las que no tienen género van en `''`. */
+  byFame: Record<string, Record<string, Record<string, number>>>;
 }

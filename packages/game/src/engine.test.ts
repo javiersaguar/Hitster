@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { AudioMode, Command } from '@hitster/contracts';
 import { demoSongs } from '../../../fixtures/songs.ts';
 import { buildDeck, draw } from './deck.ts';
-import { apply, createState, newlyExposed, resolveClip, toView, type GameState } from './engine.ts';
-import { catalogWarningSize, familiesByGenreYear, familiesByYear } from './catalog.ts';
+import { apply, createState, newlyExposed, resolveClip, RuleError, toView, type GameState } from './engine.ts';
+import { catalogWarningSize, familiesByFame, familiesByGenreYear, familiesByYear } from './catalog.ts';
 import { gapsOf } from './gaps.ts';
 
 const catalog = new Map(demoSongs.map((song) => [song.id, song]));
@@ -376,6 +376,23 @@ describe('años y segundos de la partida', () => {
     expect(view(game).config.genres).toEqual([...genres]);
     expect(view(game).catalogFamilies).toBe(inside.length);
     expect(createState({ mode: 'intro', teams }, { id: 'game', seed: 782, songs }).deck.ids).toHaveLength(songs.length);
+  });
+
+  it('solo reparte y saca canciones del tramo de conocidas elegido', () => {
+    // Una canción sin índice no sale cuando la mesa lo acota.
+    const songs = demoSongs.map((song, i) => (i === 0 ? { ...song, fame: undefined } : song));
+    const inside = songs.filter((song) => song.fame !== undefined && song.fame >= 6 && song.fame <= 9);
+    const game = run(
+      createState({ mode: 'intro', teams, fame: { from: 6, to: 9 } }, { id: 'game', seed: 782, songs }),
+      { type: 'StartGame' },
+    );
+    const dealt = [...game.deck.ids, ...game.teams.flatMap((team) => team.cards.map((card) => card.songId))];
+    expect(dealt.sort()).toEqual(inside.map((song) => song.id).sort());
+    expect(view(game).config.fame).toEqual({ from: 6, to: 9 });
+    expect(view(game).catalogFamilies).toBe(inside.length);
+    const counted = Object.values(familiesByFame(songs)).flatMap((genres) => Object.values(genres).flatMap((row) => Object.values(row)));
+    expect(counted.reduce((a, b) => a + b, 0)).toBe(songs.length - 1);
+    expect(() => createState({ mode: 'intro', teams, fame: { from: 7, to: 3 } }, { id: 'game', seed: 1, songs })).toThrow(RuleError);
   });
 
   it('cuenta las familias de cada año', () => {

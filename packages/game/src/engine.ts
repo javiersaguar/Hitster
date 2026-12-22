@@ -20,7 +20,7 @@ import type {
   TokenMovement,
 } from '@hitster/contracts';
 import { createRandom } from './random.ts';
-import { familyCount, inGenres, inYears, minimumDeck, requireSong, type Catalog, type Song } from './catalog.ts';
+import { familyCount, inFame, inGenres, inYears, minimumDeck, requireSong, type Catalog, type Song } from './catalog.ts';
 import { buildDeck, draw, pruneDeck, type Deck } from './deck.ts';
 import { matches } from './answers.ts';
 
@@ -87,6 +87,7 @@ const defaultConfig: GameConfig = {
   purchaseTiming: 'between_turns',
   years: null,
   genres: null,
+  fame: null,
   clipSeconds: CLIP_MS / 1_000,
   hintSeconds: CLIP_MS / 1_000,
   startingTokens: 2,
@@ -116,12 +117,16 @@ export function createState(input: CreateGameInput, setup: Setup): GameState {
     ...defaultConfig,
     years,
     genres: input.genres?.length ? [...input.genres] : null,
+    fame: input.fame ? { ...input.fame } : null,
     clipSeconds: input.clipSeconds ?? defaultConfig.clipSeconds,
     hintSeconds: input.hintSeconds ?? defaultConfig.hintSeconds,
     targetCards: input.targetCards ?? defaultConfig.targetCards,
     startingCards: input.startingCards ?? defaultConfig.startingCards,
     purchaseTiming: input.purchaseTiming ?? defaultConfig.purchaseTiming,
   };
+  if (config.fame && config.fame.from > config.fame.to) {
+    throw new RuleError('invalid_setup', 'El mínimo de conocidas no puede pasar del máximo.');
+  }
   if (config.startingCards < 1 || config.startingCards >= config.targetCards) {
     throw new RuleError('invalid_setup', 'Las cartas de salida tienen que ser menos que las de ganar.');
   }
@@ -141,7 +146,7 @@ export function createState(input: CreateGameInput, setup: Setup): GameState {
       cards: [],
     })),
     turn: Math.floor(random() * input.teams.length),
-    deck: buildDeck(setup.songs.filter((song) => inYears(song, years) && inGenres(song, config.genres)), setup.recent ?? [], setup.seed, years),
+    deck: buildDeck(setup.songs.filter((song) => inYears(song, years) && inGenres(song, config.genres) && inFame(song, config.fame)), setup.recent ?? [], setup.seed, years),
     tokenMovements: [],
     purchasedThisWindow: [],
     lastPurchase: null,
@@ -546,7 +551,7 @@ export function toView(state: GameState, catalog: Catalog, eligible?: ReadonlySe
     teams: state.teams.map((t) => ({ ...t, cards: t.cards.map(cardView) })),
     activeTeamId: state.teams[state.turn]!.id,
     deckRemaining: eligible ? state.deck.ids.filter((id) => eligible.has(id)).length : state.deck.ids.length,
-    catalogFamilies: familyCount(catalog, eligible, config.years, config.genres),
+    catalogFamilies: familyCount(catalog, eligible, config.years, config.genres, config.fame),
     purchasedThisWindow: state.purchasedThisWindow,
     lastPurchase: state.lastPurchase && {
       teamId: state.lastPurchase.teamId,

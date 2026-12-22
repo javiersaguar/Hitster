@@ -1,6 +1,7 @@
 import { realpath, stat } from 'node:fs/promises';
 import { extname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { z } from 'zod';
+import { MAX_FAME, MIN_FAME } from '../../packages/contracts/src/types.ts';
 
 const text = z.string().trim().min(1).max(400);
 const familyId = z.string().regex(/^[a-z0-9][a-z0-9_-]{0,127}$/);
@@ -17,6 +18,8 @@ export const entrySchema = z.strictObject({
   releaseSource: text,
   /** Sin género la canción solo sale cuando la mesa deja todos los géneros. */
   genre: text.optional(),
+  /** Lo conocida que es en España, de 0 a 10. Sin él solo sale cuando la mesa no acota el índice. */
+  fame: z.number().int().min(MIN_FAME).max(MAX_FAME).optional(),
   language: text.optional(),
   artistCountry: z.string().regex(/^[A-Z]{2}$/).optional(),
   familyFriendly: z.boolean(),
