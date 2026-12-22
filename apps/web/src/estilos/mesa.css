@@ -787,6 +787,7 @@
   gap: clamp(1.5rem, 4vw, 4rem);
 }
 .resultado-funda {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
@@ -809,7 +810,7 @@
   margin-bottom: 0.55rem;
 }
 .resultado-funda b {
-  font: 800 clamp(3.2rem, 10vh, 5.2rem) / 0.9 var(--titular);
+  font: 800 min(clamp(3.2rem, 10vh, 5.2rem), 40cqi) / 0.9 var(--titular);
   letter-spacing: -0.04em;
   font-variant-numeric: tabular-nums;
 }
@@ -1480,7 +1481,7 @@
     aspect-ratio: 16 / 9;
   }
   .resultado-funda b {
-    font-size: 6.4rem;
+    font-size: min(6.4rem, 40cqi);
   }
 }
 
