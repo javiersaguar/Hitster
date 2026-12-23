@@ -40,8 +40,10 @@ export function BotonMandos({ teams = [], className = 'boton-plano' }: { teams?:
     if (!open || !host) return;
     let alive = true;
     void controllerUrl(host.open()).then((next) => alive && setUrl(next));
+    host.attend(true);
     return () => {
       alive = false;
+      host.attend(false);
     };
   }, [open, host]);
 
@@ -79,12 +81,12 @@ export function BotonMandos({ teams = [], className = 'boton-plano' }: { teams?:
           <ul className="mandos-lista">
             {state.controllers.map((controller) => (
               <li key={controller.id}>
-                <DeviceMobileIcon aria-hidden /> <b>{controller.name}</b> <span>{seatLabel(controller.seat, teams)}</span>
+                <DeviceMobileIcon aria-hidden /> <b>{controller.name}</b> <span>{seatLabel(controller.seat, teams)}{controller.relayed && ', por internet'}</span>
               </li>
             ))}
           </ul>
         )}
-        <p className="nota">Los móviles tienen que estar en la misma wifi que esta pantalla.</p>
+        <p className="nota">Mejor con los móviles en la misma wifi que esta pantalla: responden al instante.</p>
       </div>
     </Dialogo>
   );

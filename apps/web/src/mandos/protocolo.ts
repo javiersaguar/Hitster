@@ -17,9 +17,10 @@ export type Call =
   | { method: 'getGame'; gameId: string }
   | { method: 'getCurrentGame' }
   | { method: 'send'; gameId: string; envelope: CommandEnvelope }
+  | { method: 'cover'; path: string }
   | { method: 'reportAnswer'; gameId: string; report: { roundId: string; field: 'artist' | 'title' } };
 
-export type CallResult = CommandResult | CatalogInfo | GameView | null;
+export type CallResult = CommandResult | CatalogInfo | GameView | string | null;
 
 /** Un mando toca el disco del anfitrión. */
 export type PlayerIntent =

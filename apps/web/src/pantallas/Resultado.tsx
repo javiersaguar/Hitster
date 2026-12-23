@@ -1,9 +1,9 @@
 import { CheckCircleIcon, CoinsIcon, HandPalmIcon, ProhibitIcon } from '@phosphor-icons/react';
 import { useRef, useState } from 'react';
-import { coverUrl } from '../caratulas';
 import { AvisoRespuesta } from '../componentes/AvisoRespuesta';
 import { Confeti } from '../componentes/Confeti';
 import { FichaIcono, Precio, fichas } from '../componentes/Ficha';
+import { Funda } from '../componentes/Funda';
 import { Linea } from '../componentes/Linea';
 import { Titular } from '../componentes/Titular';
 import { anotarSalida } from '../componentes/Vuelo';
@@ -46,7 +46,6 @@ export function Resultado({ game, round, result, session, onFinish }: Props) {
     if (!ok) setAwardError('No se ha podido sumar la ficha.');
   };
 
-  const cover = coverUrl(card);
   const sleeve = useRef<HTMLDivElement>(null);
   const next = async () => {
     if (result.awardedTo) anotarSalida({ card, from: sleeve.current!.getBoundingClientRect() });
@@ -58,7 +57,7 @@ export function Resultado({ game, round, result, session, onFinish }: Props) {
       <div className="cartel cartel-solucion" data-tono={tone}>
         {result.placementCorrect && <Confeti tone="acierto" />}
         <div ref={sleeve} className="resultado-funda">
-          {cover && <img className="resultado-caratula" src={cover} alt="" />}
+          <Funda card={card} className="resultado-caratula" />
           <b>{card.year}</b>
           <strong>{card.title}</strong>
           <span>{card.artist}</span>

@@ -1,7 +1,7 @@
 import { chooseClip, currentPlayer } from '../audio/useReproductor';
 import type { GameClient } from '../contrato/cliente';
 import type { CatalogInfo, CommandEnvelope, CommandResult, CreateGameInput, GameView } from '../contrato/tipos';
-import { listen, newRoom, type Link } from './enlace';
+import { listen, newRoom, type Link, type Listener } from './enlace';
 import { playerRefusal, refusal, type Call, type CallResult, type Seat, type ToController, type ToHost } from './protocolo';
 
 /**
@@ -82,6 +82,27 @@ export interface Controller {
   id: number;
   name: string;
   seat: Seat;
+  /** Habla por internet porque la wifi no deja el canal directo. */
+  relayed: boolean;
+}
+
+const COVER_SIZE = 240;
+
+/** Una carátula del paquete reducida, para mandarla al mando sin gastar de más. */
+async function miniature(path: string): Promise<string | null> {
+  if (!/^\/paquete\/covers\/[\w-]+\.jpg$/.test(path)) return null;
+  try {
+    const response = await fetch(path);
+    if (!response.ok) return null;
+    const image = await createImageBitmap(await response.blob());
+    const canvas = document.createElement('canvas');
+    const side = Math.min(image.width, image.height);
+    canvas.width = canvas.height = Math.min(side, COVER_SIZE);
+    canvas.getContext('2d')!.drawImage(image, (image.width - side) / 2, (image.height - side) / 2, side, side, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL('image/jpeg', 0.72);
+  } catch {
+    return null;
+  }
 }
 
 export interface HostState {
@@ -98,7 +119,7 @@ export class Host {
   private state: HostState = { room: null, controllers: [], error: null };
   private listeners = new Set<() => void>();
   private links = new Map<Link, Controller>();
-  private stop: (() => void) | null = null;
+  private listener: Listener | null = null;
   private next = 1;
 
   constructor(private readonly client: SharedClient) {
@@ -118,14 +139,19 @@ export class Host {
   open(): string {
     if (this.state.room) return this.state.room;
     const room = newRoom();
-    this.stop = listen(room, (link) => this.add(link), (error) => this.update({ error }));
+    this.listener = listen(room, (link) => this.add(link), (error) => this.update({ error }));
     this.update({ room, error: null });
     return room;
   }
 
+  /** La ventana del QR está abierta: los mandos que lleguen entran enseguida. */
+  attend(attentive: boolean): void {
+    this.listener?.attend(attentive);
+  }
+
   close(): void {
-    this.stop?.();
-    this.stop = null;
+    this.listener?.close();
+    this.listener = null;
     for (const link of this.links.keys()) link.close();
     this.update({ room: null });
   }
@@ -144,7 +170,7 @@ export class Host {
   }
 
   private add(link: Link): void {
-    const controller: Controller = { id: this.next++, name: `Mando ${this.links.size + 1}`, seat: { kind: 'table' } };
+    const controller: Controller = { id: this.next++, name: `Mando ${this.links.size + 1}`, seat: { kind: 'table' }, relayed: link.relayed };
     this.links.set(link, controller);
     this.sync();
     link.onClose(() => {
@@ -194,6 +220,8 @@ export class Host {
         return client.getGame(call.gameId);
       case 'getCurrentGame':
         return client.getCurrentGame();
+      case 'cover':
+        return miniature(call.path);
       case 'reportAnswer':
         return client.reportAnswer(call.gameId, call.report);
       case 'send': {

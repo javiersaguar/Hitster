@@ -1,7 +1,8 @@
 import { EventEmitter } from 'node:events';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { describe, expect, it } from 'vitest';
-import { createSignalStore } from '../../servidor/senales';
+import { memoryMailbox, redisMailbox } from '../../servidor/buzon';
+import { createSignalStore, signalFetch } from '../../servidor/senales';
 import type { Command, GameView } from '../contrato/tipos';
 import { playerRefusal, refusal } from './protocolo';
 
@@ -62,9 +63,9 @@ describe('servidor de señales', () => {
     expect((await call(store, 'PUT', '/salaprueba1')).status).toBe(204);
     expect((await call(store, 'POST', '/salaprueba1/offers', { peer, sdp: 'oferta' })).status).toBe(204);
     const offers = await call(store, 'GET', '/salaprueba1/offers?since=0');
-    expect(offers.json).toEqual([{ n: 1, peer, sdp: 'oferta' }]);
+    expect(offers.json).toEqual([{ id: '1', peer, sdp: 'oferta' }]);
     expect((await call(store, 'GET', '/salaprueba1/offers?since=1')).json).toEqual([]);
-    expect((await call(store, 'GET', `/salaprueba1/answers/${peer}`)).status).toBe(404);
+    expect((await call(store, 'GET', `/salaprueba1/answers/${peer}`)).status).toBe(204);
     expect((await call(store, 'PUT', `/salaprueba1/answers/${peer}`, { sdp: 'respuesta' })).status).toBe(204);
     expect((await call(store, 'GET', `/salaprueba1/answers/${peer}`)).json).toEqual({ sdp: 'respuesta' });
   });
@@ -76,6 +77,44 @@ describe('servidor de señales', () => {
     await call(store, 'PUT', '/salaprueba2');
     expect((await call(store, 'POST', '/salaprueba2/offers', { peer: 'x', sdp: 'o' })).status).toBe(400);
     now = 3 * 60 * 60 * 1000;
-    expect((await call(store, 'GET', '/salaprueba2/offers')).status).toBe(404);
+    expect((await call(store, 'POST', '/salaprueba2/offers', { peer: 'a1b2c3d4e5f60718', sdp: 'o' })).status).toBe(404);
+  });
+
+  it('lleva mensajes en los dos sentidos cuando no hay canal directo', async () => {
+    const store = createSignalStore();
+    const peer = 'a1b2c3d4e5f60718';
+    expect((await call(store, 'POST', `/salaprueba3/relay/${peer}`, { messages: [1] })).status).toBe(404);
+    await call(store, 'PUT', '/salaprueba3');
+    expect((await call(store, 'POST', `/salaprueba3/relay/${peer}`, { messages: [{ t: 'hola' }] })).status).toBe(204);
+    expect((await call(store, 'GET', '/salaprueba3/offers')).json).toEqual([{ id: '1', peer, messages: [{ t: 'hola' }] }]);
+    await call(store, 'PUT', `/salaprueba3/relay/${peer}`, { messages: ['a'] });
+    await call(store, 'PUT', `/salaprueba3/relay/${peer}`, { messages: ['b'] });
+    const first = (await call(store, 'GET', `/salaprueba3/relay/${peer}`)).json as { id: string; messages: string[] }[];
+    expect(first.map((row) => row.messages)).toEqual([['a'], ['b']]);
+    expect((await call(store, 'GET', `/salaprueba3/relay/${peer}?since=${first[0]!.id}`)).json).toEqual([first[1]]);
+  });
+
+  it('en Vercel entiende la ruta reescrita y avisa si falta la base de datos', async () => {
+    const handle = signalFetch(memoryMailbox());
+    const at = (path: string, init?: RequestInit) => handle(new Request(`https://ejemplo.test/api/signal?ruta=${path}`, init));
+    expect((await at('salaprueba4', { method: 'PUT' })).status).toBe(204);
+    expect((await at('salaprueba4/offers', { method: 'POST', body: '{"peer":"a1b2c3d4e5f60718","sdp":"o"}' })).status).toBe(204);
+    expect(await (await at('salaprueba4/offers&since=')).json()).toEqual([{ id: '1', peer: 'a1b2c3d4e5f60718', sdp: 'o' }]);
+    expect((await signalFetch(null)(new Request('https://ejemplo.test/api/signal?ruta=salaprueba4', { method: 'PUT' }))).status).toBe(503);
+  });
+
+  it('habla con Redis por streams y no crea salas al escribir en una que no existe', async () => {
+    const sent: unknown[] = [];
+    const replies = [[{ result: null }], [{ result: [['5-0', ['d', '']], ['6-0', ['d', 'hola']]] }]];
+    const box = redisMailbox('https://redis.test/', 'clave', (async (_url: string, init: RequestInit) => {
+      sent.push(...(JSON.parse(String(init.body)) as unknown[]));
+      return Response.json(replies.shift());
+    }) as unknown as typeof fetch);
+    expect(await box.append('sala:x', 'hola', true)).toBe(false);
+    expect(await box.read('sala:x', '4-0')).toEqual([{ id: '6-0', data: 'hola' }]);
+    expect(sent).toEqual([
+      ['XADD', 'sala:x', 'NOMKSTREAM', 'MAXLEN', '~', 400, '*', 'd', 'hola'],
+      ['XRANGE', 'sala:x', '(4-0', '+', 'COUNT', 100],
+    ]);
   });
 });

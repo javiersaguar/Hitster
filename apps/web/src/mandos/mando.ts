@@ -119,6 +119,11 @@ export class RemoteClient implements GameClient {
     return (await this.call({ method: 'send', gameId, envelope }).catch(lost)) as CommandResult;
   }
 
+  /** Carátula en miniatura: las del paquete de canciones solo las tiene la pantalla. */
+  async cover(path: string): Promise<string | null> {
+    return (await this.call({ method: 'cover', path })) as string | null;
+  }
+
   /** El mando nunca descarga audio: suena en la pantalla. */
   async clipUrl(): Promise<string> {
     return '';

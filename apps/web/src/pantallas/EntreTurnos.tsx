@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import { coverUrl } from '../caratulas';
+import { Funda } from '../componentes/Funda';
 import { DialogoCompra } from '../componentes/DialogoCompra';
 import { fichas, Fichas, Precio } from '../componentes/Ficha';
 import { Galleta } from '../componentes/Galleta';
@@ -76,7 +76,7 @@ export function EntreTurnos({ game, session }: { game: GameView; session: GameSe
                       data-carta={card.id}
                       className={clsx(card.id === bought?.card.id && 'es-nueva', card.id === flight?.card.id && 'es-llegando')}
                       title={`${card.title}, ${card.artist}`}>
-                      {coverUrl(card) && <img src={coverUrl(card)!} alt="" />}
+                      <Funda card={card} />
                       {card.year}
                       <span className="solo-lector">
                         , {card.title}, {card.artist}

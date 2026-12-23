@@ -2,6 +2,7 @@ import { DeviceMobileIcon, UsersThreeIcon } from '@phosphor-icons/react';
 import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import { App } from '../App';
 import { forwardClipChoice, replacePlayer } from '../audio/useReproductor';
+import { askCoversWith } from '../caratulas';
 import { seatLabel } from '../componentes/Mandos';
 import { badgeColor } from '../marca';
 import { connectToHost, type Link } from '../mandos/enlace';
@@ -63,6 +64,7 @@ export function Mando({ room }: { room: string }) {
         replacePlayer(player);
         forwardClipChoice((roundId, clip, play) => player.choose(roundId, clip, play));
         const client = new RemoteClient(open, welcome, player, setNotice);
+        askCoversWith((path) => client.cover(path));
         open.onClose(() => !cancelled && setStatus({ kind: 'lost', client }));
         setStatus({ kind: 'connected', client });
       } catch (error) {
@@ -74,6 +76,20 @@ export function Mando({ room }: { room: string }) {
       link?.close();
     };
   }, [room, attempt]);
+
+  // El móvil se bloquea o cambia de red a menudo: en cuanto se vuelve a mirar, se reconecta solo.
+  const broken = status.kind === 'lost' || status.kind === 'failed';
+  const dropped = status.kind === 'lost';
+  useEffect(() => {
+    if (!broken) return;
+    const retry = () => !document.hidden && connect();
+    document.addEventListener('visibilitychange', retry);
+    const timer = dropped ? setTimeout(retry, 800) : undefined;
+    return () => {
+      document.removeEventListener('visibilitychange', retry);
+      clearTimeout(timer);
+    };
+  }, [broken, dropped, connect]);
 
   const client = status.kind === 'connected' || status.kind === 'lost' ? status.client : null;
 
@@ -108,7 +124,7 @@ export function Mando({ room }: { room: string }) {
       <main className="vacio mando-conexion" aria-busy="true">
         <DeviceMobileIcon aria-hidden className="mando-icono" />
         <h1>Conectando con la pantalla…</h1>
-        <p className="nota">El móvil tiene que estar en la misma wifi que la pantalla.</p>
+        <p className="nota">Puede tardar unos segundos.</p>
       </main>
     );
   }

@@ -88,6 +88,19 @@ Las pantallas solo conocen `GameClient`. `src/main.tsx` elige el simulador o `Ht
 Los prototipos se ven en http://localhost:5273/prototipos/ronda.html mientras corre `npm run dev`.
 No entran en la versión de producción.
 
+## Mandos por QR
+
+La pantalla con la partida y el sonido abre una sala y enseña un QR. Cada móvil que lo escanea es un
+mando. Se encuentran a través de `/signal` y abren un canal directo WebRTC; si la wifi no deja que los
+dispositivos se vean, los mensajes de la partida pasan por `/signal` (nunca el audio) y el mando sale
+como «por internet». Si el móvil se bloquea o se corta la red, vuelve solo a su sitio.
+
+- En casa, `servidor/senales.ts` va dentro del servidor de Vite y guarda todo en memoria.
+- En Vercel, `api/signal.ts` guarda las salas en Redis (Upstash). Lee `KV_REST_API_URL` y
+  `KV_REST_API_TOKEN`, que pone la integración al conectarla al proyecto. Sin ellas responde 503 y la
+  app avisa de que ese servidor no deja conectar mandos.
+- Salas y mensajes caducan a las dos horas. El código del QR es la única llave de la sala.
+
 ## Decisiones de interfaz
 
 - **Papel de festival.** Fondo crema, tinta marina y coral para la acción. El color del equipo
