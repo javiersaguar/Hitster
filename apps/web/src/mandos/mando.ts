@@ -23,6 +23,9 @@ export class RemoteClient implements GameClient {
   /** Equipos de la sala mientras no empieza la partida. */
   lobby: LobbyTeam[] | null;
   private lobbies = new Set<(teams: LobbyTeam[] | null) => void>();
+  /** Equipos sin móvil, por su dibujo: también los lleva este mando. */
+  free: number[];
+  private frees = new Set<(badges: number[]) => void>();
 
   constructor(
     private readonly link: Link,
@@ -33,6 +36,7 @@ export class RemoteClient implements GameClient {
     this.latest = welcome.game;
     this.lobby = welcome.lobby ?? null;
     this.lastAim = welcome.aim ?? null;
+    this.free = welcome.free ?? [];
     link.onMessage((message) => this.receive(message as ToController));
     link.onClose(() => {
       this.connected = false;
@@ -61,6 +65,9 @@ export class RemoteClient implements GameClient {
     } else if (message.t === 'aim') {
       this.lastAim = message.aim;
       for (const listener of this.aims) listener(message.aim);
+    } else if (message.t === 'free') {
+      this.free = message.badges;
+      for (const listener of this.frees) listener(message.badges);
     } else if (message.t === 'refused') {
       this.onRefused(message.message);
     }
@@ -105,6 +112,10 @@ export class RemoteClient implements GameClient {
 
   onLobby(listener: (teams: LobbyTeam[] | null) => void): void {
     this.lobbies.add(listener);
+  }
+
+  onFree(listener: (badges: number[]) => void): void {
+    this.frees.add(listener);
   }
 
   current(): GameView | null {

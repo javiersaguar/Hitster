@@ -1,6 +1,9 @@
 import { useEffect } from 'react';
 
-/** Durante la partida nadie toca la tele: sin esto, el ordenador apagaría la pantalla a media canción. */
+/**
+ * Durante la partida nadie toca la tele: sin esto, el ordenador apagaría la pantalla a media canción.
+ * En un móvil, bloquearse lo desconecta de la mesa mientras juegan los demás.
+ */
 export function usePantallaEncendida(on: boolean): void {
   useEffect(() => {
     if (!on || !('wakeLock' in navigator)) return;

@@ -4,7 +4,8 @@ import type { GapRef } from '../contrato/tipos';
 interface Options {
   enabled: boolean;
   onHover: (gap: GapRef | null) => void;
-  onDrop: (gap: GapRef) => void;
+  /** null si se suelta fuera de la línea: la carta vuelve al principio. */
+  onDrop: (gap: GapRef | null) => void;
 }
 
 interface Ghost {
@@ -14,6 +15,8 @@ interface Ghost {
   grabY: number;
   width: number;
   height: number;
+  /** El dedo está fuera de la línea. */
+  away: boolean;
 }
 
 const THRESHOLD = 10;
@@ -88,6 +91,12 @@ function gapFromPoint(x: number, y: number): GapRef | null {
   return gapOf(best);
 }
 
+/** Fuera de la línea entera, con su título: soltar un poco por encima de las cartas no la quita. */
+function outside(x: number, y: number): boolean {
+  const box = document.querySelector('.linea')?.getBoundingClientRect();
+  return !box || x < box.left || x > box.right || y < box.top || y > box.bottom;
+}
+
 /** Arrastre 1:1 de la carta oculta. El hueco bajo el dedo se abre; al soltar, se elige. */
 export function useArrastre({ enabled, onHover, onDrop }: Options) {
   const [ghost, setGhost] = useState<Ghost | null>(null);
@@ -137,6 +146,7 @@ export function useArrastre({ enabled, onHover, onDrop }: Options) {
         grabY: origin.y - origin.box.top,
         width: origin.box.width,
         height: origin.box.height,
+        away: outside(event.clientX, event.clientY),
       });
       onHover(gapFromPoint(event.clientX, event.clientY));
     },
@@ -148,10 +158,13 @@ export function useArrastre({ enabled, onHover, onDrop }: Options) {
       const origin = start.current;
       if (!origin || origin.pointer !== event.pointerId) return;
       start.current = null;
-      const gap = moved.current ? gapFromPoint(event.clientX, event.clientY) : null;
+      // Si el sistema corta el gesto, la carta se queda donde estaba.
+      const dropped = moved.current && event.type !== 'pointercancel';
+      const { clientX: x, clientY: y } = event;
+      const gap = dropped ? gapFromPoint(x, y) : null;
       setGhost(null);
       onHover(null);
-      if (gap) onDrop(gap);
+      if (gap || (dropped && outside(x, y))) onDrop(gap);
       moved.current = false;
     },
     [onDrop, onHover],
@@ -159,6 +172,7 @@ export function useArrastre({ enabled, onHover, onDrop }: Options) {
 
   return {
     dragging,
+    away: !!ghost?.away,
     bind: {
       onPointerDown,
       onPointerMove,

@@ -18,8 +18,11 @@ interface Spot {
 const EMPTY: Spot = { placing: false, gap: null, over: null, held: false, remote: false };
 
 export interface Placing extends Spot {
-  choose: (gap: GapRef) => void;
+  /** null la devuelve al principio. */
+  choose: (gap: GapRef | null) => void;
   hover: (gap: GapRef | null) => void;
+  /** Estuvo puesta y ha vuelto al principio. */
+  returned: boolean;
   start: () => void;
   stop: () => void;
 }
@@ -42,6 +45,8 @@ export function useColocacion(client: GameClient, roundId: string, teamId: strin
 
   const latest = useRef(current.spot);
   latest.current = current.spot;
+  const placedFor = useRef('');
+  if (current.spot.gap) placedFor.current = key;
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const told = useRef('');
 
@@ -84,6 +89,7 @@ export function useColocacion(client: GameClient, roundId: string, teamId: strin
 
   return {
     ...current.spot,
+    returned: placedFor.current === key && !current.spot.gap,
     choose: useCallback((gap) => change({ gap, over: null }), [change]),
     hover: useCallback((over) => change({ over }), [change]),
     start: useCallback(() => change({ gap: null, over: null }), [change]),

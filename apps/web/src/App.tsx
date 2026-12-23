@@ -54,7 +54,7 @@ export function App({ client, tools, offline = false, controller = false }: Prop
   // Solo la pantalla que tiene la partida puede ser la tele. En un mando no hay.
   const host = useContext(HostContext);
   const { lobby } = useHost(host);
-  usePantallaEncendida(!!host && (!!gameId || !!lobby));
+  usePantallaEncendida(((!!host || controller) && !!gameId) || !!lobby);
 
   // Con la partida en marcha se acaba la espera: los móviles de la sala pasan a jugar.
   useEffect(() => {

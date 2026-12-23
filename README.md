@@ -57,9 +57,11 @@ El ordenador conectado a la tele abre el juego, tiene la partida y pone el sonid
 2. Cada móvil escanea el código, elige equipo y le pone nombre. Vale la cámara, que lo abre en el navegador, o «Unirse con el QR» desde la app instalada, que lo abre a pantalla completa.
 3. En el ordenador, «Elegir canciones» y «Empezar». Los móviles entran solos en la partida.
 
+Vale un móvil para todos o uno por equipo, sin elegirlo antes: cada móvil lleva su equipo y los que no tengan móvil. Con uno solo se juega entero. Si a un móvil se le bloquea la pantalla, se le guarda el equipo tres minutos.
+
 Van mejor en la misma wifi que el ordenador. Si la wifi no deja que se vean entre ellos, los mensajes pasan por el servidor y tardan algo más. Durante la partida, «Mandos» vuelve a enseñar el código por si se une otro móvil. Si se recarga la página del ordenador hay que escanearlo de nuevo.
 
-Mientras un equipo coloca su carta, la tele y los demás móviles la ven moverse por la línea. En «¿HITSTER?» sale la línea del otro equipo con la carta donde la ha puesto.
+Mientras un equipo coloca su carta, la tele y los demás móviles la ven moverse por la línea. En «¿HITSTER?» sale la línea del otro equipo con la carta donde la ha puesto. Una carta ya colocada se puede cambiar de sitio, o soltar fuera de la línea para devolverla al principio.
 
 ### A pantalla completa
 

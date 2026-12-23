@@ -32,7 +32,7 @@ export function Ronda({ game, round, session }: { game: GameView; round: RoundVi
 
   const team = game.teams.find((t) => t.id === round.teamId)!;
   // En el móvil de otro equipo se ve cómo colocan la carta, sin tocarla.
-  const decides = useDecides(team.id);
+  const decides = useDecides(team);
   const heard = game.phase === 'placing';
   // Se puede confirmar en cuanto la canción ha empezado a sonar, sin esperar al final.
   const started = heard || round.main.status === 'in_progress' || round.main.status === 'heard';
@@ -89,7 +89,7 @@ export function Ronda({ game, round, session }: { game: GameView; round: RoundVi
         </div>
 
         <div className="guia">
-          {!gap && decides && <CartaOculta disabled={session.busy} dragging={drag.dragging} style={drag.ghostStyle} {...drag.bind} />}
+          {!gap && decides && <CartaOculta returned={place.returned} disabled={session.busy} dragging={drag.dragging} style={drag.ghostStyle} {...drag.bind} />}
           <p className="nota">
             {decides
               ? 'El artista y el título se dicen en voz alta. Si acertáis los dos, sumáis la ficha al ver la solución.'
@@ -138,7 +138,7 @@ export function Ronda({ game, round, session }: { game: GameView; round: RoundVi
         placed={
           gap &&
           (decides ? (
-            <CartaOculta placed disabled={session.busy} dragging={drag.dragging} style={drag.ghostStyle} {...drag.bind} />
+            <CartaOculta placed disabled={session.busy} dragging={drag.dragging} away={drag.away} style={drag.ghostStyle} {...drag.bind} />
           ) : (
             <CartaPuesta team={team} />
           ))

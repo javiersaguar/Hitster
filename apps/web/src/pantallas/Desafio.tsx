@@ -27,7 +27,7 @@ export function Desafio({ game, round, session }: { game: GameView; round: Round
   const place = useColocacion(useClient(), round.id, rival?.id ?? null);
   const { gap } = place;
   // En los móviles de los demás equipos se ve lo que decide el rival, sin tocarlo.
-  const decides = useDecides(rival?.id);
+  const decides = useDecides(rival);
 
   useEffect(() => {
     if (pending.length || session.busy || revealing.current) return;
@@ -109,7 +109,7 @@ export function Desafio({ game, round, session }: { game: GameView; round: Round
         </span>
         <Titular>HITSTER de {rival.name}</Titular>
         <p className="entradilla">{decides ? 'Arrastrad la carta entre dos de la línea, o elegid el sitio.' : `${rival.name} elige otro sitio para la carta.`}</p>
-        {!gap && decides && <CartaOculta disabled={session.busy} dragging={drag.dragging} style={drag.ghostStyle} {...drag.bind} />}
+        {!gap && decides && <CartaOculta returned={place.returned} disabled={session.busy} dragging={drag.dragging} style={drag.ghostStyle} {...drag.bind} />}
       </div>
 
       <Linea
@@ -121,7 +121,7 @@ export function Desafio({ game, round, session }: { game: GameView; round: Round
         placed={
           gap &&
           (decides ? (
-            <CartaOculta placed disabled={session.busy} dragging={drag.dragging} style={drag.ghostStyle} {...drag.bind} />
+            <CartaOculta placed disabled={session.busy} dragging={drag.dragging} away={drag.away} style={drag.ghostStyle} {...drag.bind} />
           ) : (
             <CartaPuesta team={rival} />
           ))

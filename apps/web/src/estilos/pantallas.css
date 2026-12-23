@@ -493,6 +493,25 @@
   flex: 1;
   min-width: 0;
 }
+/* Si no cabe junto a «Mando de», el nombre baja entero a la línea siguiente. */
+.mando-barra > span > b {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+@media (max-width: 480px) {
+  .mando-barra {
+    gap: 0.35rem;
+    padding-inline: 0.75rem;
+    font-size: 0.875rem;
+  }
+  .mando-barra .boton-plano:not(.mando-completa) {
+    padding-inline: 0.35rem;
+  }
+}
 .mando-completa {
   flex: none;
   width: 2.75rem;

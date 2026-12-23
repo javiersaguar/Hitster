@@ -14,16 +14,18 @@ const listed = new Intl.ListFormat('es', { type: 'conjunction' });
 const moviles = (n: number) => `${n} ${n === 1 ? 'móvil' : 'móviles'}`;
 
 /** Cómo va la sala, en una frase. Lo primero, lo que se está esperando. */
-function summary(controllers: Controller[], teams: LobbyTeam[]): string {
+function summary(controllers: Controller[], teams: LobbyTeam[], free: readonly number[]): string {
   if (!controllers.length) return 'Mejor con los móviles en la misma wifi que esta pantalla: responden al instante.';
   const choosing = controllers.filter(({ seated }) => !seated).length;
   if (choosing) return `${moviles(choosing)} eligiendo equipo.`;
   const forAll = controllers.filter(({ seat }) => seat.kind === 'table').length;
   if (forAll) return `${moviles(forAll)} para toda la mesa.`;
-  const missing = teams.filter(({ phones }) => !phones).map(({ name }) => name);
+  const missing = teams.filter(({ badge }) => free.includes(badge)).map(({ name }) => name);
   if (!missing.length) return 'Todos los equipos tienen su móvil.';
-  const [subject, without] = missing.length === 1 ? ['Falta el móvil', 'él'] : ['Faltan los móviles', 'ellos'];
-  return `${subject} de ${listed.format(missing)}. También se puede jugar sin ${without}.`;
+  if (controllers.length === 1) return 'Un móvil para todos los equipos. Si entra otro, cada uno lleva el suyo.';
+  return missing.length === 1
+    ? `${missing[0]} no tiene móvil: lo llevan los demás.`
+    : `${listed.format(missing)} no tienen móvil: los llevan los demás.`;
 }
 
 interface Props {
@@ -38,7 +40,7 @@ interface Props {
 export function Tele({ onBack, onReady }: Props) {
   const host = useContext(HostContext);
   const url = useSala(host, true);
-  const { controllers, error, lobby } = useHost(host);
+  const { controllers, error, lobby, free } = useHost(host);
   const teams = lobby ?? [];
   usePaleta(null);
 
@@ -46,7 +48,9 @@ export function Tele({ onBack, onReady }: Props) {
     if (host && !host.getState().lobby) host.setLobby(DEFAULT_TEAMS);
   }, [host]);
 
-  const status = error ? 'También se puede jugar sin móviles, desde esta pantalla.' : summary(controllers, teams);
+  // Con algún móvil dentro, los equipos que no tienen el suyo también están listos.
+  const shared = controllers.some(({ seated }) => seated);
+  const status = error ? 'También se puede jugar sin móviles, desde esta pantalla.' : summary(controllers, teams, free);
 
   return (
     <main className="tele">
@@ -75,15 +79,15 @@ export function Tele({ onBack, onReady }: Props) {
           <span className="solo-lector">Coged los móviles</span>
           <Rotulo text="Coged los móviles" />
         </h1>
-        <p className="entradilla">Escanead el código con la cámara o desde la app, y elegid equipo. La música suena aquí.</p>
+        <p className="entradilla">Escanead el código con la cámara o desde la app. Vale un móvil para todos o uno por equipo.</p>
         <ul>
           {teams.map((team) => (
-            <li key={team.badge} data-dentro={team.phones > 0 || undefined} style={{ '--equipo': badgeColor(team.badge) } as CSSProperties}>
+            <li key={team.badge} data-dentro={team.phones > 0 || shared || undefined} style={{ '--equipo': badgeColor(team.badge) } as CSSProperties}>
               <Galleta badge={team.badge} />
               <b>{team.name || 'Sin nombre'}</b>
               <span className="tele-moviles">
-                {team.phones > 0 && <DeviceMobileIcon weight="fill" aria-hidden />}
-                {team.phones ? moviles(team.phones) : 'Sin móvil'}
+                {(team.phones > 0 || shared) && <DeviceMobileIcon weight="fill" aria-hidden />}
+                {team.phones ? moviles(team.phones) : shared ? 'Comparte móvil' : 'Sin móvil'}
               </span>
               {teams.length > MIN_TEAMS && (
                 <button type="button" className="boton-plano" aria-label={`Quitar ${team.name}`} onClick={() => host?.setLobby(teams.filter(({ badge }) => badge !== team.badge))}>

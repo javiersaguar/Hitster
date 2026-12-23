@@ -3,7 +3,7 @@ import type { Aim, GameClient } from '../contrato/cliente';
 import type { CatalogInfo, CommandEnvelope, CommandResult, CreateGameInput, GameView, PackId } from '../contrato/tipos';
 import { listen, newRoom, type Link, type Listener } from './enlace';
 import type { TeamSetup } from '../equipos';
-import { acceptAim, freeName, lobbyId, playerRefusal, refusal, rename, type Call, type CallResult, type LobbyTeam, type Seat, type ToController, type ToHost } from './protocolo';
+import { acceptAim, freeName, freeTeams, lobbyId, playerRefusal, refusal, rename, seatBadge, type Call, type CallResult, type LobbyTeam, type Seat, type ToController, type ToHost } from './protocolo';
 
 /**
  * Envuelve el cliente de verdad (API, paquete o demo) y avisa de cada partida
@@ -113,6 +113,8 @@ export interface Controller {
 }
 
 const COVER_SIZE = 240;
+/** Un móvil que se bloquea se desconecta y vuelve solo. Mientras, nadie se queda con su equipo. */
+const HOLD_MS = 3 * 60_000;
 
 /** Una carátula del paquete reducida, para mandarla al mando sin gastar de más. */
 async function miniature(path: string): Promise<string | null> {
@@ -137,6 +139,8 @@ export interface HostState {
   error: string | null;
   /** Equipos que esperan en la sala. null si no hay sala o ya se está jugando. */
   lobby: LobbyTeam[] | null;
+  /** Equipos sin móvil, por su dibujo: los llevan los móviles que haya. */
+  free: number[];
 }
 
 /**
@@ -144,7 +148,7 @@ export interface HostState {
  * ejecuta lo que piden si su sitio en la mesa lo permite y les cuenta cada cambio.
  */
 export class Host {
-  private state: HostState = { room: null, controllers: [], error: null, lobby: null };
+  private state: HostState = { room: null, controllers: [], error: null, lobby: null, free: [] };
   private teams: TeamSetup[] | null = null;
   private listeners = new Set<() => void>();
   private links = new Map<Link, Controller>();
@@ -152,9 +156,14 @@ export class Host {
   private next = 1;
   /** El mando que lleva ahora la carta en la mano. */
   private holder: Link | null = null;
+  /** Equipos cuyo móvil se ha ido a media partida, por su dibujo. Se les espera un rato. */
+  private held = new Map<number, ReturnType<typeof setTimeout>>();
 
   constructor(private readonly client: SharedClient) {
-    client.watch((game) => this.broadcast({ t: 'game', game }));
+    client.watch((game) => {
+      this.broadcast({ t: 'game', game });
+      this.share();
+    });
     client.tellAim = (aim) => this.spread(aim);
     const player = currentPlayer();
     player.subscribe(() => this.broadcast({ t: 'player', state: player.getState() }));
@@ -184,6 +193,8 @@ export class Host {
   /** Abre la sala con estos equipos, los cambia, o la cierra al empezar la partida. */
   setLobby(teams: readonly TeamSetup[] | null): void {
     if (!teams && !this.teams) return;
+    // Otra sala: nadie espera a los móviles de la partida anterior.
+    if (!this.teams) for (const badge of [...this.held.keys()]) this.release(badge);
     this.teams = teams && teams.map(({ name, badge }) => ({ name, badge }));
     for (const controller of this.links.values()) {
       // Al que se le quita el equipo le toca elegir otra vez.
@@ -218,6 +229,34 @@ export class Host {
     const changed = JSON.stringify(lobby) !== JSON.stringify(this.state.lobby);
     this.update({ controllers, ...(changed && { lobby }) });
     if (changed) this.broadcast({ t: 'lobby', teams: lobby });
+    this.share();
+  }
+
+  /** Reparte los equipos sin móvil entre los que hay, y lo cuenta si ha cambiado. */
+  private share(): void {
+    const { current } = this.client;
+    const seats = [...this.links.values()].filter(({ seated }) => seated).map(({ seat }) => seat);
+    const free = freeTeams(this.teams ?? current?.teams ?? [], seats, new Set(this.held.keys()), current);
+    if (String(free) === String(this.state.free)) return;
+    this.update({ free });
+    this.broadcast({ t: 'free', badges: free });
+  }
+
+  /** Guarda el equipo de un móvil que se ha ido a media partida, por si vuelve. */
+  private hold(controller: Controller): void {
+    const badge = controller.seated && !this.teams ? seatBadge(controller.seat, this.client.current) : undefined;
+    if (badge === undefined) return;
+    clearTimeout(this.held.get(badge));
+    this.held.set(badge, setTimeout(() => {
+      this.held.delete(badge);
+      this.share();
+    }, HOLD_MS));
+  }
+
+  private release(badge: number | undefined): void {
+    if (badge === undefined) return;
+    clearTimeout(this.held.get(badge));
+    this.held.delete(badge);
   }
 
   private broadcast(message: ToController): void {
@@ -238,6 +277,7 @@ export class Host {
     this.sync();
     link.onClose(() => {
       this.links.delete(link);
+      this.hold(controller);
       // Se ha ido con la carta en la mano: se queda donde la llevaba.
       const aim = this.client.aimed();
       if (this.holder === link && aim) {
@@ -248,7 +288,7 @@ export class Host {
       this.sync();
     });
     link.onMessage((message) => void this.receive(link, controller, message as ToHost));
-    link.send({ t: 'welcome', game: this.client.current, player: currentPlayer().getState(), lobby: this.state.lobby, aim: this.client.aimed() } satisfies ToController);
+    link.send({ t: 'welcome', game: this.client.current, player: currentPlayer().getState(), lobby: this.state.lobby, aim: this.client.aimed(), free: this.state.free } satisfies ToController);
   }
 
   private async receive(link: Link, controller: Controller, message: ToHost): Promise<void> {
@@ -257,6 +297,7 @@ export class Host {
       // Puede haber elegido un equipo que se acaba de quitar: entonces sigue eligiendo.
       controller.seated = this.available(message.seat);
       controller.name = message.name.slice(0, 40) || controller.name;
+      this.release(seatBadge(message.seat, this.client.current));
       this.sync();
       return;
     }
@@ -270,13 +311,13 @@ export class Host {
       return this.setLobby(next);
     }
     if (message.t === 'aim') {
-      const aim = acceptAim(controller.seat, message.aim, this.client.current);
+      const aim = acceptAim(controller.seat, message.aim, this.client.current, this.state.free);
       if (!aim) return;
       this.client.showAim(aim);
       return this.spread(aim, link);
     }
     if (message.t === 'player') {
-      const why = playerRefusal(controller.seat, message.intent, this.client.current);
+      const why = playerRefusal(controller.seat, message.intent, this.client.current, this.state.free);
       if (why) return link.send({ t: 'refused', message: why } satisfies ToController);
       const player = currentPlayer();
       const { intent } = message;
@@ -313,7 +354,7 @@ export class Host {
         return client.reportAnswer(call.gameId, call.report);
       case 'send': {
         const game = client.current?.id === call.gameId ? client.current : await client.getGame(call.gameId);
-        const why = refusal(controller.seat, call.envelope.command, game);
+        const why = refusal(controller.seat, call.envelope.command, game, this.state.free);
         if (why) return { ok: false, error: { code: 'not_allowed', message: why }, game };
         return client.send(call.gameId, call.envelope);
       }

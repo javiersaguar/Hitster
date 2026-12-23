@@ -26,6 +26,29 @@ export interface LobbyTeam extends TeamSetup {
 const LOBBY = 'sala-';
 export const lobbyId = (badge: number) => `${LOBBY}${badge}`;
 
+/** El dibujo del equipo de ese sitio, que es el mismo en la sala y en la partida. */
+export function seatBadge(seat: Seat, game: GameView | null): number | undefined {
+  if (seat.kind === 'table') return undefined;
+  return seat.teamId.startsWith(LOBBY) ? Number(seat.teamId.slice(LOBBY.length)) : game?.teams.find((team) => team.id === seat.teamId)?.badge;
+}
+
+/**
+ * Los equipos sin móvil, por su dibujo: los llevan los móviles que haya. Así con uno
+ * solo se juega entero. `held` son los que acaban de perder el suyo y se les espera.
+ * Si hay un móvil de toda la mesa, ese ya los lleva.
+ */
+export function freeTeams(teams: readonly { badge: number }[], seats: readonly Seat[], held: ReadonlySet<number>, game: GameView | null): number[] {
+  if (seats.some((seat) => seat.kind === 'table')) return [];
+  const led = new Set(seats.map((seat) => seatBadge(seat, game)));
+  return teams.map(({ badge }) => badge).filter((badge) => !led.has(badge) && !held.has(badge));
+}
+
+/** Si ese mando decide por ese equipo: porque es el suyo o porque no tiene móvil. */
+export function leads(seat: Seat, teamId: string | null | undefined, teams: readonly { id: string; badge: number }[], free: readonly number[]): boolean {
+  if (seat.kind === 'table' || seat.teamId === teamId) return true;
+  return teams.some((team) => team.id === teamId && free.includes(team.badge));
+}
+
 /**
  * El sitio de un mando al abrirse la sala o al empezar la partida: el equipo con
  * su mismo dibujo. null si ese equipo ya no está y hay que volver a elegir.
@@ -34,9 +57,7 @@ export function reseat(seat: Seat, lobby: readonly LobbyTeam[] | null, game: Gam
   if (seat.kind === 'table') return seat;
   const teams = lobby ?? game?.teams ?? [];
   if (!teams.length || teams.some((team) => team.id === seat.teamId)) return seat;
-  const badge = seat.teamId.startsWith(LOBBY)
-    ? Number(seat.teamId.slice(LOBBY.length))
-    : game?.teams.find((team) => team.id === seat.teamId)?.badge;
+  const badge = seatBadge(seat, game);
   const same = teams.find((team) => team.badge === badge);
   return same ? { kind: 'team', teamId: same.id } : null;
 }
@@ -79,42 +100,44 @@ export type ToHost =
   | { t: 'aim'; aim: Aim };
 
 export type ToController =
-  | { t: 'welcome'; game: GameView | null; player: PlayerState; lobby?: LobbyTeam[] | null; aim?: Aim | null }
+  | { t: 'welcome'; game: GameView | null; player: PlayerState; lobby?: LobbyTeam[] | null; aim?: Aim | null; free?: number[] }
   | { t: 'lobby'; teams: LobbyTeam[] | null }
   | { t: 'reply'; id: number; ok: true; value: CallResult }
   | { t: 'reply'; id: number; ok: false; message: string }
   | { t: 'game'; game: GameView }
   | { t: 'player'; state: PlayerState }
   | { t: 'aim'; aim: Aim }
+  /** Equipos sin móvil, que lleva también este mando. */
+  | { t: 'free'; badges: number[] }
   | { t: 'refused'; message: string };
 
-/** Lo que solo decide el equipo en turno (o un mando de toda la mesa). */
+/** Lo que solo decide quien lleva el equipo en turno. */
 const ACTIVE_TEAM: readonly Command['type'][] = ['StartGame', 'StartTurn', 'UnlockHint', 'SubmitPlacement', 'ReplaceCard', 'Reveal', 'Continue', 'AwardSpokenAnswer'];
 /** Avisos del reproductor: solo los manda el anfitrión, que es donde suena. */
 const HOST_ONLY: readonly Command['type'][] = ['ReportPlayback', 'ReportHintFailure'];
 
 /** null si el mando puede enviar ese comando; si no, el motivo para enseñarlo. */
-export function refusal(seat: Seat, command: Command, game: GameView | null): string | null {
+export function refusal(seat: Seat, command: Command, game: GameView | null, free: readonly number[] = []): string | null {
   if (HOST_ONLY.includes(command.type)) return 'Eso lo decide la pantalla donde suena la canción.';
-  if (seat.kind === 'table') return null;
-  if ('teamId' in command) return command.teamId === seat.teamId ? null : 'Ese botón es de otro equipo.';
-  if (ACTIVE_TEAM.includes(command.type) && game && game.activeTeamId !== seat.teamId) {
+  const teams = game?.teams ?? [];
+  if ('teamId' in command) return leads(seat, command.teamId, teams, free) ? null : 'Ese botón es de otro equipo.';
+  if (ACTIVE_TEAM.includes(command.type) && game && !leads(seat, game.activeTeamId, teams, free)) {
     return 'Ahora decide el equipo en turno.';
   }
   return null;
 }
 
-/** El equipo en turno (o la mesa) toca el disco; cualquiera puede bajar el volumen. */
-export function playerRefusal(seat: Seat, intent: PlayerIntent, game: GameView | null): string | null {
+/** Quien lleva el equipo en turno toca el disco; cualquiera puede bajar el volumen. */
+export function playerRefusal(seat: Seat, intent: PlayerIntent, game: GameView | null, free: readonly number[] = []): string | null {
   if (seat.kind === 'table' || intent.action === 'volume') return null;
-  return game && game.activeTeamId === seat.teamId ? null : 'El disco lo toca el equipo en turno.';
+  return game && leads(seat, game.activeTeamId, game.teams ?? [], free) ? null : 'El disco lo toca el equipo en turno.';
 }
 
 /** Un mando solo enseña la carta que le toca colocar, y en un hueco que exista. null si no vale. */
-export function acceptAim(seat: Seat, aim: Aim, game: GameView | null): Aim | null {
+export function acceptAim(seat: Seat, aim: Aim, game: GameView | null, free: readonly number[] = []): Aim | null {
   const round = game?.round;
   if (!round || round.result || round.id !== aim.roundId) return null;
-  if (seat.kind === 'team' && seat.teamId !== aim.teamId) return null;
+  if (!leads(seat, aim.teamId, game.teams, free)) return null;
   const placing = game.phase === 'challenging' ? round.pendingRivals.includes(aim.teamId) : aim.teamId === round.teamId && !round.placement;
   if (!placing) return null;
   // Un rival coloca su carta en la línea del equipo en turno.

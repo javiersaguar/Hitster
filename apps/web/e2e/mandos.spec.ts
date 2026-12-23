@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import { renderSVG } from 'uqr';
 import { Mesa, prepare } from './mesa';
 
@@ -23,23 +23,15 @@ for (const way of ['directo', 'por internet'] as const) {
     await phone.goto(new URL(url).hash.replace(/^/, '/'));
     await expect(phone.getByRole('heading', { name: '¿Quién lleva este mando?' })).toBeVisible({ timeout: 25_000 });
     await expect(page.locator('.mandos-lista li')).toHaveCount(1);
-    await expect(page.locator('.mandos-lista li')).toContainText(way === 'directo' ? 'Toda la mesa' : 'por internet');
+    await expect(page.locator('.mandos-lista li')).toContainText(way === 'directo' ? 'Eligiendo equipo' : 'por internet');
     await page.keyboard.press('Escape');
 
     const active = (await page.locator('.placa b').textContent())!;
     const rival = active === 'Los Martes' ? 'Cara Dura' : 'Los Martes';
 
-    // Un mando de equipo no puede empezar el turno del otro.
+    // Elige un equipo, pero es el único móvil: también empieza el turno del otro.
     await phone.getByRole('button', { name: rival }).click();
-    await expect(phone.getByText(`Mando de ${rival}`)).toBeVisible();
-    await expect(phone.getByRole('button', { name: 'Empezar turno' })).toBeVisible();
-    await phone.getByRole('button', { name: 'Empezar turno' }).click();
-    await expect(phone.getByRole('alert').filter({ hasText: 'Ahora decide el equipo en turno.' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Empezar turno' })).toBeVisible();
-
-    // El equipo en turno sí: la pantalla cambia sola y el disco del móvil hace sonar la pantalla.
-    await phone.getByRole('button', { name: 'Cambiar' }).click();
-    await phone.getByRole('button', { name: active }).click();
+    await expect(phone.getByText('Mando de todos los equipos')).toBeVisible();
     await phone.getByRole('button', { name: 'Empezar turno' }).click();
     await expect(page.getByRole('heading', { name: 'Pulsad el disco', level: 1 })).toBeVisible();
     await phone.getByRole('button', { name: /^Escuchar: / }).click();
@@ -51,6 +43,13 @@ for (const way of ['directo', 'por internet'] as const) {
     await gap.click();
     await phone.getByRole('button', { name: 'Confirmar' }).click();
     await expect(page.locator('.mesa')).not.toHaveAttribute('data-fase', /listening|placing/);
+
+    // Y el HITSTER del rival, en el mismo móvil. La tele lo va enseñando.
+    await phone.getByRole('button', { name: /^Sí, HITSTER/ }).click();
+    await expect(page.getByRole('heading', { name: `HITSTER de ${rival}` })).toBeVisible();
+    await phone.locator('.linea').getByRole('radio').first().check({ force: true });
+    await phone.getByRole('button', { name: /^Confirmar HITSTER/ }).click();
+    for (const screen of [page, phone]) await expect(screen.locator('.cartel-solucion')).toBeVisible({ timeout: 15_000 });
 
     expect(errors).toEqual([]);
   });
@@ -67,7 +66,7 @@ test('el mando por internet vuelve solo a su sitio si se corta, y no deja otro r
   await phone.goto(`/${new URL(url).hash}`);
   await phone.getByRole('button', { name: 'Cara Dura' }).click({ timeout: 25_000 });
   await expect(page.locator('.mandos-lista li')).toHaveCount(1);
-  await expect(page.locator('.mandos-lista li')).toContainText('Cara Dura');
+  await expect(page.locator('.mandos-lista li')).toContainText('Todos los equipos');
 
   // Las carátulas del paquete solo las tiene la pantalla: el mando se las pide.
   const image = await page.screenshot({ type: 'jpeg' });
@@ -80,16 +79,16 @@ test('el mando por internet vuelve solo a su sitio si se corta, y no deja otro r
   expect(cover).toMatch(/^data:image\/jpeg;base64,/);
 
   await phone.reload();
-  await expect(phone.getByText('Mando de Cara Dura')).toBeVisible({ timeout: 25_000 });
+  await expect(phone.getByText('Mando de todos los equipos')).toBeVisible({ timeout: 25_000 });
   await expect(page.locator('.mandos-lista li')).toHaveCount(1);
-  await expect(page.locator('.mandos-lista li')).toContainText('Cara Dura');
+  await expect(page.locator('.mandos-lista li')).toContainText('Todos los equipos');
 
   // Se cae la red del móvil para enviar: tras varios intentos vuelve a entrar sin tocar nada.
   await phone.route('**/relay/**', (route) => (route.request().method() === 'POST' ? route.abort() : route.continue()));
   await phone.getByRole('button', { name: 'Empezar turno' }).click();
   await expect(phone.getByRole('heading', { name: 'Conectando con la pantalla…' })).toBeVisible({ timeout: 15_000 });
   await phone.unroute('**/relay/**');
-  await expect(phone.getByText('Mando de Cara Dura')).toBeVisible({ timeout: 25_000 });
+  await expect(phone.getByText('Mando de todos los equipos')).toBeVisible({ timeout: 25_000 });
 });
 
 test('jugar en la tele: cada móvil elige equipo y nombre antes de empezar, y entra solo en la partida', async ({ page, context }) => {
@@ -112,6 +111,8 @@ test('jugar en la tele: cada móvil elige equipo y nombre antes de empezar, y en
     return phone;
   }));
   const [first, second] = phones as [typeof page, typeof page];
+  // El que se quede en la sala con los dos dentro lleva solo el suyo.
+  await expect(first.getByText(/Lleváis todos los equipos/)).toHaveCount(0);
   await expect(teams.filter({ hasText: '1 móvil' })).toHaveCount(2);
   await expect(page.getByRole('status')).toHaveText('Todos los equipos tienen su móvil.');
 
@@ -139,8 +140,12 @@ test('jugar en la tele: cada móvil elige equipo y nombre antes de empezar, y en
     await expect(phone.getByText(`Mando de ${name}`)).toBeVisible();
     await expect(phone.getByRole('button', { name: 'Empezar turno' })).toBeVisible();
   }
+  // Con un móvil por equipo, nadie empieza el turno del otro.
   const active = (await page.locator('.placa b').textContent())!;
-  await (active === 'Los Martes' ? first : second).getByRole('button', { name: 'Empezar turno' }).click();
+  const [mine, theirs] = active === 'Los Martes' ? [first, second] : [second, first];
+  await theirs.getByRole('button', { name: 'Empezar turno' }).click();
+  await expect(theirs.getByRole('alert').filter({ hasText: 'Ahora decide el equipo en turno.' })).toBeVisible();
+  await mine.getByRole('button', { name: 'Empezar turno' }).click();
   await expect(page.getByRole('heading', { name: 'Pulsad el disco', level: 1 })).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -164,11 +169,14 @@ test('en la sala, si se quita el equipo de un móvil, ese móvil elige otro', as
   await expect(page.getByRole('status')).toHaveText('1 móvil para toda la mesa.');
   await phone.getByRole('button', { name: 'Cambiar' }).click();
 
-  // El tercero conserva su sitio aunque ahora sea el segundo de la lista.
+  // El tercero conserva su sitio aunque ahora sea el segundo de la lista, y lleva también el otro.
   await phone.getByRole('button', { name: 'Equipo 3' }).click();
+  await expect(phone.getByText('Lleváis todos los equipos mientras no entre otro móvil.')).toBeVisible();
+  await expect(page.getByRole('status')).toHaveText('Un móvil para todos los equipos. Si entra otro, cada uno lleva el suyo.');
+  await expect(page.locator('.tele-equipos li').first()).toContainText('Comparte móvil');
   await page.getByRole('button', { name: 'Elegir canciones' }).click();
   await page.getByRole('button', { name: 'Empezar' }).click();
-  await expect(phone.getByText('Mando de Equipo 3')).toBeVisible();
+  await expect(phone.getByText('Mando de todos los equipos')).toBeVisible();
 });
 
 test('en la sala, si se quita un equipo mientras un móvil lo elige, la tele sabe que sigue eligiendo', async ({ page, context }) => {
@@ -244,9 +252,36 @@ for (const way of ['directo', 'por internet'] as const) {
     // También se ve dónde la cambia él, y si lo cancela se vuelve a la pregunta.
     await theirs.getByRole('button', { name: /^Sí, HITSTER/ }).click();
     await expect(page.getByRole('heading', { name: `HITSTER de ${rival}` })).toBeVisible();
-    await theirs.locator('.linea').getByRole('radio').first().check({ force: true });
+    // La carta se arrastra a la línea y ahí se queda.
+    const drag = async (from: Locator, to: Locator | 'fuera') => {
+      const a = (await from.boundingBox())!;
+      const b = to === 'fuera' ? null : (await to.boundingBox())!;
+      await theirs.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+      await theirs.mouse.down();
+      await theirs.mouse.move(a.x + a.width / 2, a.y + a.height / 2 - 20, { steps: 3 });
+      await theirs.mouse.move(b ? b.x + b.width / 2 : 200, b ? b.y + b.height / 2 : 120, { steps: 6 });
+      if (!b) await expect(theirs.locator('.es-arrastrando')).toContainText('Soltadla para quitarla');
+      await theirs.mouse.up();
+    };
+    const spots = theirs.locator('.linea .hueco');
+    const loose = theirs.locator('.desafio .carta-oculta');
+    const placed = theirs.locator('.linea .hueco.con-carta .carta-oculta');
+    await drag(loose, spots.first());
+    await expect(placed).toBeVisible();
+    await expect(loose).toHaveCount(0);
     await expect(page.locator('.linea').getByRole('radio').first()).toBeChecked();
     await expect(mine.locator('.linea [data-mueve="turno"]')).toContainText(rival);
+
+    // Al soltarla fuera vuelve al principio en todas las pantallas, y se puede volver a poner.
+    await drag(placed, 'fuera');
+    await expect(loose).toBeVisible();
+    await expect(theirs.getByRole('button', { name: /^Confirmar HITSTER/ })).toBeDisabled();
+    await expect(page.locator('.desafio .carta-oculta')).toBeVisible();
+    await expect(page.locator('.linea').getByRole('radio', { checked: true })).toHaveCount(0);
+    await expect(mine.locator('.linea [data-mueve="turno"]')).toHaveCount(0);
+    await expect(mine.locator('.accion p')).toHaveText(`${rival} está pensando dónde va.`);
+    await drag(loose, spots.first());
+    await expect(page.locator('.linea').getByRole('radio').first()).toBeChecked();
     await theirs.getByRole('button', { name: 'Cancelar' }).click();
     await expect(page.getByRole('heading', { name: '¿HITSTER?' })).toBeVisible();
   });
@@ -282,12 +317,37 @@ test('desde la app instalada se escanea el QR de la tele sin pasar por la cámar
         await next.decode();
         picture = next;
       },
+      // Lo que se ve al copiar el vídeo, que es de donde lee la app.
+      imagen: () => {
+        const video = document.querySelector('video')!;
+        const copy = document.createElement('canvas').getContext('2d')!;
+        copy.drawImage(video, 0, 0, 20, 20);
+        const [r, g, b] = copy.getImageData(2, 2, 1, 1).data;
+        const seen = Math.abs(r! - 74) + Math.abs(g! - 68) + Math.abs(b! - 112) < 40;
+        return { seen, detail: `${video.videoWidth}x${video.videoHeight}, estado ${video.readyState}, segundo ${video.currentTime}, color ${r},${g},${b}` };
+      },
+      // Pone el dibujo en lugar del vídeo.
+      sinVideo: () => {
+        const draw = CanvasRenderingContext2D.prototype.drawImage as (...args: unknown[]) => void;
+        CanvasRenderingContext2D.prototype.drawImage = function (this: CanvasRenderingContext2D, source: unknown, ...rest: unknown[]) {
+          draw.call(this, source instanceof HTMLVideoElement ? canvas : source, ...rest);
+        } as typeof CanvasRenderingContext2D.prototype.drawImage;
+        Object.defineProperty(HTMLVideoElement.prototype, 'videoWidth', { get: () => canvas.width });
+        Object.defineProperty(HTMLVideoElement.prototype, 'videoHeight', { get: () => canvas.height });
+      },
     });
     const devices = { getUserMedia: async () => canvas.captureStream(15) };
     Object.defineProperty(navigator, 'mediaDevices', { get: () => devices });
   });
   await phone.goto('/#/unirse');
   await expect(phone.getByRole('status')).toContainText('Está en la pantalla grande', { timeout: 15_000 });
+  // Hay navegadores de prueba a los que no les llega imagen de una cámara simulada. El lector se prueba igual.
+  type Camera = { imagen: () => { seen: boolean; detail: string }; sinVideo: () => void };
+  const look = () => phone.evaluate(() => (window as unknown as Camera).imagen());
+  await expect.poll(async () => (await look()).seen, { timeout: 4_000 }).toBe(true).catch(async () => {
+    console.log(`Cámara simulada sin imagen: ${(await look()).detail}`);
+    await phone.evaluate(() => (window as unknown as Camera).sinVideo());
+  });
   const show = (svg: string) => phone.evaluate((svg) => (window as unknown as { enfocar: (svg: string) => Promise<void> }).enfocar(svg), svg);
   await show(renderSVG('https://example.com/'));
   await expect(phone.getByRole('status')).toContainText('Ese código no es de HITSTER');

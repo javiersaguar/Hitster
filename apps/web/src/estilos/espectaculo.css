@@ -606,14 +606,14 @@
   white-space: nowrap;
 }
 /* Con muchas cartas en la línea se estrecha: el texto ya no cabe y basta con el signo. */
-.carta-oculta.es-colocada {
+.carta-oculta:is(.es-colocada, .es-arrastrando) {
   container: colocada / inline-size;
 }
 @container colocada (max-width: 7.5rem) {
-  .es-colocada:not(.es-puesta) > :is(b, span:last-child) {
+  .carta-oculta:not(.es-puesta) > :is(b, span:last-child) {
     display: none;
   }
-  .carta-oculta.es-colocada:not(.es-puesta) > .carta-oculta-dorso {
+  .carta-oculta:is(.es-colocada, .es-arrastrando):not(.es-puesta) > .carta-oculta-dorso {
     inset: 0;
   }
 }
@@ -1525,6 +1525,9 @@
   }
   .mesa[data-fase='placing'] .guia > .carta-oculta {
     animation: llamada 700ms var(--vaiven) 200ms;
+  }
+  .mesa.mesa .carta-oculta.es-vuelta {
+    animation: colocar 200ms var(--salida);
   }
   .titular-cambio {
     animation: subir 260ms var(--salida);

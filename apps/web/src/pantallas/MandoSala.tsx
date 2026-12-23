@@ -14,11 +14,24 @@ interface Props {
   teams: LobbyTeam[];
   /** null si este móvil es de toda la mesa. */
   team: LobbyTeam | null;
+  /** Equipos sin móvil, por su dibujo. */
+  free: readonly number[];
   onRename: (name: string) => void;
 }
 
+const listed = new Intl.ListFormat('es', { type: 'conjunction' });
+
+/** Los equipos que lleva este móvil además del suyo. */
+function also(teams: readonly LobbyTeam[], team: LobbyTeam, free: readonly number[]): string | null {
+  const others = teams.filter(({ badge }) => badge !== team.badge && free.includes(badge));
+  if (!others.length) return null;
+  if (others.length === teams.length - 1) return 'Lleváis todos los equipos mientras no entre otro móvil.';
+  return `También lleváis ${listed.format(others.map(({ name }) => name))}, que no ${others.length === 1 ? 'tiene' : 'tienen'} móvil.`;
+}
+
 /** El móvil ya tiene equipo y espera a que la partida empiece en la tele. */
-export function MandoSala({ teams, team, onRename }: Props) {
+export function MandoSala({ teams, team, free, onRename }: Props) {
+  const extra = team && also(teams, team, free);
   return (
     <main className="mando-conexion mando-sala" style={team ? ({ '--equipo': badgeColor(team.badge) } as CSSProperties) : undefined}>
       <Rayos />
@@ -37,7 +50,7 @@ export function MandoSala({ teams, team, onRename }: Props) {
           <h1>Toda la mesa</h1>
         </>
       )}
-      <p role="status">Ya estáis dentro. La partida empieza en la pantalla grande.</p>
+      <p role="status">Ya estáis dentro. La partida empieza en la pantalla grande.{extra && ` ${extra}`}</p>
       {needsApp() && <p className="nota">Para verlo a pantalla completa, abrid la app HITSTER y tocad «Unirse con el QR».</p>}
     </main>
   );

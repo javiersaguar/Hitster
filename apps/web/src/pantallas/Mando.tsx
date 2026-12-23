@@ -1,5 +1,5 @@
 import { DeviceMobileIcon, UsersThreeIcon } from '@phosphor-icons/react';
-import { useCallback, useEffect, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { App } from '../App';
 import { forwardClipChoice, replacePlayer } from '../audio/useReproductor';
 import { askCoversWith } from '../caratulas';
@@ -7,10 +7,11 @@ import { Galleta } from '../componentes/Galleta';
 import { SeatContext, seatLabel } from '../componentes/Mandos';
 import { BotonPantalla, fillPhone } from '../componentes/PantallaCompleta';
 import { Rayos } from '../componentes/Rotulo';
+import { lowerFirst } from '../contrato/huecos';
 import { badgeColor } from '../marca';
 import { connectToHost, type Link } from '../mandos/enlace';
 import { RemoteClient, RemotePlayer } from '../mandos/mando';
-import { reseat, type LobbyTeam, type Seat, type ToController, type ToHost } from '../mandos/protocolo';
+import { leads, reseat, type LobbyTeam, type Seat, type ToController, type ToHost } from '../mandos/protocolo';
 import { MandoSala } from './MandoSala';
 
 /** El mando recuerda su sala y su sitio: recargar la página no lo desconecta de la mesa. */
@@ -55,6 +56,8 @@ export function Mando({ room }: { room: string }) {
   const [notice, setNotice] = useState<string | null>(null);
   // Los equipos que esperan en la sala. Con la partida en marcha no hay.
   const [lobby, setLobby] = useState<LobbyTeam[] | null>(null);
+  // Los equipos sin móvil también los lleva este.
+  const [free, setFree] = useState<number[]>([]);
 
   const [attempt, setAttempt] = useState(0);
   const connect = useCallback(() => setAttempt((n) => n + 1), []);
@@ -85,6 +88,8 @@ export function Mando({ room }: { room: string }) {
         });
         client.onGameStarted(() => !cancelled && goToGame(client));
         setLobby(client.lobby);
+        client.onFree((badges) => !cancelled && setFree(badges));
+        setFree(client.free);
         open.onClose(() => !cancelled && setStatus({ kind: 'lost', client }));
         setStatus({ kind: 'connected', client });
       } catch (error) {
@@ -149,6 +154,8 @@ export function Mando({ room }: { room: string }) {
     setSeat(null);
   };
 
+  const place = useMemo(() => seat && { seat, free }, [seat, free]);
+
   const leave = (to: '/#/' | '/#/unirse' = '/#/') => {
     remember(null);
     location.replace(to);
@@ -188,8 +195,8 @@ export function Mando({ room }: { room: string }) {
         <h1>{lobby ? '¿Qué equipo sois?' : '¿Quién lleva este mando?'}</h1>
         <p className="nota">
           {lobby
-            ? 'Cada equipo decide en su turno y en sus desafíos. Toda la mesa puede tocarlo todo.'
-            : 'Toda la mesa puede tocarlo todo. Un equipo solo decide en su turno y en sus desafíos.'}
+            ? 'Cada móvil lleva su equipo. Si solo hay uno, los lleva todos.'
+            : 'Cada móvil lleva su equipo y los que no tengan móvil. Toda la mesa puede tocarlo todo.'}
         </p>
         <ul className="mando-sitios" data-sala={!!lobby || undefined}>
           <li className="mando-mesa">
@@ -216,12 +223,15 @@ export function Mando({ room }: { room: string }) {
     );
   }
 
+  const label = seatLabel(seat, teams, free);
+  const all = teams.every((team) => leads(seat, team.id, teams, free));
+
   return (
     <>
       <div className="mando-barra" role="status">
         <DeviceMobileIcon aria-hidden />
         <span>
-          Mando de <b>{seatLabel(seat, teams)}</b>
+          Mando de <b>{seat.kind === 'table' || (all && teams.length > 1) ? lowerFirst(label) : label}</b>
         </span>
         <button type="button" className="boton-plano" onClick={change}>Cambiar</button>
         <BotonPantalla className="boton-plano mando-completa" />
@@ -234,9 +244,9 @@ export function Mando({ room }: { room: string }) {
         </div>
       )}
       {lobby ? (
-        <MandoSala teams={lobby} team={lobby.find((team) => seat.kind === 'team' && team.id === seat.teamId) ?? null} onRename={(name) => client!.rename(name)} />
+        <MandoSala teams={lobby} free={free} team={lobby.find((team) => seat.kind === 'team' && team.id === seat.teamId) ?? null} onRename={(name) => client!.rename(name)} />
       ) : (
-        <SeatContext.Provider value={seat}>
+        <SeatContext.Provider value={place}>
           <App client={client!} controller />
         </SeatContext.Provider>
       )}

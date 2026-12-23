@@ -2,19 +2,19 @@ import { DeviceMobileIcon } from '@phosphor-icons/react';
 import { createContext, useContext, useEffect, useState, useSyncExternalStore } from 'react';
 import { renderSVG } from 'uqr';
 import type { Host, HostState } from '../mandos/anfitrion';
-import type { Seat } from '../mandos/protocolo';
+import { leads, type Seat } from '../mandos/protocolo';
 import { Dialogo } from './Dialogo';
 
 /** La pantalla que tiene la partida y el sonido. En un mando no hay. */
 export const HostContext = createContext<Host | null>(null);
 
-/** Sitio de este mando en la mesa. En la pantalla grande no hay: decide por cualquiera. */
-export const SeatContext = createContext<Seat | null>(null);
+/** Sitio de este mando en la mesa y los equipos sin móvil. En la pantalla grande no hay: decide por cualquiera. */
+export const SeatContext = createContext<{ seat: Seat; free: readonly number[] } | null>(null);
 
 /** Si este dispositivo decide por ese equipo o solo mira cómo lo hace. */
-export function useDecides(teamId: string | undefined): boolean {
-  const seat = useContext(SeatContext);
-  return !seat || seat.kind === 'table' || seat.teamId === teamId;
+export function useDecides(team: { id: string; badge: number } | null): boolean {
+  const place = useContext(SeatContext);
+  return !place || leads(place.seat, team?.id, team ? [team] : [], place.free);
 }
 
 const local = (host: string) => host === 'localhost' || host === '127.0.0.1' || host === '[::1]';
@@ -32,8 +32,15 @@ async function controllerUrl(room: string): Promise<string> {
   return `${location.origin}${path}`;
 }
 
-export const seatLabel = (seat: Seat, teams: { id: string; name: string }[]) =>
-  seat.kind === 'table' ? 'Toda la mesa' : (teams.find((team) => team.id === seat.teamId)?.name ?? 'Un equipo');
+const listed = new Intl.ListFormat('es', { type: 'conjunction' });
+
+/** De quién es un mando: su equipo y los que no tienen móvil. */
+export function seatLabel(seat: Seat, teams: readonly { id: string; name: string; badge: number }[], free: readonly number[]): string {
+  if (seat.kind === 'table') return 'Toda la mesa';
+  const led = teams.filter((team) => leads(seat, team.id, teams, free));
+  if (led.length > 1 && led.length === teams.length) return 'Todos los equipos';
+  return led.length ? listed.format(led.map(({ name }) => name)) : 'Un equipo';
+}
 
 /** Abre la sala y da la dirección del QR mientras se esté enseñando. */
 export function useSala(host: Host | null, showing: boolean): string | null {
@@ -61,7 +68,7 @@ export const Qr = ({ url }: { url: string }) => (
  * Botón para conectar móviles o tablets como mandos. El QR abre la app en el
  * móvil y lo une a esta pantalla; el sonido sigue saliendo de aquí.
  */
-export function BotonMandos({ teams = [], className = 'boton-plano' }: { teams?: { id: string; name: string }[]; className?: string }) {
+export function BotonMandos({ teams = [], className = 'boton-plano' }: { teams?: { id: string; name: string; badge: number }[]; className?: string }) {
   const host = useContext(HostContext);
   const [open, setOpen] = useState(false);
   const url = useSala(host, open);
@@ -83,8 +90,8 @@ export function BotonMandos({ teams = [], className = 'boton-plano' }: { teams?:
     >
       <div className="mandos">
         <p>
-          Escanead el código con la cámara del móvil o la tablet. Cada mando elige si es de toda la mesa o de un equipo. La música
-          sigue sonando aquí.
+          Escanead el código con la cámara del móvil o la tablet, o desde la app. Vale un móvil para todos o uno por equipo. La
+          música sigue sonando aquí.
         </p>
         {state.error ? (
           <p className="campo-error" role="alert">{state.error}</p>
@@ -101,7 +108,7 @@ export function BotonMandos({ teams = [], className = 'boton-plano' }: { teams?:
           <ul className="mandos-lista">
             {state.controllers.map((controller) => (
               <li key={controller.id}>
-                <DeviceMobileIcon aria-hidden /> <b>{controller.name}</b> <span>{seatLabel(controller.seat, teams)}{controller.relayed && ', por internet'}</span>
+                <DeviceMobileIcon aria-hidden /> <b>{controller.name}</b> <span>{controller.seated ? seatLabel(controller.seat, teams, state.free) : 'Eligiendo equipo'}{controller.relayed && ', por internet'}</span>
               </li>
             ))}
           </ul>
@@ -113,5 +120,5 @@ export function BotonMandos({ teams = [], className = 'boton-plano' }: { teams?:
 }
 
 const noop = () => () => undefined;
-const emptyState: HostState = { room: null, controllers: [], error: null, lobby: null };
+const emptyState: HostState = { room: null, controllers: [], error: null, lobby: null, free: [] };
 const empty = () => emptyState;

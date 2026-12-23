@@ -6,7 +6,7 @@ import { createSignalStore, signalFetch } from '../../servidor/senales';
 import type { Command, GameView } from '../contrato/tipos';
 import { addTeam, DEFAULT_TEAMS, nameProblem } from '../equipos';
 import { cameraProblem, readLink } from './lector';
-import { acceptAim, freeName, lobbyId, playerRefusal, refusal, rename, reseat, type LobbyTeam } from './protocolo';
+import { acceptAim, freeName, freeTeams, lobbyId, playerRefusal, refusal, rename, reseat, type LobbyTeam } from './protocolo';
 
 const game = { activeTeamId: 'equipo-1' } as GameView;
 const team = (teamId: string) => ({ kind: 'team', teamId }) as const;
@@ -29,6 +29,29 @@ describe('qué puede hacer cada mando', () => {
     expect(playerRefusal(team('equipo-1'), { action: 'play' }, game)).toBeNull();
     expect(playerRefusal(team('equipo-2'), { action: 'play' }, game)).not.toBeNull();
     expect(playerRefusal(team('equipo-2'), { action: 'volume', volume: 0.3 }, game)).toBeNull();
+  });
+});
+
+describe('los equipos sin móvil', () => {
+  const teams = [{ id: 'equipo-1', badge: 0 }, { id: 'equipo-2', badge: 2 }, { id: 'equipo-3', badge: 5 }];
+  const playing = { activeTeamId: 'equipo-2', teams } as GameView;
+  const nobody = new Set<number>();
+
+  it('los llevan los móviles que haya, sin quitarle el suyo a nadie', () => {
+    expect(freeTeams(teams, [], nobody, playing)).toEqual([0, 2, 5]);
+    expect(freeTeams(teams, [team('equipo-1')], nobody, playing)).toEqual([2, 5]);
+    expect(freeTeams(teams, [team('equipo-1'), team(lobbyId(2))], nobody, playing)).toEqual([5]);
+    expect(freeTeams(teams, [team('equipo-1')], new Set([2]), playing)).toEqual([5]);
+    expect(freeTeams(teams, [{ kind: 'table' }, team('equipo-1')], nobody, playing)).toEqual([]);
+  });
+
+  it('un móvil solo empieza el turno, toca el disco y hace HITSTER por cualquiera', () => {
+    const free = [2, 5];
+    expect(refusal(team('equipo-1'), { type: 'StartTurn' }, playing, free)).toBeNull();
+    expect(refusal(team('equipo-1'), { type: 'PassChallenge', teamId: 'equipo-3' }, playing, free)).toBeNull();
+    expect(playerRefusal(team('equipo-1'), { action: 'play' }, playing, free)).toBeNull();
+    expect(refusal(team('equipo-1'), { type: 'StartTurn' }, playing, [5])).not.toBeNull();
+    expect(refusal(team('equipo-1'), { type: 'PassChallenge', teamId: 'equipo-2' }, playing, [5])).not.toBeNull();
   });
 });
 
