@@ -41,6 +41,8 @@ export class ClipPlayer {
   /** El elemento ya tiene el archivo de la petición en curso. */
   private sourced = false;
   private wantsToPlay = false;
+  /** Se ocultó la página y se anuló el sonido pedido, que podía estar a punto de empezar. */
+  private hushed = false;
   private seeking = false;
   private stall: number | undefined;
   private frame = 0;
@@ -75,9 +77,9 @@ export class ClipPlayer {
       if (this.state.status === 'loading' && !this.wantsToPlay) this.update({ status: 'ready' });
     });
     this.audio.addEventListener('playing', () => {
-      // Este aviso puede llegar tarde. Si el sonido ya se había parado al ocultar la página, no
-      // cuenta. Si es que el corte ya ha acabado, sí: la escucha ha empezado y falta su final.
-      if (!this.source || (this.audio.paused && !this.audio.ended)) return;
+      if (!this.source) return;
+      // Este aviso puede llegar tarde, con el sonido ya parado por ocultar la página.
+      if (this.hushed && this.audio.paused) return;
       this.clearStall();
       const first = this.state.status !== 'playing';
       this.update({ status: 'playing', failures: 0 });
@@ -156,6 +158,7 @@ export class ClipPlayer {
     this.clearStall();
     if (this.state.status === 'loading' && !this.sourced) return;
     // También si ya se le había pedido sonar y aún no había empezado.
+    this.hushed = !this.audio.ended;
     this.audio.pause();
     if (this.state.status === 'loading' && this.audio.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) this.update({ status: 'ready' });
   }
@@ -271,6 +274,7 @@ export class ClipPlayer {
         this.update({ status: 'blocked' });
         return;
       }
+      this.hushed = false;
       await this.audio.play();
     } catch (error) {
       const name = error instanceof DOMException ? error.name : '';

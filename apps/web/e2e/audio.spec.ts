@@ -132,6 +132,8 @@ test('en un aparato lento, el corte cuenta aunque sus avisos lleguen cuando ya h
   await mesa.create(TEAMS);
   await mesa.button('Empezar turno').click();
   await mesa.listen();
+  await mesa.button(/^Repetir: /).click();
+  await expect(page.getByText('Ya habéis usado la repetición.')).toBeVisible();
 });
 
 test('si el fragmento falla una vez, se reintenta sin coste', async ({ page }) => {
