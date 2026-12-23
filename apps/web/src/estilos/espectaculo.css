@@ -605,6 +605,23 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* Con muchas cartas en la línea se estrecha: el texto ya no cabe y basta con el signo. */
+.carta-oculta.es-colocada {
+  container: colocada / inline-size;
+}
+@container colocada (max-width: 7.5rem) {
+  .es-colocada:not(.es-puesta) > :is(b, span:last-child) {
+    display: none;
+  }
+  .carta-oculta.es-colocada:not(.es-puesta) > .carta-oculta-dorso {
+    inset: 0;
+  }
+}
+@container colocada (max-width: 5.5rem) {
+  .es-puesta b {
+    display: none;
+  }
+}
 /* En la mano de otro dispositivo: se levanta de la línea hasta que la sueltan. */
 .linea[data-ajena] [data-mueve='turno'] {
   z-index: 2;
