@@ -119,6 +119,21 @@ test('pulsar mientras carga cuenta: suena en cuanto está listo', async ({ page 
   await expect(mesa.heading('¿Dónde va esta canción?')).toBeVisible();
 });
 
+test('en un aparato lento, el corte cuenta aunque sus avisos lleguen cuando ya ha acabado', async ({ page }) => {
+  await prepare(page);
+  await page.addInitScript(() => {
+    const listen = HTMLMediaElement.prototype.addEventListener;
+    HTMLMediaElement.prototype.addEventListener = function (this: HTMLMediaElement, type: string, listener: (event: Event) => void) {
+      // En su orden, pero más tarde de lo que dura el corte.
+      listen.call(this, type, (event) => void setTimeout(() => listener.call(this, event), 1_000));
+    } as typeof listen;
+  });
+  const mesa = new Mesa(page);
+  await mesa.create(TEAMS);
+  await mesa.button('Empezar turno').click();
+  await mesa.listen();
+});
+
 test('si el fragmento falla una vez, se reintenta sin coste', async ({ page }) => {
   await prepare(page, { mainFault: 'una-vez' });
   const mesa = new Mesa(page);

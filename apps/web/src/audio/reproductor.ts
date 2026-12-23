@@ -75,8 +75,9 @@ export class ClipPlayer {
       if (this.state.status === 'loading' && !this.wantsToPlay) this.update({ status: 'ready' });
     });
     this.audio.addEventListener('playing', () => {
-      // Este aviso puede llegar tarde, con el sonido ya parado al ocultar la página.
-      if (!this.source || this.audio.paused) return;
+      // Este aviso puede llegar tarde. Si el sonido ya se había parado al ocultar la página, no
+      // cuenta. Si es que el corte ya ha acabado, sí: la escucha ha empezado y falta su final.
+      if (!this.source || (this.audio.paused && !this.audio.ended)) return;
       this.clearStall();
       const first = this.state.status !== 'playing';
       this.update({ status: 'playing', failures: 0 });

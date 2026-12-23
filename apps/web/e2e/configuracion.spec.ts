@@ -108,7 +108,9 @@ test('cada paquete trae sus canciones y su paleta', async ({ page }) => {
   await expect(pack(/^Todo/)).toBeChecked();
   await expect(pack(/^Navidad/)).toBeDisabled();
 
-  await pack(/^En español/).check();
+  // Se marca con la onda de color, un momento después de pulsar.
+  await pack(/^En español/).click();
+  await expect(pack(/^En español/)).toBeChecked();
   await expect.poll(palette).toBe('espanol');
   await expect(page.getByText('Todos los años: 32 canciones.')).toBeVisible();
   // Con el teclado se cambia igual, sin la onda.
