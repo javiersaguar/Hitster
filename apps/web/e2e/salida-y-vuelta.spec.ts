@@ -11,6 +11,18 @@ async function setHidden(page: Page, hidden: boolean) {
   }, hidden);
 }
 
+/** La página se oculta sola nada más pulsar: pedirlo desde fuera llegaba tarde en máquinas lentas. */
+async function hideOnClick(page: Page) {
+  await page.evaluate(() => {
+    const hide = () => {
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+      document.dispatchEvent(new Event('visibilitychange'));
+    };
+    document.addEventListener('click', () => setTimeout(hide, 50), { once: true });
+  });
+}
+
 test('al cambiar de pestaña se pausa y al volver sigue sin gastar la escucha', async ({ page }) => {
   await prepare(page, { clipMs: 5_000 });
   const mesa = new Mesa(page);
@@ -36,9 +48,10 @@ test('ocultar la página mientras carga no arranca el sonido a escondidas', asyn
   const mesa = new Mesa(page);
   await mesa.create(TEAMS);
   await mesa.button('Empezar turno').click();
+  await hideOnClick(page);
   await page.locator('.disco').click();
-  await setHidden(page, true);
   await page.waitForTimeout(1_500);
+  expect(await page.evaluate(() => document.hidden)).toBe(true);
   await setHidden(page, false);
   await expect(mesa.button(/^Escuchar: /)).toBeVisible();
   await mesa.listen();
