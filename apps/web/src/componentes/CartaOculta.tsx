@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { createPortal } from 'react-dom';
-import type { CSSProperties, PointerEventHandler } from 'react';
+import type { CSSProperties, DragEventHandler, PointerEventHandler } from 'react';
 import { Galleta } from './Galleta';
 
 interface Props {
@@ -17,6 +17,7 @@ interface Props {
   onPointerMove: PointerEventHandler<HTMLElement>;
   onPointerUp: PointerEventHandler<HTMLElement>;
   onPointerCancel: PointerEventHandler<HTMLElement>;
+  onDragStart: DragEventHandler<HTMLElement>;
 }
 
 function Cara({ dragging, placed, away }: { dragging?: boolean; placed?: boolean; away?: boolean }) {

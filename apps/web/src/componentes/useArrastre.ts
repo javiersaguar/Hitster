@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type DragEvent, type PointerEvent } from 'react';
 import type { GapRef } from '../contrato/tipos';
 
 interface Options {
@@ -97,6 +97,9 @@ function outside(x: number, y: number): boolean {
   return !box || x < box.left || x > box.right || y < box.top || y > box.bottom;
 }
 
+/** Safari empieza su propio «arrastrar y soltar» sobre la carta y le quita el puntero. */
+const onDragStart = (event: DragEvent<HTMLElement>) => event.preventDefault();
+
 /** Arrastre 1:1 de la carta oculta. El hueco bajo el dedo se abre; al soltar, se elige. */
 export function useArrastre({ enabled, onHover, onDrop }: Options) {
   const [ghost, setGhost] = useState<Ghost | null>(null);
@@ -178,6 +181,7 @@ export function useArrastre({ enabled, onHover, onDrop }: Options) {
       onPointerMove,
       onPointerUp: finish,
       onPointerCancel: finish,
+      onDragStart,
     },
     ghostStyle: ghost
       ? {

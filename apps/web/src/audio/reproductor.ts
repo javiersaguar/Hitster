@@ -69,6 +69,15 @@ export class ClipPlayer {
     document.addEventListener('visibilitychange', () => document.hidden && this.hide());
     window.addEventListener('pagehide', () => this.hide());
 
+    // Safari solo deja sonar si se toca esta pantalla, y con mandos el disco se pulsa desde un móvil.
+    // Cargar durante un toque, aunque aún no haya canción, le da permiso para después.
+    const unlock = () => {
+      if (this.audio.getAttribute('src')) return;
+      this.audio.load();
+      for (const type of ['click', 'keydown']) document.removeEventListener(type, unlock, true);
+    };
+    for (const type of ['click', 'keydown']) document.addEventListener(type, unlock, true);
+
     // El sistema también puede pausar por su cuenta, al bloquear el móvil o quitar los cascos.
     this.audio.addEventListener('pause', () => {
       if (this.state.status === 'playing' && this.audio.paused && !this.audio.ended) this.rest();

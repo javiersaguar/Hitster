@@ -859,6 +859,10 @@
   text-align: left;
   cursor: grab;
   touch-action: none;
+  /* Al arrastrar la carta no se selecciona el texto de alrededor. */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
   box-shadow: 0 0.55rem 0 color-mix(in oklab, var(--marino) 22%, transparent);
   transition: transform 160ms var(--salida);
 }

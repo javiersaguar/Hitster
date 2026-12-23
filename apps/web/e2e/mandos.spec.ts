@@ -221,6 +221,7 @@ for (const way of ['directo', 'por internet'] as const) {
     await page.keyboard.press('Escape');
     await mine.getByRole('button', { name: 'Empezar turno' }).click();
     await mine.getByRole('button', { name: /^Escuchar: / }).click();
+    // El disco se pulsa en el móvil y tiene que sonar en la pantalla sin volver a tocarla.
     await expect(page.getByRole('heading', { name: '¿Dónde va esta canción?', level: 1 })).toBeVisible({ timeout: 20_000 });
 
     // Quien no coloca solo mira: sin huecos que elegir y sin botón de confirmar.
@@ -321,10 +322,11 @@ test('desde la app instalada se escanea el QR de la tele sin pasar por la cámar
       imagen: () => {
         const video = document.querySelector('video')!;
         const copy = document.createElement('canvas').getContext('2d')!;
-        copy.drawImage(video, 0, 0, 20, 20);
-        const [r, g, b] = copy.getImageData(2, 2, 1, 1).data;
-        const seen = Math.abs(r! - 74) + Math.abs(g! - 68) + Math.abs(b! - 112) < 40;
-        return { seen, detail: `${video.videoWidth}x${video.videoHeight}, estado ${video.readyState}, segundo ${video.currentTime}, color ${r},${g},${b}` };
+        copy.drawImage(video, 0, 0, 40, 30);
+        const { data } = copy.getImageData(0, 0, 40, 30);
+        // El fondo es oscuro: solo hay algo claro cuando ya ha llegado el código.
+        const light = Math.max(...data.filter((_, i) => i % 4 === 0));
+        return { seen: light > 190, detail: `${video.videoWidth}x${video.videoHeight}, estado ${video.readyState}, segundo ${video.currentTime}, claro ${light}` };
       },
       // Pone el dibujo en lugar del vídeo.
       sinVideo: () => {
@@ -341,6 +343,8 @@ test('desde la app instalada se escanea el QR de la tele sin pasar por la cámar
   });
   await phone.goto('/#/unirse');
   await expect(phone.getByRole('status')).toContainText('Está en la pantalla grande', { timeout: 15_000 });
+  const show = (svg: string) => phone.evaluate((svg) => (window as unknown as { enfocar: (svg: string) => Promise<void> }).enfocar(svg), svg);
+  await show(renderSVG('https://example.com/'));
   // Hay navegadores de prueba a los que no les llega imagen de una cámara simulada. El lector se prueba igual.
   type Camera = { imagen: () => { seen: boolean; detail: string }; sinVideo: () => void };
   const look = () => phone.evaluate(() => (window as unknown as Camera).imagen());
@@ -348,9 +352,7 @@ test('desde la app instalada se escanea el QR de la tele sin pasar por la cámar
     console.log(`Cámara simulada sin imagen: ${(await look()).detail}`);
     await phone.evaluate(() => (window as unknown as Camera).sinVideo());
   });
-  const show = (svg: string) => phone.evaluate((svg) => (window as unknown as { enfocar: (svg: string) => Promise<void> }).enfocar(svg), svg);
-  await show(renderSVG('https://example.com/'));
-  await expect(phone.getByRole('status')).toContainText('Ese código no es de HITSTER');
+  await expect(phone.getByRole('status')).toContainText('Ese código no es de HITSTER', { timeout: 20_000 });
   await show(code);
   await expect(phone.getByRole('heading', { name: '¿Qué equipo sois?' })).toBeVisible({ timeout: 25_000 });
   await phone.getByRole('button', { name: 'Equipo 2' }).click();
