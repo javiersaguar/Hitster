@@ -5,7 +5,8 @@ import { memoryMailbox, redisMailbox } from '../../servidor/buzon';
 import { createSignalStore, signalFetch } from '../../servidor/senales';
 import type { Command, GameView } from '../contrato/tipos';
 import { addTeam, DEFAULT_TEAMS, nameProblem } from '../equipos';
-import { freeName, lobbyId, playerRefusal, refusal, rename, reseat, type LobbyTeam } from './protocolo';
+import { cameraProblem, readLink } from './lector';
+import { acceptAim, freeName, lobbyId, playerRefusal, refusal, rename, reseat, type LobbyTeam } from './protocolo';
 
 const game = { activeTeamId: 'equipo-1' } as GameView;
 const team = (teamId: string) => ({ kind: 'team', teamId }) as const;
@@ -28,6 +29,52 @@ describe('qué puede hacer cada mando', () => {
     expect(playerRefusal(team('equipo-1'), { action: 'play' }, game)).toBeNull();
     expect(playerRefusal(team('equipo-2'), { action: 'play' }, game)).not.toBeNull();
     expect(playerRefusal(team('equipo-2'), { action: 'volume', volume: 0.3 }, game)).toBeNull();
+  });
+});
+
+describe('la carta que se está colocando', () => {
+  const round = { id: 'r1', teamId: 'equipo-1', placement: null, pendingRivals: [], result: null };
+  const placing = { phase: 'placing', round, teams: [{ id: 'equipo-1', cards: [{ id: 'a' }, { id: 'b' }] }, { id: 'equipo-2', cards: [] }] } as unknown as GameView;
+  const gap = { leftCardId: 'a', rightCardId: 'b' };
+  const aim = { roundId: 'r1', teamId: 'equipo-1', placing: true, gap, held: true };
+
+  it('la enseñan el equipo en turno y la mesa, no los demás', () => {
+    expect(acceptAim(team('equipo-1'), aim, placing)).toEqual(aim);
+    expect(acceptAim({ kind: 'table' }, aim, placing)).toEqual(aim);
+    expect(acceptAim(team('equipo-2'), aim, placing)).toBeNull();
+    expect(acceptAim(team('equipo-2'), { ...aim, teamId: 'equipo-2' }, placing)).toBeNull();
+  });
+
+  it('en el HITSTER la mueve el rival que aún no ha decidido', () => {
+    const challenging = { ...placing, phase: 'challenging', round: { ...round, placement: { gap }, pendingRivals: ['equipo-2'] } } as unknown as GameView;
+    const rival = { ...aim, teamId: 'equipo-2' };
+    expect(acceptAim(team('equipo-2'), rival, challenging)).toEqual(rival);
+    expect(acceptAim(team('equipo-1'), aim, challenging)).toBeNull();
+  });
+
+  it('lo de otra ronda se ignora y un hueco que no existe cuenta como ninguno', () => {
+    expect(acceptAim(team('equipo-1'), { ...aim, roundId: 'r0' }, placing)).toBeNull();
+    expect(acceptAim(team('equipo-1'), { ...aim, gap: { leftCardId: 'b', rightCardId: 'a' } }, placing)).toMatchObject({ gap: null, held: false });
+    expect(acceptAim(team('equipo-1'), aim, null)).toBeNull();
+  });
+});
+
+describe('el QR leído desde la app', () => {
+  const origin = 'https://hitster-festival.vercel.app';
+  const room = '4k2j9x0a7b3m5n8p1q6r';
+
+  it('solo vale el de una sala de esta misma dirección', () => {
+    expect(readLink(`${origin}/#/mando/${room}`, origin)).toEqual({ room });
+    expect(readLink(`http://192.168.1.94:5273/#/mando/${room}`, origin)).toEqual({ problem: expect.stringContaining('192.168.1.94:5273') });
+    for (const other of ['https://example.com/', room, `#/mando/${room}`, `${origin}/#/mando/NO`]) {
+      expect(readLink(other, origin)).toEqual({ problem: expect.stringContaining('no es de HITSTER') });
+    }
+  });
+
+  it('dice qué hacer si la cámara no se abre', () => {
+    expect(cameraProblem(new DOMException('', 'NotAllowedError'))).toContain('permiso');
+    expect(cameraProblem(new DOMException('', 'NotFoundError'))).toContain('no tiene cámara');
+    expect(cameraProblem(new Error('x'))).toBe('No se ha podido abrir la cámara.');
   });
 });
 

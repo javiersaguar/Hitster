@@ -3,6 +3,7 @@ import { useContext, useEffect, type CSSProperties } from 'react';
 import { Galleta } from '../componentes/Galleta';
 import { HostContext, Qr, useHost, useSala } from '../componentes/Mandos';
 import { usePaleta } from '../componentes/Paquetes';
+import { BotonPantalla } from '../componentes/PantallaCompleta';
 import { Rayos, Rotulo } from '../componentes/Rotulo';
 import { addTeam, DEFAULT_TEAMS, MAX_TEAMS, MIN_TEAMS } from '../equipos';
 import type { Controller } from '../mandos/anfitrion';
@@ -61,6 +62,7 @@ export function Tele({ onBack, onReady }: Props) {
       >
         <ArrowLeftIcon aria-hidden /> <span>Inicio</span>
       </button>
+      <BotonPantalla className="boton-plano tele-completa" />
 
       <section className="tele-qr" aria-label="Código para conectar los móviles">
         <span className="estallido" aria-hidden="true" />
@@ -73,7 +75,7 @@ export function Tele({ onBack, onReady }: Props) {
           <span className="solo-lector">Coged los móviles</span>
           <Rotulo text="Coged los móviles" />
         </h1>
-        <p className="entradilla">Escanead el código con la cámara y elegid equipo. La música suena aquí.</p>
+        <p className="entradilla">Escanead el código con la cámara o desde la app, y elegid equipo. La música suena aquí.</p>
         <ul>
           {teams.map((team) => (
             <li key={team.badge} data-dentro={team.phones > 0 || undefined} style={{ '--equipo': badgeColor(team.badge) } as CSSProperties}>

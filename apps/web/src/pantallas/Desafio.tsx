@@ -1,37 +1,33 @@
 import { LightningIcon } from '@phosphor-icons/react';
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { CartaOculta } from '../componentes/CartaOculta';
+import { useEffect, useRef, type CSSProperties } from 'react';
+import { CartaOculta, CartaPuesta } from '../componentes/CartaOculta';
+import { useClient } from '../componentes/Cliente';
 import { Precio } from '../componentes/Ficha';
 import { Galleta } from '../componentes/Galleta';
 import { Linea } from '../componentes/Linea';
+import { useDecides } from '../componentes/Mandos';
 import { Focos, Rayos, Rotulo } from '../componentes/Rotulo';
 import { Titular } from '../componentes/Titular';
 import { useArrastre } from '../componentes/useArrastre';
 import { gapLabel, lowerFirst } from '../contrato/huecos';
-import type { GameView, GapRef, RoundView } from '../contrato/tipos';
+import type { GameView, RoundView } from '../contrato/tipos';
 import { badgeColor } from '../marca';
+import { useColocacion } from '../partida/useColocacion';
 import type { GameSession } from '../partida/usePartida';
 
-/** Tras colocar, cada rival decide en un cartel si hace HITSTER. */
+/** Tras colocar, cada rival decide si hace HITSTER con la línea delante. */
 export function Desafio({ game, round, session }: { game: GameView; round: RoundView; session: GameSession }) {
-  const [gap, setGap] = useState<GapRef | null>(null);
-  const [openGap, setOpenGap] = useState<GapRef | null>(null);
-  const [placing, setPlacing] = useState(false);
-
   const active = game.teams.find((t) => t.id === round.teamId)!;
   const at = game.teams.indexOf(active);
   const rivals = [...game.teams.slice(at + 1), ...game.teams.slice(0, at)];
   const pending = round.pendingRivals;
   const rival = rivals.find((t) => pending.includes(t.id)) ?? null;
   const cost = game.config.costs.challenge;
-  const placed = round.placement!.gap;
   const revealing = useRef(false);
-
-  useEffect(() => {
-    setGap(null);
-    setPlacing(false);
-    setOpenGap(null);
-  }, [rival?.id]);
+  const place = useColocacion(useClient(), round.id, rival?.id ?? null);
+  const { gap } = place;
+  // En los móviles de los demás equipos se ve lo que decide el rival, sin tocarlo.
+  const decides = useDecides(rival?.id);
 
   useEffect(() => {
     if (pending.length || session.busy || revealing.current) return;
@@ -41,24 +37,16 @@ export function Desafio({ game, round, session }: { game: GameView; round: Round
     });
   }, [pending.length, session]);
 
-  const confirm = async (chosen = gap) => {
-    if (!rival || !chosen) return;
-    if (await session.send({ type: 'Challenge', teamId: rival.id, gap: chosen })) {
-      setPlacing(false);
-      setGap(null);
-    }
+  const confirm = async () => {
+    if (rival && gap) await session.send({ type: 'Challenge', teamId: rival.id, gap });
   };
   const pass = async () => {
-    if (!rival) return;
-    await session.send({ type: 'PassChallenge', teamId: rival.id });
-  };
-  const drop = (next: GapRef) => {
-    setGap(next);
+    if (rival) await session.send({ type: 'PassChallenge', teamId: rival.id });
   };
   const drag = useArrastre({
-    enabled: placing && !session.busy,
-    onHover: setOpenGap,
-    onDrop: drop,
+    enabled: place.placing && decides && !session.busy,
+    onHover: place.hover,
+    onDrop: place.choose,
   });
 
   if (!rival) {
@@ -71,60 +59,77 @@ export function Desafio({ game, round, session }: { game: GameView; round: Round
     );
   }
 
-  if (!placing) {
+  const color = { '--equipo': badgeColor(rival.badge) } as CSSProperties;
+
+  if (!place.placing) {
     return (
-      <div className="cartel cartel-hitster" style={{ '--equipo': badgeColor(rival.badge) } as CSSProperties}>
-        <Rayos />
-        {/* La clave hace que el cartel vuelva a entrar con cada rival. */}
-        <span key={`escudo-${rival.id}`} className="cartel-escudo" aria-hidden="true">
-          <span className="estallido" />
-          <Galleta badge={rival.badge} />
-        </span>
-        <p key={rival.id} className="cartel-kicker cinta">
-          <Galleta badge={rival.badge} />
-          {rival.name}
-        </p>
-        <Titular>
-          <span className="solo-lector">¿HITSTER?</span>
-          <Rotulo key={rival.id} text="¿HITSTER?" />
-        </Titular>
-        <p className="entradilla">
-          La carta está puesta <b>{lowerFirst(gapLabel(active.cards, placed))}</b>. Si creéis que va en otro sitio, cambiadla a cambio de una
-          ficha.
-        </p>
-        <div className="cartel-botones">
-          <button type="button" className="boton-principal boton-coral" disabled={session.busy || rival.tokens < cost} onClick={() => setPlacing(true)}>
-            <LightningIcon weight="fill" aria-hidden /> Sí, HITSTER <Precio n={cost} desafio />
-          </button>
-          <button type="button" className="boton" disabled={session.busy} onClick={() => void pass()}>
-            No
-          </button>
+      <div className="fase">
+        <div className="cartel cartel-hitster" style={color}>
+          <Rayos />
+          {/* La clave hace que el cartel vuelva a entrar con cada rival. */}
+          <span key={`escudo-${rival.id}`} className="cartel-escudo" aria-hidden="true">
+            <span className="estallido" />
+            <Galleta badge={rival.badge} />
+          </span>
+          <p key={rival.id} className="cartel-kicker cinta">
+            <Galleta badge={rival.badge} />
+            {rival.name}
+          </p>
+          <Titular>
+            <span className="solo-lector">¿HITSTER?</span>
+            <Rotulo key={rival.id} text="¿HITSTER?" />
+          </Titular>
+          {decides ? (
+            <div className="cartel-botones">
+              <button type="button" className="boton-principal boton-coral" disabled={session.busy || rival.tokens < cost} onClick={place.start}>
+                <LightningIcon weight="fill" aria-hidden /> Sí, HITSTER <Precio n={cost} desafio />
+              </button>
+              <button type="button" className="boton" disabled={session.busy} onClick={() => void pass()}>
+                No
+              </button>
+            </div>
+          ) : (
+            <p className="nota">Lo decide {rival.name}.</p>
+          )}
+          {decides && rival.tokens < cost && <p className="nota">No os quedan fichas para el HITSTER.</p>}
         </div>
-        {rival.tokens < cost && <p className="nota">No os quedan fichas para el HITSTER.</p>}
+
+        <Linea team={active} teams={game.teams} round={round} note={`Puesta ${lowerFirst(gapLabel(active.cards, round.placement!.gap))}`} />
       </div>
     );
   }
 
   return (
     <div className="fase">
-      <div className="desafio" style={{ '--equipo': badgeColor(rival.badge) } as CSSProperties}>
+      <div className="desafio" style={color}>
         <Rayos />
         <span className="cartel-escudo" aria-hidden="true">
           <span className="estallido" />
           <Galleta badge={rival.badge} />
         </span>
         <Titular>HITSTER de {rival.name}</Titular>
-        <p className="entradilla">Arrastrad la carta entre dos de la línea, o elegid el sitio.</p>
-        <CartaOculta disabled={session.busy} dragging={drag.dragging} style={drag.ghostStyle} {...drag.bind} />
+        <p className="entradilla">{decides ? 'Arrastrad la carta entre dos de la línea, o elegid el sitio.' : `${rival.name} elige otro sitio para la carta.`}</p>
+        {!gap && decides && <CartaOculta disabled={session.busy} dragging={drag.dragging} style={drag.ghostStyle} {...drag.bind} />}
       </div>
 
       <Linea
         team={active}
         teams={game.teams}
         round={round}
-        choice={{ value: gap, onChange: setGap, legend: `Hueco que elige ${rival.name}`, tone: 'desafiar' }}
-        openGap={openGap}
-        note="Elegid uno de los huecos libres"
+        choice={decides ? { value: gap, onChange: place.choose, legend: `Hueco que elige ${rival.name}`, tone: 'desafiar' } : null}
+        openGap={place.over}
+        placed={
+          gap &&
+          (decides ? (
+            <CartaOculta placed disabled={session.busy} dragging={drag.dragging} style={drag.ghostStyle} {...drag.bind} />
+          ) : (
+            <CartaPuesta team={rival} />
+          ))
+        }
+        placedAt={gap}
+        remote={place.remote}
+        held={place.held}
+        note={decides ? 'Elegid uno de los huecos libres' : undefined}
       />
 
       <footer className="accion">
@@ -133,16 +138,22 @@ export function Desafio({ game, round, session }: { game: GameView; round: Round
             <>
               {rival.name}: <b>{lowerFirst(gapLabel(active.cards, gap))}</b>.
             </>
-          ) : (
+          ) : decides ? (
             `Elegid el sitio de ${rival.name} entre las cartas.`
+          ) : (
+            `${rival.name} está pensando dónde va.`
           )}
         </p>
-        <button type="button" className="boton" onClick={() => setPlacing(false)}>
-          Cancelar
-        </button>
-        <button type="button" className="boton-principal boton-coral" disabled={!gap || session.busy} onClick={() => void confirm()}>
-          Confirmar HITSTER <Precio n={cost} desafio />
-        </button>
+        {decides && (
+          <>
+            <button type="button" className="boton" onClick={place.stop}>
+              Cancelar
+            </button>
+            <button type="button" className="boton-principal boton-coral" disabled={!gap || place.held || session.busy} onClick={() => void confirm()}>
+              Confirmar HITSTER <Precio n={cost} desafio />
+            </button>
+          </>
+        )}
       </footer>
     </div>
   );

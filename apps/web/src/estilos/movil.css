@@ -60,7 +60,7 @@
   }
 
   .mesa:is([data-fase='listening'], [data-fase='placing'], [data-fase='challenging']) {
-    height: 100dvh;
+    height: calc(100dvh - var(--barra, 0rem));
     min-height: 32rem;
   }
   .plato {
@@ -268,8 +268,42 @@
   .cartel {
     padding: 1.25rem 1rem;
   }
+  /* Debajo va la línea del otro equipo: el cartel ocupa solo lo suyo. */
+  .fase > .cartel-hitster {
+    flex: none;
+    gap: 0.7rem;
+    padding-block: 1rem;
+  }
+  .hueco-puesta {
+    z-index: 1;
+    margin-block: 0.45rem;
+  }
+  .carta-oculta.es-puesta {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
   .cartel-botones {
     width: 100%;
+  }
+  /* «Sí» y «No» en una fila: la línea necesita ese alto. */
+  .cartel-botones .boton,
+  .cartel-botones .boton-principal {
+    min-width: 5rem;
+    min-height: 3.25rem;
+    padding-inline: 0.9rem;
+    font-size: 1.05rem;
+  }
+  .cabecera-completa {
+    display: none;
+  }
+  .inicio-botones {
+    gap: 0.5rem 0.6rem;
+  }
+  .inicio-botones :is(.boton, .boton-principal) {
+    min-height: 3rem;
+    padding-inline: 0.85rem;
+    font-size: 1rem;
   }
   .cartel-botones > * {
     flex: 1 1 auto;
@@ -408,6 +442,15 @@
   .mesa > .fase > .linea {
     grid-area: 2 / 2 / 4 / 3;
   }
+  /* «¿HITSTER?» a la izquierda y la línea entera a la derecha. */
+  .mesa > .fase > .cartel {
+    grid-area: 2 / 1 / 5 / 2;
+    min-height: 0;
+    overflow: auto;
+  }
+  .mesa > .fase > .cartel + .linea {
+    grid-area: 2 / 2 / 5 / 3;
+  }
   .mesa:is([data-fase='listening'], [data-fase='placing'], [data-fase='challenging']) .linea {
     min-height: 0;
   }
@@ -531,6 +574,11 @@
     left: auto;
     right: 1rem;
   }
+  .inicio-pausa + .inicio-completa {
+    left: auto;
+    top: 4.25rem;
+    right: 1rem;
+  }
 }
 
 /* La sala: en una pantalla estrecha o de pie el código va encima de los equipos. */
@@ -552,5 +600,21 @@
   }
   .tele h1 .rotulo {
     font-size: min(9.4vw, 3.5rem);
+  }
+}
+
+/* En los más estrechos «Sí» y «No» también van en una fila. */
+@media (max-width: 380px) {
+  .inicio-botones :is(.boton, .boton-principal) {
+    padding-inline: 0.7rem;
+  }
+  .cartel-botones {
+    gap: 0.6rem;
+  }
+  .cartel-botones .boton,
+  .cartel-botones .boton-principal {
+    min-width: 4rem;
+    padding-inline: 0.6rem;
+    font-size: 0.95rem;
   }
 }

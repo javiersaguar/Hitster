@@ -482,10 +482,56 @@
   color: var(--crema);
   font-size: 0.95rem;
 }
+.mando-barra ~ * {
+  --barra: 3.45rem;
+}
 .mando-barra .boton-plano {
-  margin-left: auto;
   color: inherit;
   min-height: 2.75rem;
+}
+.mando-barra > span {
+  flex: 1;
+  min-width: 0;
+}
+.mando-completa {
+  flex: none;
+  width: 2.75rem;
+  margin-right: -0.6rem;
+  padding: 0;
+  justify-content: center;
+}
+
+/* Lector del QR: un visor cuadrado, que es justo lo que se analiza. */
+.unirse-visor {
+  position: relative;
+  width: min(20rem, 78vw, 46dvh);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 3px solid var(--crema);
+  border-radius: 0.9rem;
+  background: var(--marino);
+}
+.unirse-visor video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.unirse-visor[data-estado='found'] {
+  border-color: var(--lima);
+}
+.unirse-visor[data-estado='failed'] {
+  display: none;
+}
+.unirse > p {
+  max-width: 26rem;
+  text-wrap: balance;
+}
+/* En un ordenador se escanea poco y ya hay bastantes botones. */
+@media not (pointer: coarse) {
+  .inicio-unirse {
+    display: none;
+  }
 }
 .mando-aviso {
   position: fixed;

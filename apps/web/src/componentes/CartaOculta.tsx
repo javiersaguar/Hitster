@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import { createPortal } from 'react-dom';
 import type { CSSProperties, PointerEventHandler } from 'react';
+import { Galleta } from './Galleta';
 
 interface Props {
   disabled?: boolean;
@@ -22,6 +23,17 @@ function Cara({ dragging, placed }: { dragging?: boolean; placed?: boolean }) {
       <b>¿Qué año es?</b>
       <span>{dragging ? 'Soltadla entre dos cartas' : placed ? 'Arrastradla para moverla' : 'Arrastradla a la línea'}</span>
     </>
+  );
+}
+
+/** La carta boca abajo donde la ha puesto un equipo, con su dibujo. Aquí no se toca. */
+export function CartaPuesta({ team }: { team: { badge: number; name: string } }) {
+  return (
+    <span className="carta-oculta es-colocada es-puesta" aria-hidden="true">
+      <span className="carta-oculta-dorso">?</span>
+      <Galleta badge={team.badge} />
+      <b>{team.name}</b>
+    </span>
   );
 }
 

@@ -1,6 +1,8 @@
 import type { ClipName } from '../audio/useReproductor';
 import type { PlayerState } from '../audio/reproductor';
 import { MAX_NAME, nameProblem, type TeamSetup } from '../equipos';
+import type { Aim } from '../contrato/cliente';
+import { gapsOf, sameGap } from '../contrato/huecos';
 import type { CatalogInfo, Command, CommandEnvelope, CommandResult, CreateGameInput, GameView, PackId } from '../contrato/tipos';
 
 /**
@@ -73,15 +75,17 @@ export type ToHost =
   /** Está eligiendo otro sitio. */
   | { t: 'stand' }
   | { t: 'call'; id: number; call: Call }
-  | { t: 'player'; intent: PlayerIntent };
+  | { t: 'player'; intent: PlayerIntent }
+  | { t: 'aim'; aim: Aim };
 
 export type ToController =
-  | { t: 'welcome'; game: GameView | null; player: PlayerState; lobby?: LobbyTeam[] | null }
+  | { t: 'welcome'; game: GameView | null; player: PlayerState; lobby?: LobbyTeam[] | null; aim?: Aim | null }
   | { t: 'lobby'; teams: LobbyTeam[] | null }
   | { t: 'reply'; id: number; ok: true; value: CallResult }
   | { t: 'reply'; id: number; ok: false; message: string }
   | { t: 'game'; game: GameView }
   | { t: 'player'; state: PlayerState }
+  | { t: 'aim'; aim: Aim }
   | { t: 'refused'; message: string };
 
 /** Lo que solo decide el equipo en turno (o un mando de toda la mesa). */
@@ -104,6 +108,19 @@ export function refusal(seat: Seat, command: Command, game: GameView | null): st
 export function playerRefusal(seat: Seat, intent: PlayerIntent, game: GameView | null): string | null {
   if (seat.kind === 'table' || intent.action === 'volume') return null;
   return game && game.activeTeamId === seat.teamId ? null : 'El disco lo toca el equipo en turno.';
+}
+
+/** Un mando solo enseña la carta que le toca colocar, y en un hueco que exista. null si no vale. */
+export function acceptAim(seat: Seat, aim: Aim, game: GameView | null): Aim | null {
+  const round = game?.round;
+  if (!round || round.result || round.id !== aim.roundId) return null;
+  if (seat.kind === 'team' && seat.teamId !== aim.teamId) return null;
+  const placing = game.phase === 'challenging' ? round.pendingRivals.includes(aim.teamId) : aim.teamId === round.teamId && !round.placement;
+  if (!placing) return null;
+  // Un rival coloca su carta en la línea del equipo en turno.
+  const cards = game.teams.find((team) => team.id === round.teamId)?.cards ?? [];
+  const gap = gapsOf(cards).find((free) => sameGap(free, aim.gap)) ?? null;
+  return { roundId: round.id, teamId: aim.teamId, placing: !!aim.placing, gap, held: !!aim.held && !!gap };
 }
 
 /** El primer «Mando N» libre: si uno se va y entra otro, no quedan dos con el mismo nombre. */

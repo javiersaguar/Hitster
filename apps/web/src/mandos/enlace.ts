@@ -152,7 +152,7 @@ const kindOf = (message: unknown) => (message as { t?: string }).t;
 
 /**
  * Cola de salida por el servidor: junta lo de un instante en un solo envío y, del
- * estado de la partida y del disco, manda solo lo último.
+ * estado de la partida, del disco y de la carta que se coloca, manda solo lo último.
  */
 function outbox(post: (messages: unknown[]) => Promise<Response>, onFail: () => void) {
   let queue: unknown[] = [];
@@ -181,7 +181,7 @@ function outbox(post: (messages: unknown[]) => Promise<Response>, onFail: () => 
   };
   return (message: unknown) => {
     const kind = kindOf(message);
-    if (kind === 'game' || kind === 'player' || kind === 'lobby') {
+    if (kind === 'game' || kind === 'player' || kind === 'lobby' || kind === 'aim') {
       const isState = typeof (message as { intent?: unknown }).intent === 'undefined';
       if (isState) queue = queue.filter((queued) => kindOf(queued) !== kind);
     }

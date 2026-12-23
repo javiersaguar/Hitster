@@ -1,4 +1,17 @@
-import type { CatalogInfo, CommandEnvelope, CommandResult, CreateGameInput, GameView, PackId } from './tipos';
+import type { CatalogInfo, CommandEnvelope, CommandResult, CreateGameInput, GameView, GapRef, PackId } from './tipos';
+
+/** Una carta que se está colocando y aún no se ha confirmado. No cambia la partida: solo se enseña. */
+export interface Aim {
+  roundId: string;
+  /** Quien la coloca: el equipo en turno o el rival que hace HITSTER. */
+  teamId: string;
+  /** Está colocando. Un rival que cancela su HITSTER deja de hacerlo. */
+  placing: boolean;
+  /** null si aún no ha elegido sitio. */
+  gap: GapRef | null;
+  /** La lleva en la mano: el sitio es el que tiene debajo, todavía sin soltar. */
+  held: boolean;
+}
 
 /**
  * Única puerta de la interfaz a la partida. Las pantallas no saben si detrás
@@ -25,4 +38,10 @@ export interface GameClient {
   watch?(listener: (game: GameView) => void): () => void;
   /** Con mandos: avisa cuando empieza otra partida, para que todos vayan a ella. */
   onGameStarted?(listener: (gameId: string) => void): () => void;
+  /** Con mandos: enseña a los demás dónde se está colocando la carta en este dispositivo. */
+  aim?(aim: Aim): void;
+  /** Con mandos: lo último que se ha enseñado, lo haya hecho quien lo haya hecho. */
+  aimed?(): Aim | null;
+  /** Con mandos: avisa cuando se coloca en otro dispositivo. */
+  onAim?(listener: (aim: Aim) => void): () => void;
 }

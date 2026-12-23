@@ -1,6 +1,6 @@
 import type { ClipName, Player } from '../audio/useReproductor';
 import type { PlayerState } from '../audio/reproductor';
-import type { GameClient } from '../contrato/cliente';
+import type { Aim, GameClient } from '../contrato/cliente';
 import type { CatalogInfo, CommandEnvelope, CommandResult, CreateGameInput, GameView, PackId } from '../contrato/tipos';
 import type { Link } from './enlace';
 import type { Call, CallResult, LobbyTeam, PlayerIntent, Seat, ToController, ToHost } from './protocolo';
@@ -32,6 +32,7 @@ export class RemoteClient implements GameClient {
   ) {
     this.latest = welcome.game;
     this.lobby = welcome.lobby ?? null;
+    this.lastAim = welcome.aim ?? null;
     link.onMessage((message) => this.receive(message as ToController));
     link.onClose(() => {
       this.connected = false;
@@ -57,6 +58,9 @@ export class RemoteClient implements GameClient {
       for (const listener of this.lobbies) listener(message.teams);
     } else if (message.t === 'player') {
       this.player.receive(message.state);
+    } else if (message.t === 'aim') {
+      this.lastAim = message.aim;
+      for (const listener of this.aims) listener(message.aim);
     } else if (message.t === 'refused') {
       this.onRefused(message.message);
     }
@@ -116,6 +120,21 @@ export class RemoteClient implements GameClient {
   onGameStarted(listener: (gameId: string) => void): () => void {
     this.started.add(listener);
     return () => void this.started.delete(listener);
+  }
+
+  private lastAim: Aim | null;
+  private aims = new Set<(aim: Aim) => void>();
+  aimed = () => this.lastAim;
+
+  aim(aim: Aim): void {
+    this.lastAim = aim;
+    // Por internet solo se cuenta cuando se suelta, para no gastar de más.
+    if (this.connected && !(this.link.relayed && aim.held)) this.link.send({ t: 'aim', aim } satisfies ToHost);
+  }
+
+  onAim(listener: (aim: Aim) => void): () => void {
+    this.aims.add(listener);
+    return () => void this.aims.delete(listener);
   }
 
   async createGame(input: CreateGameInput): Promise<CommandResult> {

@@ -2,19 +2,21 @@ import { CheckIcon } from '@phosphor-icons/react';
 import clsx from 'clsx';
 import { useRef, useState } from 'react';
 import { DEFINITIVE_FAILURES, usePlayer, useRoundAudio, type ClipName } from '../audio/useReproductor';
-import { CartaOculta } from '../componentes/CartaOculta';
+import { CartaOculta, CartaPuesta } from '../componentes/CartaOculta';
 import { useClient } from '../componentes/Cliente';
 import { DialogoCompra } from '../componentes/DialogoCompra';
 import { Disco } from '../componentes/Disco';
 import { Ecualizador } from '../componentes/Ecualizador';
 import { fichas, Precio } from '../componentes/Ficha';
 import { Linea } from '../componentes/Linea';
+import { useDecides } from '../componentes/Mandos';
 import { Focos } from '../componentes/Rotulo';
 import { Titular } from '../componentes/Titular';
 import { useArrastre } from '../componentes/useArrastre';
 import { Volumen } from '../componentes/Volumen';
 import { gapLabel, lowerFirst } from '../contrato/huecos';
-import type { ClipView, GameView, GapRef, RoundView } from '../contrato/tipos';
+import type { ClipView, GameView, RoundView } from '../contrato/tipos';
+import { useColocacion } from '../partida/useColocacion';
 import type { GameSession } from '../partida/usePartida';
 
 const clipTitle = (clip: ClipView) => (clip.kind === 'intro' ? 'el principio de la canción' : 'la parte icónica');
@@ -25,10 +27,12 @@ export function Ronda({ game, round, session }: { game: GameView; round: RoundVi
   const client = useClient();
   const { clip, clipName, selectClip } = useRoundAudio(client, game, session.send);
   const { state: audio } = usePlayer();
-  const [gap, setGap] = useState<GapRef | null>(null);
-  const [openGap, setOpenGap] = useState<GapRef | null>(null);
+  const place = useColocacion(client, round.id, round.teamId);
+  const { gap } = place;
 
   const team = game.teams.find((t) => t.id === round.teamId)!;
+  // En el móvil de otro equipo se ve cómo colocan la carta, sin tocarla.
+  const decides = useDecides(team.id);
   const heard = game.phase === 'placing';
   // Se puede confirmar en cuanto la canción ha empezado a sonar, sin esperar al final.
   const started = heard || round.main.status === 'in_progress' || round.main.status === 'heard';
@@ -46,13 +50,10 @@ export function Ronda({ game, round, session }: { game: GameView; round: RoundVi
   const unlock = async () => {
     if (await session.send({ type: 'UnlockHint' })) selectClip('hint', true);
   };
-  const drop = (next: GapRef) => {
-    setGap(next);
-  };
   const drag = useArrastre({
-    enabled: !session.busy,
-    onHover: setOpenGap,
-    onDrop: drop,
+    enabled: !session.busy && decides,
+    onHover: place.hover,
+    onDrop: place.choose,
   });
 
   const title = heard ? '¿Dónde va esta canción?' : audio.status === 'error' ? 'No se oye nada' : audio.status === 'playing' ? 'Escuchad bien' : 'Pulsad el disco';
@@ -88,10 +89,14 @@ export function Ronda({ game, round, session }: { game: GameView; round: RoundVi
         </div>
 
         <div className="guia">
-          {!gap && <CartaOculta disabled={session.busy} dragging={drag.dragging} style={drag.ghostStyle} {...drag.bind} />}
-          <p className="nota">El artista y el título se dicen en voz alta. Si acertáis los dos, sumáis la ficha al ver la solución.</p>
+          {!gap && decides && <CartaOculta disabled={session.busy} dragging={drag.dragging} style={drag.ghostStyle} {...drag.bind} />}
+          <p className="nota">
+            {decides
+              ? 'El artista y el título se dicen en voz alta. Si acertáis los dos, sumáis la ficha al ver la solución.'
+              : `Es el turno de ${team.name}. Cuando pongan la carta podréis hacer HITSTER.`}
+          </p>
           <div className="guia-pie">
-            {hint && hint.status === 'locked' && (
+            {decides && hint && hint.status === 'locked' && (
               <div className="pista-extra">
                 <button type="button" className="boton boton-ficha" disabled={!heard || team.tokens < cost || session.busy} onClick={() => void unlock()}>
                   Escuchar parte icónica <Precio n={cost} />
@@ -100,7 +105,7 @@ export function Ronda({ game, round, session }: { game: GameView; round: RoundVi
                 {heard && team.tokens < cost && <p className="nota">No os quedan fichas.</p>}
               </div>
             )}
-            {buys && (
+            {decides && buys && (
               <div className="pista-extra">
                 <button
                   ref={buyButton}
@@ -128,15 +133,33 @@ export function Ronda({ game, round, session }: { game: GameView; round: RoundVi
       <Linea
         team={team}
         teams={game.teams}
-        choice={{ value: gap, onChange: setGap, legend: 'Elegid el hueco de la canción', tone: 'colocar' }}
-        openGap={openGap}
-        placed={gap && <CartaOculta placed disabled={session.busy} dragging={drag.dragging} style={drag.ghostStyle} {...drag.bind} />}
+        choice={decides ? { value: gap, onChange: place.choose, legend: 'Elegid el hueco de la canción', tone: 'colocar' } : null}
+        openGap={place.over}
+        placed={
+          gap &&
+          (decides ? (
+            <CartaOculta placed disabled={session.busy} dragging={drag.dragging} style={drag.ghostStyle} {...drag.bind} />
+          ) : (
+            <CartaPuesta team={team} />
+          ))
+        }
+        placedAt={gap}
+        remote={place.remote}
+        held={place.held}
         note={`${team.cards.length} de ${game.config.targetCards} cartas`}
       />
 
       <footer className="accion">
         <p role="status">
-          {gap ? (
+          {!decides ? (
+            gap ? (
+              <>
+                {team.name} la {place.held ? 'lleva' : 'pone'} <b>{lowerFirst(gapLabel(team.cards, gap))}</b>.
+              </>
+            ) : (
+              `${team.name} está pensando dónde va.`
+            )
+          ) : gap ? (
             <>
               Vuestra carta va <b>{lowerFirst(gapLabel(team.cards, gap))}</b>.{!started && ' Pulsad el disco para poder confirmar.'}
             </>
@@ -144,9 +167,11 @@ export function Ronda({ game, round, session }: { game: GameView; round: RoundVi
             'Arrastrad la carta entre dos de la línea, o elegid el sitio.'
           )}
         </p>
-        <button type="button" className="boton-principal" disabled={!gap || !started || session.busy} onClick={() => submit()}>
-          <CheckIcon weight="bold" aria-hidden /> Confirmar
-        </button>
+        {decides && (
+          <button type="button" className="boton-principal" disabled={!gap || place.held || !started || session.busy} onClick={() => submit()}>
+            <CheckIcon weight="bold" aria-hidden /> Confirmar
+          </button>
+        )}
       </footer>
 
       {buys && (

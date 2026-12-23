@@ -61,6 +61,8 @@ npm run build                    # tipos y versión de producción
 | `e2e/teclado.spec.ts` | Una ronda entera sin ratón. |
 | `e2e/accesibilidad.spec.ts` | Axe AA en cada pantalla, 320 px con ocho equipos, tamaño táctil y movimiento reducido. |
 | `e2e/salida-y-vuelta.spec.ts` | Cambio de pestaña, salir y continuar, volumen en móvil, sitio elegido a la vista, aviso de respuesta y viaje de la carta. |
+| `e2e/mandos.spec.ts` | Tele y móviles: sala, equipos, carta en directo, HITSTER desde el rival y lector del QR. |
+| `e2e/movil.spec.ts` | El turno y el HITSTER caben en un móvil en vertical y en apaisado. Pantalla completa. |
 | `e2e/api.spec.ts` | El guion de la sección 8 contra la API: dos y tres equipos, ambos modos, fallo de audio, recarga, teclado y revancha. |
 
 `accesibilidad` y `ronda-tres` se ejecutan también con un móvil emulado. `audio`, `partida` y
@@ -100,6 +102,12 @@ como «por internet». Si el móvil se bloquea o se corta la red, vuelve solo a 
   `KV_REST_API_TOKEN`, que pone la integración al conectarla al proyecto. Sin ellas responde 503 y la
   app avisa de que ese servidor no deja conectar mandos.
 - Salas y mensajes caducan a las dos horas. El código del QR es la única llave de la sala.
+- **La carta en directo no es parte de la partida.** El mensaje `aim` dice qué hueco señala un equipo y si
+  aún lleva la carta en la mano. La pantalla comprueba que le toca (`acceptAim`) y lo reparte a los demás.
+  No se guarda. Por internet solo viajan los huecos elegidos, no el arrastre, para no gastar mensajes.
+- **Lector del QR (`mandos/lector.ts`).** La app instalada del iPhone no recibe enlaces de la cámara, así que
+  lleva su propio lector. `jsqr` se descarga al abrir la cámara y la imagen no sale del móvil. Solo acepta
+  códigos de esta misma dirección.
 
 ## Decisiones de interfaz
 
@@ -112,8 +120,8 @@ como «por internet». Si el móvil se bloquea o se corta la red, vuelve solo a 
 - **La carta se arrastra entre las de la línea.** Las cartas vecinas se apartan para dejar sitio.
   El sitio sigue siendo un botón de opción nativo, con toque, ratón, flechas y lector de pantalla.
 - **HITSTER y solución son carteles.** Tras colocar, cada rival decide en un cartel teñido con su
-  color. Al revelar, la funda gira y enseña año, título y artista.
-- **Salir es el único control fijo durante la partida.** La partida queda guardada y el audio se pausa.
+  color, con la línea del otro equipo debajo y la carta donde la ha puesto. Al revelar, la funda gira y enseña año, título y artista.
+- **Salir, los mandos y la pantalla completa son los únicos controles fijos durante la partida.** La partida queda guardada y el audio se pausa.
 - **La pestaña oculta pausa el disco.** Al volver sigue donde estaba y no gasta la repetición.
 - **La carta viaja a su equipo** al comprarla y al aceptar el resultado. Si cambia de manos, se ve a dónde va.
 - **Tablero para la TV.** Desde 1600 x 850 crecen el equipo, las cartas, las fichas y el año.

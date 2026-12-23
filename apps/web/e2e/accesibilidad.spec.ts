@@ -36,6 +36,10 @@ async function everyScreen(page: Page, names: string[]) {
   await page.goto('/');
   await page.waitForTimeout(2_600); // La entrada de la portada descubre la última carta.
   await audit(page, 'inicio');
+  await page.goto('/#/unirse');
+  await expect(page.getByRole('alert')).toBeVisible(); // Aquí no hay cámara: se dice y se puede reintentar.
+  await audit(page, 'lector');
+  await page.getByRole('button', { name: 'Inicio' }).click();
   await page.getByRole('button', { name: 'Jugar en la tele' }).click();
   await expect(page.locator('.tele-qr svg')).toBeVisible();
   for (let i = 2; i < names.length; i++) await page.getByRole('button', { name: 'Añadir equipo' }).click();

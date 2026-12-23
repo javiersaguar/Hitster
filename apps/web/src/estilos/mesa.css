@@ -1,6 +1,6 @@
 /* La mesa: placa del equipo arriba, el disco en medio, la línea debajo. */
 .mesa {
-  min-height: 100dvh;
+  min-height: calc(100dvh - var(--barra, 0rem));
   display: flex;
   flex-direction: column;
   background: var(--fondo);
@@ -94,9 +94,14 @@
 .marcador:not([data-equipos='2'], [data-equipos='3']) .marcador-cartas span[aria-hidden] {
   display: none;
 }
-.salir {
+.salir,
+.cabecera-completa {
   align-self: center;
   margin-right: 0.5rem;
+}
+/* En un mando ya está en la barra de arriba. */
+.mando-barra ~ * .cabecera-completa {
+  display: none;
 }
 
 .aviso-mesa {
@@ -334,6 +339,10 @@
   padding: 0.7rem 0 5.4rem;
   background: color-mix(in oklab, var(--equipo) 28%, var(--fondo));
 }
+/* Sin nada que elegir los huecos no hacen falta: ese ancho es para las cartas. */
+.linea[data-vista] {
+  --ancho-hueco: 1rem;
+}
 .linea-cabecera {
   display: flex;
   flex-wrap: wrap;
@@ -410,6 +419,8 @@
 }
 .carta-artista {
   margin-top: 0.1rem;
+  overflow-wrap: anywhere;
+  hyphens: auto;
   font-size: 0.75rem;
   color: var(--tinta-suave);
 }
@@ -931,7 +942,7 @@
 }
 @media (min-width: 761px) and (min-height: 501px) {
   .mesa {
-    height: 100dvh;
+    height: calc(100dvh - var(--barra, 0rem));
     overflow: hidden;
   }
   .escenario,

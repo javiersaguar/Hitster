@@ -34,5 +34,24 @@ for (const { name, width, height } of PHONES) {
     await expect.poll(() => line.evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop)).toBeLessThan(2);
     await page.mouse.up();
     await expect(mesa.gaps().last()).toBeChecked();
+
+    // Para decidir el HITSTER se ven a la vez los botones y la carta puesta, aunque la línea sea larga.
+    await mesa.listen();
+    await page.getByRole('button', { name: 'Confirmar', exact: true }).click();
+    await expect(page.getByRole('heading', { name: '¿HITSTER?' })).toBeVisible();
+    await expect(page.locator('.hueco-puesta')).toBeInViewport({ ratio: 0.99 });
+    await expect(mesa.button(/^Sí, HITSTER/)).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('button', { name: 'No', exact: true })).toBeInViewport({ ratio: 1 });
+    await page.setViewportSize({ width: height, height: width });
+    await expect(page.locator('.hueco-puesta')).toBeInViewport({ ratio: 0.99 });
   });
 }
+
+test('el juego ocupa toda la pantalla con un botón y sale con el mismo', async ({ page }) => {
+  await prepare(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Pantalla completa', exact: true }).click();
+  await expect.poll(() => page.evaluate(() => !!document.fullscreenElement)).toBe(true);
+  await page.getByRole('button', { name: 'Salir de pantalla completa' }).click();
+  await expect.poll(() => page.evaluate(() => !!document.fullscreenElement)).toBe(false);
+});

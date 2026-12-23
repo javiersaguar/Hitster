@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { renderSVG } from 'uqr';
 import { Mesa, prepare } from './mesa';
 
 for (const way of ['directo', 'por internet'] as const) {
@@ -190,5 +191,108 @@ test('en la sala, si se quita un equipo mientras un móvil lo elige, la tele sab
   await page.waitForTimeout(2_000);
   await expect(page.getByRole('status')).toHaveText('1 móvil eligiendo equipo.');
   await phone.getByRole('button', { name: 'Equipo 3' }).click();
+  await expect(page.locator('.tele-equipos li').nth(1)).toContainText('1 móvil');
+});
+
+for (const way of ['directo', 'por internet'] as const) {
+  test(`la carta se ve moverse en la tele y en el otro móvil antes de confirmar (${way})`, async ({ page, context }) => {
+    await prepare(page);
+    const mesa = new Mesa(page);
+    await mesa.create(['Los Martes', 'Cara Dura']);
+    await mesa.button(/^Mandos/).click();
+    const { hash } = new URL((await page.locator('.mandos-url').textContent())!);
+    const active = (await page.locator('.placa b').textContent())!;
+    const rival = active === 'Los Martes' ? 'Cara Dura' : 'Los Martes';
+    const [mine, theirs] = (await Promise.all([active, rival].map(async (team) => {
+      const phone = await context.newPage();
+      if (way === 'por internet') await phone.addInitScript(() => Reflect.deleteProperty(window, 'RTCPeerConnection'));
+      await phone.goto(`/${hash}`);
+      await phone.getByRole('button', { name: team }).click({ timeout: 25_000 });
+      return phone;
+    }))) as [typeof page, typeof page];
+    await page.keyboard.press('Escape');
+    await mine.getByRole('button', { name: 'Empezar turno' }).click();
+    await mine.getByRole('button', { name: /^Escuchar: / }).click();
+    await expect(page.getByRole('heading', { name: '¿Dónde va esta canción?', level: 1 })).toBeVisible({ timeout: 20_000 });
+
+    // Quien no coloca solo mira: sin huecos que elegir y sin botón de confirmar.
+    await expect(theirs.locator('.accion p')).toHaveText(`${active} está pensando dónde va.`);
+    await expect(theirs.locator('.linea').getByRole('radio')).toHaveCount(0);
+    await expect(theirs.getByRole('button', { name: 'Confirmar' })).toHaveCount(0);
+
+    // Elige un sitio y se arrepiente: los dos cambios se ven fuera sin haber confirmado.
+    const gaps = mine.locator('.linea').getByRole('radio');
+    for (const gap of [gaps.first(), gaps.last()]) {
+      await gap.check({ force: true });
+      const label = (await gap.getAttribute('aria-label'))!;
+      const where = label.charAt(0).toLowerCase() + label.slice(1);
+      await expect(page.locator('.accion p')).toContainText(where);
+      await expect(page.locator('.linea').getByRole('radio', { name: label, exact: true })).toBeChecked();
+      await expect(theirs.locator('.accion p')).toHaveText(`${active} la pone ${where}.`);
+      await expect(theirs.locator('.linea [data-mueve="turno"]')).toContainText(label);
+    }
+    await mine.getByRole('button', { name: 'Confirmar' }).click();
+
+    // El rival decide con la línea del otro equipo delante y la carta donde la han puesto.
+    for (const screen of [page, theirs]) {
+      await expect(screen.getByRole('heading', { name: '¿HITSTER?' })).toBeVisible();
+      await expect(screen.getByRole('region', { name: `Línea de ${active}` }).locator('.hueco-puesta')).toContainText(active);
+    }
+    await expect(mine.getByText(`Lo decide ${rival}.`)).toBeVisible();
+    await expect(mine.getByRole('button', { name: 'No', exact: true })).toHaveCount(0);
+
+    // También se ve dónde la cambia él, y si lo cancela se vuelve a la pregunta.
+    await theirs.getByRole('button', { name: /^Sí, HITSTER/ }).click();
+    await expect(page.getByRole('heading', { name: `HITSTER de ${rival}` })).toBeVisible();
+    await theirs.locator('.linea').getByRole('radio').first().check({ force: true });
+    await expect(page.locator('.linea').getByRole('radio').first()).toBeChecked();
+    await expect(mine.locator('.linea [data-mueve="turno"]')).toContainText(rival);
+    await theirs.getByRole('button', { name: 'Cancelar' }).click();
+    await expect(page.getByRole('heading', { name: '¿HITSTER?' })).toBeVisible();
+  });
+}
+
+test('desde la app instalada se escanea el QR de la tele sin pasar por la cámara del móvil', async ({ page, context }) => {
+  await prepare(page);
+  // En local el QR lleva la dirección de la red de casa. Aquí, la misma por la que entra el móvil.
+  await page.route('**/signal/direcciones', (route) => route.fulfill({ json: { addresses: ['localhost'] } }));
+  await page.goto('/#/tele');
+  const code = await page.locator('.tele-qr svg').evaluate((svg) => svg.outerHTML);
+
+  // La cámara ve primero un código de otra web y luego el de la tele, algo torcido.
+  const phone = await context.newPage();
+  await phone.addInitScript(() => {
+    const canvas = Object.assign(document.createElement('canvas'), { width: 960, height: 720 });
+    const pen = canvas.getContext('2d')!;
+    let picture: HTMLImageElement | null = null;
+    setInterval(() => {
+      pen.fillStyle = '#4a4470';
+      pen.fillRect(0, 0, 960, 720);
+      if (!picture) return;
+      pen.save();
+      pen.translate(480, 360);
+      pen.rotate(0.12);
+      pen.drawImage(picture, -190, -190, 380, 380);
+      pen.restore();
+    }, 60);
+    Object.assign(window, {
+      enfocar: async (svg: string) => {
+        const next = new Image();
+        next.src = `data:image/svg+xml,${encodeURIComponent(svg.replace('<svg', '<svg width="380" height="380"'))}`;
+        await next.decode();
+        picture = next;
+      },
+    });
+    const devices = { getUserMedia: async () => canvas.captureStream(15) };
+    Object.defineProperty(navigator, 'mediaDevices', { get: () => devices });
+  });
+  await phone.goto('/#/unirse');
+  await expect(phone.getByRole('status')).toContainText('Está en la pantalla grande', { timeout: 15_000 });
+  const show = (svg: string) => phone.evaluate((svg) => (window as unknown as { enfocar: (svg: string) => Promise<void> }).enfocar(svg), svg);
+  await show(renderSVG('https://example.com/'));
+  await expect(phone.getByRole('status')).toContainText('Ese código no es de HITSTER');
+  await show(code);
+  await expect(phone.getByRole('heading', { name: '¿Qué equipo sois?' })).toBeVisible({ timeout: 25_000 });
+  await phone.getByRole('button', { name: 'Equipo 2' }).click();
   await expect(page.locator('.tele-equipos li').nth(1)).toContainText('1 móvil');
 });

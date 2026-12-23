@@ -72,5 +72,7 @@ export default defineConfig({
   // Puerto propio para poder levantar a la vez la API del otro worktree.
   server: { port: 5273, strictPort: true, proxy },
   preview: { port: 5274, strictPort: true, proxy },
+  // Se carga al abrir la cámara: si Vite lo descubriera entonces, recargaría la página.
+  optimizeDeps: { include: ['jsqr'] },
   test: { include: ['src/**/*.test.ts'] },
 });

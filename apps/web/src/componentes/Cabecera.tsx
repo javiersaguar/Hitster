@@ -7,6 +7,7 @@ import { Cifra } from './Cifra';
 import { Fichas } from './Ficha';
 import { Galleta } from './Galleta';
 import { BotonMandos } from './Mandos';
+import { BotonPantalla } from './PantallaCompleta';
 
 /** Placa del equipo en juego, marcador de todos y salida. La partida queda guardada. */
 export function Cabecera({ game, kicker, onExit }: { game: GameView; kicker: string; onExit: () => void }) {
@@ -35,6 +36,7 @@ export function Cabecera({ game, kicker, onExit }: { game: GameView; kicker: str
         ))}
       </ul>
       <BotonMandos teams={game.teams} className="boton-plano mandos-boton" />
+      <BotonPantalla className="boton-plano cabecera-completa" />
       <button type="button" className="boton-plano salir" onClick={onExit}>
         <SignOutIcon aria-hidden /> Salir
       </button>

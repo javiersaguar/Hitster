@@ -4,7 +4,8 @@ import { App } from '../App';
 import { forwardClipChoice, replacePlayer } from '../audio/useReproductor';
 import { askCoversWith } from '../caratulas';
 import { Galleta } from '../componentes/Galleta';
-import { seatLabel } from '../componentes/Mandos';
+import { SeatContext, seatLabel } from '../componentes/Mandos';
+import { BotonPantalla, fillPhone } from '../componentes/PantallaCompleta';
 import { Rayos } from '../componentes/Rotulo';
 import { badgeColor } from '../marca';
 import { connectToHost, type Link } from '../mandos/enlace';
@@ -137,6 +138,7 @@ export function Mando({ room }: { room: string }) {
   }, [notice]);
 
   const choose = (next: Seat) => {
+    fillPhone();
     if (client && !client.lobby) goToGame(client);
     setSeat(next);
     remember({ room, seat: next });
@@ -147,9 +149,9 @@ export function Mando({ room }: { room: string }) {
     setSeat(null);
   };
 
-  const leave = () => {
+  const leave = (to: '/#/' | '/#/unirse' = '/#/') => {
     remember(null);
-    location.replace('/#/');
+    location.replace(to);
     location.reload();
   };
 
@@ -171,7 +173,8 @@ export function Mando({ room }: { room: string }) {
         <p role="alert">{status.message}</p>
         <div className="inicio-botones">
           <button type="button" className="boton-principal" onClick={connect}>Reintentar</button>
-          <button type="button" className="boton" onClick={leave}>Usar este dispositivo solo</button>
+          <button type="button" className="boton" onClick={() => leave('/#/unirse')}>Escanear otro código</button>
+          <button type="button" className="boton-plano" onClick={() => leave()}>Usar este dispositivo solo</button>
         </div>
       </main>
     );
@@ -221,6 +224,7 @@ export function Mando({ room }: { room: string }) {
           Mando de <b>{seatLabel(seat, teams)}</b>
         </span>
         <button type="button" className="boton-plano" onClick={change}>Cambiar</button>
+        <BotonPantalla className="boton-plano mando-completa" />
       </div>
       {notice && <p className="mando-aviso" role="alert">{notice}</p>}
       {status.kind === 'lost' && (
@@ -232,7 +236,9 @@ export function Mando({ room }: { room: string }) {
       {lobby ? (
         <MandoSala teams={lobby} team={lobby.find((team) => seat.kind === 'team' && team.id === seat.teamId) ?? null} onRename={(name) => client!.rename(name)} />
       ) : (
-        <App client={client!} controller />
+        <SeatContext.Provider value={seat}>
+          <App client={client!} controller />
+        </SeatContext.Provider>
       )}
     </>
   );

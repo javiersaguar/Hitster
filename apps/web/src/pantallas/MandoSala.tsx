@@ -1,6 +1,7 @@
 import { UsersThreeIcon } from '@phosphor-icons/react';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Galleta } from '../componentes/Galleta';
+import { needsApp } from '../componentes/PantallaCompleta';
 import { Rayos } from '../componentes/Rotulo';
 import { MAX_NAME, nameProblem } from '../equipos';
 import type { LobbyTeam } from '../mandos/protocolo';
@@ -37,6 +38,7 @@ export function MandoSala({ teams, team, onRename }: Props) {
         </>
       )}
       <p role="status">Ya estáis dentro. La partida empieza en la pantalla grande.</p>
+      {needsApp() && <p className="nota">Para verlo a pantalla completa, abrid la app HITSTER y tocad «Unirse con el QR».</p>}
     </main>
   );
 }

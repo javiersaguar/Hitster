@@ -1,6 +1,7 @@
 import { useContext, useEffect, useState, type ReactNode } from 'react';
 import { ClientProvider } from './componentes/Cliente';
 import { HostContext, useHost } from './componentes/Mandos';
+import { usePantallaEncendida } from './componentes/usePantallaEncendida';
 import type { GameClient } from './contrato/cliente';
 import type { GameView } from './contrato/tipos';
 import { Canciones } from './pantallas/Canciones';
@@ -8,9 +9,10 @@ import { Configuracion, type Setup } from './pantallas/Configuracion';
 import { Inicio } from './pantallas/Inicio';
 import { Partida } from './pantallas/Partida';
 import { Tele } from './pantallas/Tele';
+import { Unirse } from './pantallas/Unirse';
 
 /** Rutas en el fragmento de la URL: recargar a mitad de turno vuelve a la partida. */
-const routes = { home: '#/', setup: '#/nueva', tele: '#/tele', songs: '#/canciones', game:(id: string) => `#/partida/${id}` };
+const routes = { home: '#/', setup: '#/nueva', tele: '#/tele', join: '#/unirse', songs: '#/canciones', game:(id: string) => `#/partida/${id}` };
 
 function useHash(): string {
   const [hash, setHash] = useState(location.hash || routes.home);
@@ -52,6 +54,7 @@ export function App({ client, tools, offline = false, controller = false }: Prop
   // Solo la pantalla que tiene la partida puede ser la tele. En un mando no hay.
   const host = useContext(HostContext);
   const { lobby } = useHost(host);
+  usePantallaEncendida(!!host && (!!gameId || !!lobby));
 
   // Con la partida en marcha se acaba la espera: los móviles de la sala pasan a jugar.
   useEffect(() => {
@@ -108,6 +111,8 @@ export function App({ client, tools, offline = false, controller = false }: Prop
             go(lobby ? routes.tele : routes.home);
           }}
         />
+      ) : hash === routes.join && !controller ? (
+        <Unirse onBack={() => go(routes.home)} onRoom={(room) => go(`#/mando/${room}`)} />
       ) : hash === routes.tele && host ? (
         <Tele onBack={() => go(routes.home)} onReady={() => go(routes.setup)} />
       ) : (
@@ -121,6 +126,7 @@ export function App({ client, tools, offline = false, controller = false }: Prop
             setPrevious(null);
             go(routes.tele);
           } : undefined}
+          onJoin={controller ? undefined : () => go(routes.join)}
           onResume={() => saved && go(routes.game(saved.id))}
           offline={offline}
           onSongs={controller ? undefined : () => go(routes.songs)}

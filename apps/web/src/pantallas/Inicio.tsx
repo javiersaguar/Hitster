@@ -1,10 +1,11 @@
-import { CloudSlashIcon, PauseIcon, PlayIcon, TelevisionIcon } from '@phosphor-icons/react';
+import { CloudSlashIcon, PauseIcon, PlayIcon, QrCodeIcon, TelevisionIcon } from '@phosphor-icons/react';
 import { domAnimation, LazyMotion, useReducedMotion } from 'motion/react';
 import * as m from 'motion/react-m';
 import { useState, type CSSProperties } from 'react';
 import { FuegosArtificiales } from '../componentes/FuegosArtificiales';
 import { PortadaEscena } from '../componentes/PortadaEscena';
 import { usePaleta } from '../componentes/Paquetes';
+import { BotonPantalla } from '../componentes/PantallaCompleta';
 import { Reglas } from '../componentes/Reglas';
 import type { GameView } from '../contrato/tipos';
 import { BRAND } from '../marca';
@@ -16,13 +17,15 @@ interface Props {
   onCreate: () => void;
   /** Esta pantalla hace de tele y se juega con los móviles. */
   onTele?: () => void;
+  /** Este móvil se une a la partida de otra pantalla leyendo su QR. */
+  onJoin?: () => void;
   onResume: () => void;
   /** Se juega con el paquete de canciones guardado en este dispositivo. */
   offline?: boolean;
   onSongs?: () => void;
 }
 
-export function Inicio({ saved, onCreate, onTele, onResume, offline = false, onSongs }: Props) {
+export function Inicio({ saved, onCreate, onTele, onJoin, onResume, offline = false, onSongs }: Props) {
   const still = !!useReducedMotion();
   const [paused, setPaused] = useState(false);
   usePaleta(null);
@@ -75,6 +78,11 @@ export function Inicio({ saved, onCreate, onTele, onResume, offline = false, onS
                 <TelevisionIcon aria-hidden /> Jugar en la tele
               </button>
             )}
+            {onJoin && (
+              <button type="button" className="boton inicio-unirse" onClick={onJoin}>
+                <QrCodeIcon aria-hidden /> Unirse con el QR
+              </button>
+            )}
             <Reglas
               trigger={
                 <button type="button" className="boton">
@@ -102,6 +110,7 @@ export function Inicio({ saved, onCreate, onTele, onResume, offline = false, onS
             {paused ? <PlayIcon weight="fill" aria-hidden /> : <PauseIcon weight="fill" aria-hidden />}
           </button>
         )}
+        <BotonPantalla className="inicio-pausa inicio-completa" />
       </main>
     </LazyMotion>
   );

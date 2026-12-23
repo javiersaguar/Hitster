@@ -8,6 +8,15 @@ import { Dialogo } from './Dialogo';
 /** La pantalla que tiene la partida y el sonido. En un mando no hay. */
 export const HostContext = createContext<Host | null>(null);
 
+/** Sitio de este mando en la mesa. En la pantalla grande no hay: decide por cualquiera. */
+export const SeatContext = createContext<Seat | null>(null);
+
+/** Si este dispositivo decide por ese equipo o solo mira cómo lo hace. */
+export function useDecides(teamId: string | undefined): boolean {
+  const seat = useContext(SeatContext);
+  return !seat || seat.kind === 'table' || seat.teamId === teamId;
+}
+
 const local = (host: string) => host === 'localhost' || host === '127.0.0.1' || host === '[::1]';
 
 /** URL que abre el mando. Si esta pantalla se abrió como localhost, se usa la IP de la red de casa. */

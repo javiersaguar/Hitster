@@ -54,10 +54,27 @@ El fichero generado solo guarda huellas de artista y título. Por eso cambiar un
 El ordenador conectado a la tele abre el juego, tiene la partida y pone el sonido. Los móviles son los mandos:
 
 1. En el ordenador, «Jugar en la tele». Sale el código QR y la lista de equipos.
-2. Cada móvil escanea el código con la cámara, elige equipo y le pone nombre.
+2. Cada móvil escanea el código, elige equipo y le pone nombre. Vale la cámara, que lo abre en el navegador, o «Unirse con el QR» desde la app instalada, que lo abre a pantalla completa.
 3. En el ordenador, «Elegir canciones» y «Empezar». Los móviles entran solos en la partida.
 
 Van mejor en la misma wifi que el ordenador. Si la wifi no deja que se vean entre ellos, los mensajes pasan por el servidor y tardan algo más. Durante la partida, «Mandos» vuelve a enseñar el código por si se une otro móvil. Si se recarga la página del ordenador hay que escanearlo de nuevo.
+
+Mientras un equipo coloca su carta, la tele y los demás móviles la ven moverse por la línea. En «¿HITSTER?» sale la línea del otro equipo con la carta donde la ha puesto.
+
+### A pantalla completa
+
+- **Ordenador, tele y Android:** botón de las cuatro esquinas, arriba. En Android entra solo al elegir equipo.
+- **iPhone y iPad:** Safari no deja que una web ocupe toda la pantalla. Hay que instalar la app: compartir, «Añadir a pantalla de inicio», y entrar desde el icono con «Unirse con el QR». La primera vez pide permiso para la cámara.
+
+### Usar otro ordenador como pantalla
+
+No hay que instalar nada, solo Chrome o Edge:
+
+1. Abrir https://hitster-festival.vercel.app.
+2. «Canciones sin conexión» y «Elegir paquete», con el `hitster.tar` del disco. Se guarda en ese navegador y solo se hace una vez.
+3. Poner la tele como salida de sonido y tocar «Jugar en la tele».
+
+La pantalla no se apaga mientras hay una partida o una sala abierta.
 
 ## Pruebas de mesa
 

@@ -1,9 +1,9 @@
 import { chooseClip, currentPlayer } from '../audio/useReproductor';
-import type { GameClient } from '../contrato/cliente';
+import type { Aim, GameClient } from '../contrato/cliente';
 import type { CatalogInfo, CommandEnvelope, CommandResult, CreateGameInput, GameView, PackId } from '../contrato/tipos';
 import { listen, newRoom, type Link, type Listener } from './enlace';
 import type { TeamSetup } from '../equipos';
-import { freeName, lobbyId, playerRefusal, refusal, rename, type Call, type CallResult, type LobbyTeam, type Seat, type ToController, type ToHost } from './protocolo';
+import { acceptAim, freeName, lobbyId, playerRefusal, refusal, rename, type Call, type CallResult, type LobbyTeam, type Seat, type ToController, type ToHost } from './protocolo';
 
 /**
  * Envuelve el cliente de verdad (API, paquete o demo) y avisa de cada partida
@@ -38,6 +38,29 @@ export class SharedClient implements GameClient {
   onGameStarted(listener: (gameId: string) => void): () => void {
     this.started.add(listener);
     return () => void this.started.delete(listener);
+  }
+
+  private lastAim: Aim | null = null;
+  private aims = new Set<(aim: Aim) => void>();
+  /** Lo que se coloca en esta pantalla se cuenta a los mandos. Lo pone el anfitrión. */
+  tellAim: (aim: Aim) => void = () => undefined;
+
+  aimed = () => this.lastAim;
+
+  aim(aim: Aim): void {
+    this.lastAim = aim;
+    this.tellAim(aim);
+  }
+
+  /** Un mando está colocando: se ve también en esta pantalla. */
+  showAim(aim: Aim): void {
+    this.lastAim = aim;
+    for (const listener of this.aims) listener(aim);
+  }
+
+  onAim(listener: (aim: Aim) => void): () => void {
+    this.aims.add(listener);
+    return () => void this.aims.delete(listener);
   }
 
   async createGame(input: CreateGameInput): Promise<CommandResult> {
@@ -127,9 +150,12 @@ export class Host {
   private links = new Map<Link, Controller>();
   private listener: Listener | null = null;
   private next = 1;
+  /** El mando que lleva ahora la carta en la mano. */
+  private holder: Link | null = null;
 
   constructor(private readonly client: SharedClient) {
     client.watch((game) => this.broadcast({ t: 'game', game }));
+    client.tellAim = (aim) => this.spread(aim);
     const player = currentPlayer();
     player.subscribe(() => this.broadcast({ t: 'player', state: player.getState() }));
   }
@@ -198,16 +224,31 @@ export class Host {
     for (const link of this.links.keys()) link.send(message);
   }
 
+  /** Enseña a los demás dónde va la carta. Por internet solo cuando se suelta, para no gastar de más. */
+  private spread(aim: Aim, from: Link | null = null): void {
+    this.holder = aim.held ? from : null;
+    for (const link of this.links.keys()) {
+      if (link !== from && !(link.relayed && aim.held)) link.send({ t: 'aim', aim } satisfies ToController);
+    }
+  }
+
   private add(link: Link): void {
     const controller: Controller = { id: this.next++, name: freeName([...this.links.values()].map(({ name }) => name)), seat: { kind: 'table' }, seated: false, relayed: link.relayed };
     this.links.set(link, controller);
     this.sync();
     link.onClose(() => {
       this.links.delete(link);
+      // Se ha ido con la carta en la mano: se queda donde la llevaba.
+      const aim = this.client.aimed();
+      if (this.holder === link && aim) {
+        const settled = { ...aim, held: false };
+        this.client.showAim(settled);
+        this.spread(settled);
+      }
       this.sync();
     });
     link.onMessage((message) => void this.receive(link, controller, message as ToHost));
-    link.send({ t: 'welcome', game: this.client.current, player: currentPlayer().getState(), lobby: this.state.lobby } satisfies ToController);
+    link.send({ t: 'welcome', game: this.client.current, player: currentPlayer().getState(), lobby: this.state.lobby, aim: this.client.aimed() } satisfies ToController);
   }
 
   private async receive(link: Link, controller: Controller, message: ToHost): Promise<void> {
@@ -227,6 +268,12 @@ export class Host {
       const next = rename(this.teams, controller.seat, String(message.name));
       if (typeof next === 'string') return link.send({ t: 'refused', message: next } satisfies ToController);
       return this.setLobby(next);
+    }
+    if (message.t === 'aim') {
+      const aim = acceptAim(controller.seat, message.aim, this.client.current);
+      if (!aim) return;
+      this.client.showAim(aim);
+      return this.spread(aim, link);
     }
     if (message.t === 'player') {
       const why = playerRefusal(controller.seat, message.intent, this.client.current);

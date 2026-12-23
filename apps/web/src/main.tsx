@@ -44,7 +44,10 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 
 const root = createRoot(document.getElementById('raiz')!);
 // Un móvil que escanea el QR de la pantalla se convierte en mando de esa partida.
-const room = location.hash.match(/^#\/mando\/([a-z0-9]{8,40})$/)?.[1] ?? savedController()?.room;
+const scanned = () => location.hash.match(/^#\/mando\/([a-z0-9]{8,40})$/)?.[1];
+const room = scanned() ?? savedController()?.room;
+// Con el juego ya abierto llega un código nuevo, del lector o de la cámara: se arranca otra vez como mando.
+window.addEventListener('hashchange', () => scanned() && location.reload());
 
 if (room) {
   sessionStorage.setItem(CONTROLLER_KEY, JSON.stringify({ ...savedController(), room }));

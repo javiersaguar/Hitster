@@ -553,9 +553,9 @@
   position: relative;
   grid-area: 1 / 2 / 6 / 3;
   align-self: center;
-  width: min(24vw, 40vh);
+  width: min(22vw, 34vh);
   aspect-ratio: 1;
-  margin: 3vh 3vw 3vh 0;
+  margin: 2vh 3vw 2vh 0;
 }
 .cartel-escudo .galleta {
   position: relative;
@@ -567,19 +567,11 @@
   font-size: 1.5rem;
 }
 .cartel-hitster .titular {
-  font-size: min(8.4rem, 19vh, 7.6vw);
+  font-size: min(8.4rem, 15vh, 7.6vw);
   letter-spacing: 0;
 }
 .cartel-hitster .rotulo-palabra > span:is(:first-child, :last-child) > span {
   color: var(--violeta);
-}
-.cartel-hitster .entradilla {
-  padding: 0.7rem 1rem;
-  border: 2px solid var(--tinta);
-  border-radius: var(--radio);
-  background: var(--papel);
-  color: var(--tinta);
-  font-size: 1.2rem;
 }
 .cartel-hitster > .nota {
   padding: 0.2rem 0.6rem;
@@ -589,6 +581,37 @@
 }
 .cartel-botones {
   gap: 0.9rem;
+}
+
+/* La carta donde la ha puesto otro equipo: es la de siempre, con el dibujo de quien la puso. */
+.hueco-puesta {
+  position: relative;
+  flex: none;
+  border-radius: 0.7rem;
+}
+.hueco-puesta.es-elegido {
+  outline: 3px solid var(--tinta);
+  outline-offset: 2px;
+}
+.carta-oculta.es-puesta {
+  cursor: default;
+}
+.es-puesta .galleta {
+  width: 1.9rem;
+}
+.es-puesta b {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* En la mano de otro dispositivo: se levanta de la línea hasta que la sueltan. */
+.linea[data-ajena] [data-mueve='turno'] {
+  z-index: 2;
+}
+.linea[data-ajena='en-mano'] [data-mueve='turno'] .carta-oculta {
+  transform: translateY(-0.35rem) rotate(-2.5deg);
+  box-shadow: 0 0.9rem 1.2rem color-mix(in srgb, var(--noche) 35%, transparent);
 }
 .desafio {
   width: 100%;
@@ -913,7 +936,7 @@
   order: 1;
 }
 .mando-sala {
-  min-height: calc(100dvh - 3.2rem);
+  min-height: calc(100dvh - var(--barra, 0rem));
   gap: 1.25rem;
 }
 .mando-sala .rayos {
@@ -964,11 +987,16 @@
 .tele > .accion {
   grid-area: accion;
 }
-.tele-volver {
+.tele-volver,
+.tele-completa {
   position: absolute;
   z-index: 1;
   top: 1rem;
   left: 1rem;
+}
+.tele-completa {
+  left: auto;
+  right: 1rem;
 }
 .tele-qr {
   --lado: min(29vw, 54dvh);
@@ -1308,23 +1336,13 @@
     --foco-y: 24%;
   }
   .cartel-escudo {
-    grid-area: auto;
-    justify-self: center;
-    width: min(38vw, 22vh);
-    margin: 2rem 0 1.6rem;
+    display: none;
   }
   .cartel-hitster .titular {
-    font-size: min(13vw, 6rem);
+    font-size: min(13vw, 11vh, 6rem);
   }
   .cartel-kicker.cinta {
     font-size: 1.2rem;
-  }
-  .cartel-hitster .entradilla {
-    font-size: 1.05rem;
-  }
-
-  .desafio .cartel-escudo {
-    display: none;
   }
   .cartel-solucion .rayos {
     --foco-x: 24%;
@@ -1360,24 +1378,9 @@
   }
 }
 
-@media (max-width: 760px) and (max-height: 720px) and (orientation: portrait) {
-  .cartel-escudo {
-    width: 7rem;
-    margin: 1.4rem 0 1rem;
-  }
-}
-
 @media (max-height: 500px) and (orientation: landscape) {
-  .cartel-hitster {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  .cartel-escudo {
-    grid-area: 1 / 2 / 6 / 3;
-    width: 42vh;
-    margin: 0 2.5rem;
-  }
   .cartel-hitster .titular {
-    font-size: min(8vw, 18vh);
+    font-size: min(5.6vw, 18vh);
   }
   .telon {
     grid-template-columns: auto minmax(0, auto);
@@ -1410,9 +1413,6 @@
   }
   .cartel-hitster {
     grid-template-columns: minmax(0, 48rem) auto;
-  }
-  .cartel-hitster .entradilla {
-    font-size: 1.5rem;
   }
   .cartel-kicker.cinta {
     font-size: 2rem;
@@ -1567,7 +1567,7 @@
   .mesa:has(.tocadiscos[data-estado='sonando']) .linea::after {
     animation: bombillas 1.3s var(--vaiven) infinite alternate;
   }
-  .carta-oculta.es-colocada {
+  .linea:not([data-ajena]) .carta-oculta.es-colocada {
     animation: posar 380ms var(--muelle);
   }
 
