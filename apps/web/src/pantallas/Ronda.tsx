@@ -1,3 +1,4 @@
+import { CheckIcon } from '@phosphor-icons/react';
 import clsx from 'clsx';
 import { useRef, useState } from 'react';
 import { DEFINITIVE_FAILURES, usePlayer, useRoundAudio, type ClipName } from '../audio/useReproductor';
@@ -5,8 +6,10 @@ import { CartaOculta } from '../componentes/CartaOculta';
 import { useClient } from '../componentes/Cliente';
 import { DialogoCompra } from '../componentes/DialogoCompra';
 import { Disco } from '../componentes/Disco';
+import { Ecualizador } from '../componentes/Ecualizador';
 import { fichas, Precio } from '../componentes/Ficha';
 import { Linea } from '../componentes/Linea';
+import { Focos } from '../componentes/Rotulo';
 import { Titular } from '../componentes/Titular';
 import { useArrastre } from '../componentes/useArrastre';
 import { Volumen } from '../componentes/Volumen';
@@ -52,16 +55,22 @@ export function Ronda({ game, round, session }: { game: GameView; round: RoundVi
     onDrop: drop,
   });
 
+  const title = heard ? '¿Dónde va esta canción?' : audio.status === 'error' ? 'No se oye nada' : audio.status === 'playing' ? 'Escuchad bien' : 'Pulsad el disco';
+
   return (
     <>
       <div className={clsx('escenario', buys && 'con-compra')}>
         <div className="plato">
+          <Focos />
+          <Ecualizador />
           <div className="plato-disco">
             {clip && <Disco clip={clip} name={clipTitle(clip)} />}
           </div>
           <div className="plato-texto">
             <Titular>
-              {heard ? '¿Dónde va esta canción?' : audio.status === 'error' ? 'No se oye nada' : audio.status === 'playing' ? 'Escuchad bien' : 'Pulsad el disco'}
+              <span key={title} className="titular-cambio">
+                {title}
+              </span>
             </Titular>
             <EstadoAudio game={game} round={round} clip={clip} clipName={clipName} session={session} />
           {hint?.ref && (
@@ -136,7 +145,7 @@ export function Ronda({ game, round, session }: { game: GameView; round: RoundVi
           )}
         </p>
         <button type="button" className="boton-principal" disabled={!gap || !started || session.busy} onClick={() => submit()}>
-          Confirmar
+          <CheckIcon weight="bold" aria-hidden /> Confirmar
         </button>
       </footer>
 

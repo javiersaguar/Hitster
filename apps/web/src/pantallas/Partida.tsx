@@ -1,6 +1,8 @@
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { Cabecera } from '../componentes/Cabecera';
+import { Telon } from '../componentes/Telon';
 import { useClient } from '../componentes/Cliente';
+import { usePaleta } from '../componentes/Paquetes';
 import type { GameView } from '../contrato/tipos';
 import { badgeColor } from '../marca';
 import { useGame } from '../partida/usePartida';
@@ -22,6 +24,7 @@ export function Partida({ gameId, onExit, onRematch }: Props) {
   const session = useGame(useClient(), gameId);
   const { game, missing, error, retry } = session;
   const [sawLastRound, setSawLastRound] = useState(false);
+  usePaleta(game ? (game.config.pack ?? null) : undefined);
 
   if (missing) {
     return (
@@ -42,7 +45,8 @@ export function Partida({ gameId, onExit, onRematch }: Props) {
 
   const active = game.teams.find((t) => t.id === game.activeTeamId)!;
   return (
-    <main className="mesa" data-fase={phase} style={{ '--equipo': badgeColor(active.badge) } as CSSProperties}>
+    <main className="mesa" data-fase={phase} data-solucion={!!result || undefined} style={{ '--equipo': badgeColor(active.badge) } as CSSProperties}>
+      <Telon roundId={phase === 'between_turns' ? null : (round?.id ?? null)} team={active} />
       <Cabecera game={game} kicker={phase === 'between_turns' ? 'Siguiente' : 'Turno de'} onExit={onExit} />
       {error && (
         <div className="aviso aviso-mesa" role="alert">

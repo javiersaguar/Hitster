@@ -18,3 +18,9 @@ export const BADGES = [
 const badgeOf = (badge: number) => BADGES[badge % BADGES.length]!;
 export const badgeColor = (badge: number) => badgeOf(badge).color;
 export const badgeIcon = (badge: number) => `/equipos/${badgeOf(badge).icon}.png`;
+
+/** Colores de confeti y cohetes: los de la paleta que esté puesta. */
+export const partyColors = () => {
+  const palette = getComputedStyle(document.documentElement);
+  return ['--violeta', '--sol', '--cielo', '--lima-fondo', '--fiesta', '--crema'].map((name) => palette.getPropertyValue(name).trim());
+};

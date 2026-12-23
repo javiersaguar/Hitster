@@ -1,5 +1,6 @@
+import { inPack, PACKS } from '@hitster/contracts';
 import type { GameClient } from '../contrato/cliente';
-import type { CatalogInfo, CommandEnvelope, CommandResult, CreateGameInput, GameView } from '../contrato/tipos';
+import type { CatalogInfo, CommandEnvelope, CommandResult, CreateGameInput, GameView, PackId } from '../contrato/tipos';
 import type { AudioMode } from '../contrato/tipos';
 import { catalogSongs, songById, type CatalogSong } from './catalogo';
 import { apply, clipMsOf, clipRef, createState, RuleError, toView, type SimState } from './motor';
@@ -44,11 +45,13 @@ export class SimulatedClient implements GameClient {
     private readonly audio?: LocalAudio,
   ) {}
 
-  async catalog(): Promise<CatalogInfo> {
+  async catalog(pack: PackId | null = null): Promise<CatalogInfo> {
     const byYear: Record<string, number> = {};
     const byGenreYear: Record<string, Record<string, number>> = {};
     const byFame: CatalogInfo['byFame'] = {};
-    const songs = catalogSongs();
+    const all = catalogSongs();
+    const songs = all.filter((song) => inPack(song, pack));
+    const byPack = Object.fromEntries(PACKS.map((id) => [id, all.filter((song) => inPack(song, id)).length]));
     for (const song of songs) {
       byYear[song.year] = (byYear[song.year] ?? 0) + 1;
       if (song.fame !== undefined) {
@@ -59,7 +62,7 @@ export class SimulatedClient implements GameClient {
       const row = (byGenreYear[song.genre] ??= {});
       row[song.year] = (row[song.year] ?? 0) + 1;
     }
-    return { families: songs.length, byYear, byGenreYear, byFame };
+    return { families: songs.length, byYear, byGenreYear, byFame, byPack };
   }
 
   async createGame(input: CreateGameInput): Promise<CommandResult> {

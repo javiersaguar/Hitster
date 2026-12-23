@@ -2,7 +2,6 @@ import { ArrowClockwiseIcon, EarIcon, PauseIcon, PlayIcon, WarningIcon } from '@
 import { useEffect, useRef } from 'react';
 import { usePlayer } from '../audio/useReproductor';
 import type { ClipView } from '../contrato/tipos';
-import { Ecualizador } from './Ecualizador';
 
 /**
  * El disco es el botón de escuchar. El aro tiene un tramo por segundo, así que
@@ -40,6 +39,7 @@ export function Disco({ clip, name }: { clip: ClipView; name: string }) {
 
   return (
     <div className="tocadiscos" data-estado={playing ? 'sonando' : failed ? 'fallo' : spent ? 'gastado' : clip.status === 'heard' ? 'repetible' : 'listo'}>
+      <span className="aro-rayos" aria-hidden="true" />
       <span className="ondas" aria-hidden="true">
         <i /><i /><i /><i />
       </span>
@@ -62,12 +62,11 @@ export function Disco({ clip, name }: { clip: ClipView; name: string }) {
           </g>
         </svg>
         <span className="disco-galleta">
-          {playing ? <b className="disco-cuenta">{left}</b> : <Icon weight="fill" aria-hidden />}
+          {playing ? <b key={left} className="disco-cuenta" data-final={left <= 3 || undefined}>{left}</b> : <Icon weight="fill" aria-hidden />}
           <span>{label}</span>
         </span>
       </button>
       <span className="brazo" aria-hidden="true" />
-      <Ecualizador />
     </div>
   );
 }

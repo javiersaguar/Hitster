@@ -3,7 +3,9 @@ import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import { App } from '../App';
 import { forwardClipChoice, replacePlayer } from '../audio/useReproductor';
 import { askCoversWith } from '../caratulas';
+import { Galleta } from '../componentes/Galleta';
 import { seatLabel } from '../componentes/Mandos';
+import { Rayos } from '../componentes/Rotulo';
 import { badgeColor } from '../marca';
 import { connectToHost, type Link } from '../mandos/enlace';
 import { RemoteClient, RemotePlayer } from '../mandos/mando';
@@ -122,6 +124,7 @@ export function Mando({ room }: { room: string }) {
   if (status.kind === 'connecting') {
     return (
       <main className="vacio mando-conexion" aria-busy="true">
+        <Rayos />
         <DeviceMobileIcon aria-hidden className="mando-icono" />
         <h1>Conectando con la pantalla…</h1>
         <p className="nota">Puede tardar unos segundos.</p>
@@ -131,6 +134,7 @@ export function Mando({ room }: { room: string }) {
   if (status.kind === 'failed') {
     return (
       <main className="vacio mando-conexion">
+        <Rayos />
         <h1>No se ha podido conectar</h1>
         <p role="alert">{status.message}</p>
         <div className="inicio-botones">
@@ -145,6 +149,7 @@ export function Mando({ room }: { room: string }) {
   if (!seat) {
     return (
       <main className="vacio mando-conexion">
+        <Rayos />
         <h1>¿Quién lleva este mando?</h1>
         <p className="nota">Toda la mesa puede tocarlo todo. Un equipo solo decide en su turno y en sus desafíos.</p>
         <ul className="mando-sitios">
@@ -161,7 +166,7 @@ export function Mando({ room }: { room: string }) {
                 style={{ '--equipo': badgeColor(team.badge) } as CSSProperties}
                 onClick={() => choose({ kind: 'team', teamId: team.id })}
               >
-                {team.name}
+                <Galleta badge={team.badge} /> <span>{team.name}</span>
               </button>
             </li>
           ))}

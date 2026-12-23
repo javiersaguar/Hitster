@@ -1,0 +1,650 @@
+/*
+ * Paletas. Cada paquete de canciones tiñe la mesa entera cambiando solo estas
+ * variables: `data-paquete` va en <html> durante la partida y en cada tarjeta
+ * del selector, que así enseña sus colores antes de elegirla.
+ *
+ * La tinta se lee sobre el papel, el acento, el sol, el cielo y la lima. La crema
+ * se lee sobre la noche y la tinta. `paletas.test.ts` lo comprueba con AA.
+ */
+:root,
+[data-paquete='todo'] {
+  --fondo: #fff5e5;
+  --panel: #fffaf3;
+  --panel-alto: #f0dfc4;
+  --raya: #cbb89a;
+  --papel: #fffaf3;
+  --tinta: #2d2960;
+  --tinta-suave: #5a5684;
+  --marino: #343079;
+  --cielo: #b6dfff;
+  --violeta: #ff6846;
+  --acento-canto: #b23417;
+  --acento-rayo: #ff8566;
+  --sol: #ffd35c;
+  --lima: #2f7a3e;
+  --lima-fondo: #d5ed86;
+  --coral: #9f2418;
+  --ambar: #8a5206;
+  --fiesta: #ff9ed2;
+
+  /* Noche: el escenario, la solución y la victoria. */
+  --noche: #211c54;
+  --noche-alta: #3a3385;
+  --noche-suave: #d6d2f4;
+  --canto-noche: #8f89cc;
+  --error-noche: #ffb199;
+  --crema: #fff5e5;
+  --vinilo: #1c1938;
+  --surco: #2f2b5c;
+  --tono-acierto: #22604f;
+  --tono-desafio: #31509a;
+}
+
+/* Clavel, albero y vino. */
+[data-paquete='espanol'] {
+  --fondo: #ffefd0;
+  --panel: #fffaf0;
+  --panel-alto: #f3dcb0;
+  --raya: #cfae74;
+  --papel: #fffaf0;
+  --tinta: #4a0f24;
+  --tinta-suave: #7b4050;
+  --marino: #8a1637;
+  --cielo: #ffd48f;
+  --violeta: #ff6a6a;
+  --acento-canto: #a8152f;
+  --acento-rayo: #ff8f88;
+  --sol: #ffc438;
+  --lima-fondo: #d3e48f;
+  --fiesta: #ff9db0;
+  --noche: #5b0d2b;
+  --noche-alta: #8c2145;
+  --noche-suave: #f8d3d6;
+  --canto-noche: #cc8a9b;
+  --error-noche: #ffb9a8;
+  --crema: #fff1d8;
+  --vinilo: #2b0815;
+  --surco: #4a1a2b;
+  --tono-acierto: #3f5a2a;
+  --tono-desafio: #8c3b1a;
+}
+
+/* Bola de espejos: ciruela, rosa eléctrico y cian. Mesa oscura. */
+[data-paquete='discoteca'] {
+  --fondo: #260a3e;
+  --panel: #fdf6ff;
+  --panel-alto: #e2d2f0;
+  --raya: #9a7db5;
+  --papel: #fdf6ff;
+  --tinta: #2a0b45;
+  --tinta-suave: #644680;
+  --marino: #55208a;
+  --cielo: #9af4ec;
+  --violeta: #ff66bd;
+  --acento-canto: #a8156f;
+  --acento-rayo: #ff8fd0;
+  --sol: #6ff2e6;
+  --lima-fondo: #dcf97f;
+  --fiesta: #ffd84d;
+  --noche: #17052d;
+  --noche-alta: #51207f;
+  --noche-suave: #dcc9f2;
+  --canto-noche: #9b72c4;
+  --error-noche: #ffb0c4;
+  --crema: #fbefff;
+  --vinilo: #11031f;
+  --surco: #2b1244;
+  --tono-acierto: #0f5a5c;
+  --tono-desafio: #7a1b66;
+}
+
+/* Asfalto y lima de neón. Mesa oscura. */
+[data-paquete='urbano'] {
+  --fondo: #1f2429;
+  --panel: #f5f7ef;
+  --panel-alto: #d9ddd2;
+  --raya: #89928c;
+  --papel: #f5f7ef;
+  --tinta: #15181c;
+  --tinta-suave: #4d555c;
+  --marino: #343b42;
+  --cielo: #e1f59d;
+  --violeta: #c6f135;
+  --acento-canto: #6c8a0c;
+  --acento-rayo: #dcfa75;
+  --sol: #ff9d3d;
+  --lima-fondo: #a8efc4;
+  --fiesta: #ff6f59;
+  --noche: #101316;
+  --noche-alta: #38414a;
+  --noche-suave: #c9d1d3;
+  --canto-noche: #7d8891;
+  --error-noche: #ffb199;
+  --crema: #f5f7ef;
+  --vinilo: #0a0c0e;
+  --surco: #22272c;
+  --tono-acierto: #2c5a1f;
+  --tono-desafio: #7a3b12;
+}
+
+/* Disco de oro sobre terciopelo verde. */
+[data-paquete='temazos'] {
+  --fondo: #fbf2d2;
+  --panel: #fffdf2;
+  --panel-alto: #eadfae;
+  --raya: #c0b273;
+  --papel: #fffdf2;
+  --tinta: #0d3a33;
+  --tinta-suave: #3f6158;
+  --marino: #0f5a4c;
+  --cielo: #bfe8d4;
+  --violeta: #ffb52e;
+  --acento-canto: #a96406;
+  --acento-rayo: #ffcb66;
+  --sol: #ffe27a;
+  --lima-fondo: #d5ed86;
+  --fiesta: #ff9a76;
+  --noche: #0a3f37;
+  --noche-alta: #196b5d;
+  --noche-suave: #c5e6da;
+  --canto-noche: #74b3a4;
+  --error-noche: #ffc0a3;
+  --crema: #fff8e1;
+  --vinilo: #06231f;
+  --surco: #17443d;
+  --tono-acierto: #47661b;
+  --tono-desafio: #1c5a80;
+}
+
+/* Patio de colores: azul, amarillo y rosa chicle. */
+[data-paquete='ninos'] {
+  --fondo: #e4f4ff;
+  --panel: #fcfeff;
+  --panel-alto: #cfe3f4;
+  --raya: #93b6d6;
+  --papel: #fcfeff;
+  --tinta: #17357a;
+  --tinta-suave: #46609a;
+  --marino: #1c56b5;
+  --cielo: #ffd3e8;
+  --violeta: #ffd02e;
+  --acento-canto: #b57400;
+  --acento-rayo: #ffe073;
+  --sol: #ffa3d1;
+  --lima-fondo: #c5f08c;
+  --fiesta: #ff9d4d;
+  --noche: #174a9f;
+  --noche-alta: #3473d6;
+  --noche-suave: #d8e8ff;
+  --canto-noche: #8fb6f2;
+  --error-noche: #ffd0c2;
+  --crema: #fffdf0;
+  --vinilo: #102a63;
+  --surco: #24458c;
+  --tono-acierto: #17704a;
+  --tono-desafio: #8a2f7d;
+}
+
+/* Farolillos de papel en la plaza. */
+[data-paquete='verbena'] {
+  --fondo: #dcf3ed;
+  --panel: #fbfffb;
+  --panel-alto: #bfe0d8;
+  --raya: #86b5ac;
+  --papel: #fbfffb;
+  --tinta: #0a3d4c;
+  --tinta-suave: #3d626d;
+  --marino: #0d6275;
+  --cielo: #ffe487;
+  --violeta: #ff87a3;
+  --acento-canto: #b22c52;
+  --acento-rayo: #ffaabd;
+  --sol: #ffe14d;
+  --lima-fondo: #cbee8c;
+  --fiesta: #ff9b4a;
+  --noche: #0a4a5c;
+  --noche-alta: #17758c;
+  --noche-suave: #c4e6ec;
+  --canto-noche: #7ab9c7;
+  --error-noche: #ffc3b3;
+  --crema: #fffbe6;
+  --vinilo: #062a35;
+  --surco: #174a58;
+  --tono-acierto: #2b6b37;
+  --tono-desafio: #8a3350;
+}
+
+/* Salón de los 60: madera, mandarina y menta. */
+[data-paquete='guateque'] {
+  --fondo: #f8e4b8;
+  --panel: #fffaeb;
+  --panel-alto: #ead09a;
+  --raya: #bd9c60;
+  --papel: #fffaeb;
+  --tinta: #42200f;
+  --tinta-suave: #6f4c39;
+  --marino: #7a3a17;
+  --cielo: #a9dfcb;
+  --violeta: #f6873c;
+  --acento-canto: #9a4309;
+  --acento-rayo: #ffa566;
+  --sol: #f9cb4b;
+  --lima-fondo: #cfe08a;
+  --fiesta: #ff9b8a;
+  --noche: #4d2410;
+  --noche-alta: #82431f;
+  --noche-suave: #f0d6b8;
+  --canto-noche: #c08a62;
+  --error-noche: #ffc0a3;
+  --crema: #fff3d6;
+  --vinilo: #24100a;
+  --surco: #432317;
+  --tono-acierto: #245f52;
+  --tono-desafio: #80500a;
+}
+
+/* Sala de conciertos: negro, rojo de ampli y hueso. Mesa oscura. */
+[data-paquete='rock'] {
+  --fondo: #241719;
+  --panel: #f6efe4;
+  --panel-alto: #ddd2c3;
+  --raya: #9b8a7e;
+  --papel: #f6efe4;
+  --tinta: #231214;
+  --tinta-suave: #63504f;
+  --marino: #7a1c1e;
+  --cielo: #f8c6b4;
+  --violeta: #ff5f4d;
+  --acento-canto: #a01d14;
+  --acento-rayo: #ff8574;
+  --sol: #f1e3c4;
+  --lima-fondo: #cfe08a;
+  --fiesta: #ffb347;
+  --noche: #140b0d;
+  --noche-alta: #5a2226;
+  --noche-suave: #dccdc6;
+  --canto-noche: #9c7a74;
+  --error-noche: #ffb8a8;
+  --crema: #f6efe4;
+  --vinilo: #0c0708;
+  --surco: #2a1a1c;
+  --tono-acierto: #3f5a22;
+  --tono-desafio: #7a1f22;
+}
+
+/* Noche de invierno, pino y lazo rojo. */
+[data-paquete='navidad'] {
+  --fondo: #ecf5f8;
+  --panel: #fbfeff;
+  --panel-alto: #cfe0e6;
+  --raya: #98b5c0;
+  --papel: #fbfeff;
+  --tinta: #14304a;
+  --tinta-suave: #47627a;
+  --marino: #1b6147;
+  --cielo: #c4ebd1;
+  --violeta: #ff7a6b;
+  --acento-canto: #a81f1b;
+  --acento-rayo: #ff9d91;
+  --sol: #ffd773;
+  --lima-fondo: #c8ec9a;
+  --fiesta: #ffffff;
+  --noche: #113650;
+  --noche-alta: #1f5f58;
+  --noche-suave: #cfe2ec;
+  --canto-noche: #7fa9c0;
+  --error-noche: #ffc3b8;
+  --crema: #f6fcff;
+  --vinilo: #0a1f30;
+  --surco: #1c3d55;
+  --tono-acierto: #1c6345;
+  --tono-desafio: #8a2430;
+}
+
+/*
+ * Qué color se lee en cada zona. Una zona cambia el texto, el foco, los errores
+ * y el canto de los botones de todo lo que lleva dentro.
+ */
+:root,
+[data-paquete] {
+  --texto: var(--tinta);
+  --suave: var(--tinta-suave);
+  --foco: var(--marino);
+  --error: var(--coral);
+  --canto-boton: var(--tinta);
+  --canto-principal: var(--tinta);
+  /* Marcas alrededor de las cartas, que se ven sobre la mesa. */
+  --acierto: var(--lima);
+  --fallo: var(--coral);
+}
+:is([data-paquete='discoteca'], [data-paquete='urbano'], [data-paquete='rock']) {
+  --acierto: var(--lima-fondo);
+  --fallo: var(--error-noche);
+}
+
+/* Noche: las mesas oscuras y las pantallas del escenario. */
+:is([data-paquete='discoteca'], [data-paquete='urbano'], [data-paquete='rock']),
+.escenario,
+.desafio,
+.cartel-revela,
+.cartel-solucion,
+.final,
+.guia,
+.mando-conexion,
+.mando-barra,
+.mando-aviso,
+.configuracion > header,
+.paquete {
+  --texto: var(--crema);
+  --suave: var(--noche-suave);
+  --foco: var(--sol);
+  --error: var(--error-noche);
+  --canto-boton: var(--canto-noche);
+  --canto-principal: var(--acento-canto);
+}
+.inicio,
+.final-placa {
+  --canto-boton: var(--canto-noche);
+  --canto-principal: var(--acento-canto);
+}
+
+/* Papel: siempre tinta, también sobre una mesa oscura. */
+.cabecera,
+.placa,
+.accion,
+.modo,
+.genero span,
+.campo :is(input, select),
+.simulador select,
+.cortes,
+.carta,
+.hueco-fijo,
+.rivales li,
+.entre-lineas > li,
+.entre-anios li,
+.resultado-funda,
+.cartel-hitster,
+.aviso,
+.dialogo {
+  --texto: var(--tinta);
+  --suave: var(--tinta-suave);
+  --foco: var(--marino);
+  --error: var(--coral);
+  --canto-boton: var(--tinta);
+  --canto-principal: var(--tinta);
+  color: var(--texto);
+}
+/* En pantallas pequeñas el hueco elegido también es una tira de papel. */
+@media (max-width: 760px), (max-height: 500px) {
+  .hueco.es-elegido,
+  .hueco.es-abierto {
+    --texto: var(--tinta);
+    --suave: var(--tinta-suave);
+    --foco: var(--marino);
+  }
+}
+
+/* La paleta nueva entra en círculo desde la tarjeta que se ha tocado. */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-new(root) {
+    animation: onda 560ms var(--vaiven);
+  }
+}
+@keyframes onda {
+  from { clip-path: circle(0 at var(--onda-x, 50%) var(--onda-y, 50%)); }
+  to { clip-path: circle(142vmax at var(--onda-x, 50%) var(--onda-y, 50%)); }
+}
+
+/* ---------- Selector ---------- */
+
+.config-paquetes {
+  grid-area: paquetes;
+  padding-inline: 1.5rem;
+}
+.paquetes {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.9rem 0.8rem;
+  margin-bottom: 0.9rem;
+}
+.paquete {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template: 'icono nombre' auto 'icono cuenta' auto / auto minmax(0, 1fr);
+  align-content: center;
+  column-gap: 0.75rem;
+  min-height: 5.25rem;
+  padding: 0.6rem 0.75rem;
+  overflow: hidden;
+  border: 3px solid var(--noche);
+  border-radius: var(--radio);
+  background: var(--noche);
+  color: var(--crema);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 240ms var(--muelle);
+}
+/* En una mesa oscura, el borde separa la tarjeta del fondo. */
+[data-paquete]:is([data-paquete='discoteca'], [data-paquete='urbano'], [data-paquete='rock']) .paquete {
+  border-color: var(--noche-alta);
+}
+.paquete input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+/* Rayos que salen del icono. Al elegirla se encienden con el acento. */
+.paquete::before,
+.paquete::after {
+  content: '';
+  position: absolute;
+  z-index: -2;
+  left: 2.6rem;
+  top: 50%;
+  width: 46rem;
+  height: 46rem;
+  margin: -23rem 0 0 -23rem;
+  border-radius: 50%;
+  background: repeating-conic-gradient(color-mix(in oklab, var(--noche-alta) 45%, var(--noche)) 0 9.8deg, transparent 10deg 19.8deg, color-mix(in oklab, var(--noche-alta) 45%, var(--noche)) 20deg);
+  pointer-events: none;
+}
+.paquete::after {
+  background: repeating-conic-gradient(var(--acento-rayo) 0 9.8deg, var(--violeta) 10deg 19.8deg, var(--acento-rayo) 20deg);
+  clip-path: circle(0);
+  transition: clip-path 420ms var(--salida);
+}
+.paquete-icono {
+  grid-area: icono;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 3.6rem;
+  height: 3.6rem;
+  color: var(--tinta);
+  font-size: 1.8rem;
+}
+.paquete-icono::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  clip-path: var(--estrella);
+  background: var(--violeta);
+  transition: transform 620ms var(--muelle);
+}
+.paquete strong {
+  grid-area: nombre;
+  align-self: end;
+  font: 800 1.2rem/1.1 var(--titular);
+}
+.paquete small {
+  grid-area: cuenta;
+  color: var(--noche-suave);
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+.paquete-marca {
+  position: absolute;
+  right: 0.45rem;
+  top: 0.45rem;
+  font-size: 1.35rem;
+}
+.paquete:has(:checked) {
+  border-color: var(--tinta);
+  color: var(--tinta);
+}
+[data-paquete] .paquete:has(:checked) {
+  border-color: var(--crema);
+}
+.paquete:has(:checked)::after {
+  clip-path: circle(100%);
+}
+.paquete:has(:checked) small {
+  color: var(--tinta);
+}
+.paquete:has(:checked) .paquete-icono::before {
+  background: var(--sol);
+  transform: rotate(157deg);
+}
+.paquete:has(:focus-visible) {
+  outline: 3px solid var(--borde-foco, var(--marino));
+  outline-offset: 3px;
+}
+.config-paquetes {
+  --borde-foco: var(--foco);
+}
+.paquete:has(:disabled) {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.paquete:active:not(:has(:disabled)) {
+  transform: scale(0.97);
+  transition: transform 100ms var(--salida);
+}
+@media (hover: hover) and (pointer: fine) {
+  .paquete:hover:not(:has(:disabled), :active) {
+    transform: translateY(-3px);
+  }
+  .paquete:hover:not(:has(:disabled), :has(:checked)) .paquete-icono::before {
+    transform: rotate(45deg);
+  }
+}
+
+/* El paquete con el que se juega, entre turnos. */
+.sello {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-right: 0.5rem;
+  padding: 0.15rem 0.7rem 0.15rem 0.5rem;
+  border: 2px solid var(--tinta);
+  border-radius: 999px;
+  background: var(--violeta);
+  color: var(--tinta);
+  font-weight: 700;
+}
+
+@media (max-width: 1200px) {
+  .paquete {
+    column-gap: 0.5rem;
+  }
+  .paquete-icono {
+    width: 2.9rem;
+    height: 2.9rem;
+    font-size: 1.45rem;
+  }
+  .paquete strong {
+    font-size: 1.1rem;
+  }
+}
+@media (max-width: 1000px) {
+  .paquetes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .accion p {
+    min-width: 0;
+  }
+  .sello {
+    display: flex;
+    width: fit-content;
+    margin: 0 0 0.2rem;
+  }
+  .config-paquetes {
+    padding-inline: 1rem;
+  }
+  .paquetes {
+    gap: 0.6rem;
+  }
+  .paquete {
+    column-gap: 0.5rem;
+    min-height: 4.4rem;
+    padding: 0.4rem 0.45rem;
+  }
+  .paquete::before,
+  .paquete::after {
+    left: 1.9rem;
+  }
+  .paquete-icono {
+    width: 2.7rem;
+    height: 2.7rem;
+    font-size: 1.35rem;
+  }
+  .paquete strong {
+    font-size: 1.05rem;
+  }
+  .paquete small {
+    font-size: 0.82rem;
+  }
+  .paquete-marca {
+    right: 0.25rem;
+    top: 0.25rem;
+    font-size: 1.05rem;
+  }
+}
+@media (max-width: 360px) {
+  .paquete-icono {
+    width: 2.2rem;
+    height: 2.2rem;
+    font-size: 1.1rem;
+  }
+  .paquete strong {
+    font-size: 0.92rem;
+  }
+  .paquete small {
+    font-size: 0.78rem;
+  }
+  .sello {
+    padding-inline: 0.5rem;
+    font-size: 0.82rem;
+  }
+  .sello svg {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .paquete {
+    animation: subir 320ms var(--salida) calc(var(--i) * 35ms) backwards;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .paquete,
+  .paquete::after,
+  .paquete-icono::before {
+    transition: none;
+  }
+}

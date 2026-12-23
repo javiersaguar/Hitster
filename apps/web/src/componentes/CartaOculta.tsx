@@ -18,6 +18,7 @@ function Cara({ dragging, placed }: { dragging?: boolean; placed?: boolean }) {
   return (
     <>
       <span className="carta-oculta-disco" aria-hidden="true" />
+      <span className="carta-oculta-dorso" aria-hidden="true">?</span>
       <b>¿Qué año es?</b>
       <span>{dragging ? 'Soltadla entre dos cartas' : placed ? 'Arrastradla para moverla' : 'Arrastradla a la línea'}</span>
     </>

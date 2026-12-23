@@ -5,6 +5,7 @@ import { useState, type CSSProperties } from 'react';
 import { FuegosArtificiales } from '../componentes/FuegosArtificiales';
 import { PortadaEscena } from '../componentes/PortadaEscena';
 import { BotonMandos } from '../componentes/Mandos';
+import { usePaleta } from '../componentes/Paquetes';
 import { Reglas } from '../componentes/Reglas';
 import type { GameView } from '../contrato/tipos';
 import { BRAND } from '../marca';
@@ -23,6 +24,7 @@ interface Props {
 export function Inicio({ saved, onCreate, onResume, offline = false, onSongs }: Props) {
   const still = !!useReducedMotion();
   const [paused, setPaused] = useState(false);
+  usePaleta(null);
 
   return (
     <LazyMotion features={domAnimation} strict>

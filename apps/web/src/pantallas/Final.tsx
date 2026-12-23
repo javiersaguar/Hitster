@@ -1,8 +1,12 @@
+import { ArrowsClockwiseIcon, CrownSimpleIcon } from '@phosphor-icons/react';
 import type { CSSProperties } from 'react';
 import { Carta } from '../componentes/Carta';
 import { Confeti } from '../componentes/Confeti';
+import { FuegosArtificiales } from '../componentes/FuegosArtificiales';
 import { Galleta } from '../componentes/Galleta';
+import { Rayos, Rotulo } from '../componentes/Rotulo';
 import { Titular } from '../componentes/Titular';
+import { sinMovimiento } from '../componentes/Vuelo';
 import type { GameView } from '../contrato/tipos';
 import { badgeColor } from '../marca';
 
@@ -19,11 +23,29 @@ export function Final({ game, onRematch, onExit }: { game: GameView; onRematch: 
 
   return (
     <main className="final" style={{ '--equipo': winner ? badgeColor(winner.badge) : undefined } as CSSProperties} data-ganador={!!winner}>
-      {winner && <Confeti />}
+      <FuegosArtificiales still={sinMovimiento()} paused={false} seconds={winner ? 40 : 0} />
       <header className="final-placa">
-        {winner && <Galleta badge={winner.badge} />}
-        <div>
-          <Titular>{winner ? `Victoria de ${winner.name}` : 'Se acabaron las canciones'}</Titular>
+        {winner && (
+          <span className="final-escudo" aria-hidden="true">
+            <Rayos />
+            <Galleta badge={winner.badge} />
+            <CrownSimpleIcon weight="fill" className="final-corona" />
+          </span>
+        )}
+        <div className="final-titulo">
+          <Titular>
+            {winner ? (
+              <>
+                <span className="solo-lector">{`Victoria de ${winner.name}`}</span>
+                <span className="cinta" aria-hidden="true">
+                  Victoria de
+                </span>
+                <Rotulo text={winner.name} />
+              </>
+            ) : (
+              'Se acabaron las canciones'
+            )}
+          </Titular>
           <p>
             {outcome?.kind === 'winner' ? how[outcome.via] : `Nadie ha llegado a ${game.config.targetCards} cartas, así que la partida termina sin ganador.`}
           </p>
@@ -32,8 +54,8 @@ export function Final({ game, onRematch, onExit }: { game: GameView; onRematch: 
 
       {winner && (
         <ol className="final-cartas" aria-label={`Línea de ${winner.name}`}>
-          {winner.cards.map((card) => (
-            <li key={card.id}>
+          {winner.cards.map((card, i) => (
+            <li key={card.id} style={{ '--i': i } as CSSProperties}>
               <Carta card={card} />
             </li>
           ))}
@@ -64,9 +86,10 @@ export function Final({ game, onRematch, onExit }: { game: GameView; onRematch: 
           Salir al inicio
         </button>
         <button type="button" className="boton-principal" onClick={onRematch}>
-          Revancha
+          <ArrowsClockwiseIcon weight="bold" aria-hidden /> Revancha
         </button>
       </footer>
+      {winner && <Confeti shots={[0.5, 1.7, 3.2]} />}
     </main>
   );
 }

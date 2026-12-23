@@ -66,6 +66,7 @@ export function App({ client, tools, offline = false, controller = false }: Prop
   const rematch = (game: GameView) => {
     setPrevious({
       mode: game.mode,
+      pack: game.config.pack ?? null,
       teams: game.teams.map(({ name, badge }) => ({ name, badge })),
       years: game.config.years ?? null,
       clipSeconds: game.config.clipSeconds ?? 10,

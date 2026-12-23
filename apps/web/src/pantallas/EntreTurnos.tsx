@@ -1,9 +1,11 @@
+import { VinylRecordIcon } from '@phosphor-icons/react';
 import clsx from 'clsx';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { Funda } from '../componentes/Funda';
 import { DialogoCompra } from '../componentes/DialogoCompra';
 import { fichas, Fichas, Precio } from '../componentes/Ficha';
 import { Galleta } from '../componentes/Galleta';
+import { SelloPaquete } from '../componentes/Paquetes';
 import { Titular } from '../componentes/Titular';
 import { anotarSalida, salidaPendiente, sinMovimiento, Vuelo, type Viaje } from '../componentes/Vuelo';
 import type { GameView, TeamView } from '../contrato/tipos';
@@ -53,13 +55,13 @@ export function EntreTurnos({ game, session }: { game: GameView; session: GameSe
                 : `Si no os sabéis la canción, podréis comprarla mientras suena por ${fichas(cost)}.`}
         </p>
         <ul ref={list} className="entre-lineas">
-          {game.teams.map((team) => {
+          {game.teams.map((team, i) => {
             const reason = whyNot(team);
             return (
               <li
                 key={team.id}
                 className={clsx(team.id === next.id && 'es-turno')}
-                style={{ '--equipo': badgeColor(team.badge) } as CSSProperties}
+                style={{ '--equipo': badgeColor(team.badge), '--i': i } as CSSProperties}
               >
                 <div className="entre-equipo">
                   <Galleta badge={team.badge} />
@@ -115,10 +117,11 @@ export function EntreTurnos({ game, session }: { game: GameView; session: GameSe
 
       <footer className="accion">
         <p>
+          <SelloPaquete pack={game.config.pack} />
           {game.deckRemaining === 1 ? 'Queda 1 canción' : `Quedan ${game.deckRemaining} canciones`} en el mazo.
         </p>
         <button type="button" className="boton-principal" disabled={session.busy} onClick={() => void session.send({ type: 'StartTurn' })}>
-          Empezar turno
+          <VinylRecordIcon weight="fill" aria-hidden /> Empezar turno
         </button>
       </footer>
 

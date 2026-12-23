@@ -11,7 +11,7 @@ export function Galleta({ badge, className }: { badge: number; className?: strin
       aria-hidden="true"
     >
       <circle cx="50" cy="50" r="48" fill="currentColor" />
-      <circle cx="50" cy="50" r="46.5" fill="none" stroke="#2d2960" strokeOpacity="0.18" strokeWidth="3" />
+      <circle cx="50" cy="50" r="46.5" fill="none" stroke="var(--tinta)" strokeOpacity="0.18" strokeWidth="3" />
       <image href={badgeIcon(badge)} x="9" y="9" width="82" height="82" />
     </svg>
   );

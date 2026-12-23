@@ -1,6 +1,6 @@
 import type { ClipName } from '../audio/useReproductor';
 import type { PlayerState } from '../audio/reproductor';
-import type { CatalogInfo, Command, CommandEnvelope, CommandResult, CreateGameInput, GameView } from '../contrato/tipos';
+import type { CatalogInfo, Command, CommandEnvelope, CommandResult, CreateGameInput, GameView, PackId } from '../contrato/tipos';
 
 /**
  * Mensajes entre el anfitrión (la tele o el iPad, que tiene la partida y el
@@ -13,7 +13,7 @@ export type Seat = { kind: 'table' } | { kind: 'team'; teamId: string };
 /** Lo que el anfitrión ejecuta por un mando con su cliente de verdad. */
 export type Call =
   | { method: 'createGame'; input: CreateGameInput }
-  | { method: 'catalog' }
+  | { method: 'catalog'; pack?: PackId | null }
   | { method: 'getGame'; gameId: string }
   | { method: 'getCurrentGame' }
   | { method: 'send'; gameId: string; envelope: CommandEnvelope }

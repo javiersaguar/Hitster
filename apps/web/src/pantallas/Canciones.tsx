@@ -1,5 +1,6 @@
 import { ArrowLeftIcon, CheckCircleIcon, FileArrowUpIcon, TrashIcon } from '@phosphor-icons/react';
 import { useEffect, useId, useState } from 'react';
+import { usePaleta } from '../componentes/Paquetes';
 import {
   importPack,
   installedPack,
@@ -28,6 +29,7 @@ type Status =
  * recarga y juega con esas canciones.
  */
 export function Canciones({ onBack, onChanged }: { onBack: () => void; onChanged: () => void }) {
+  usePaleta(null);
   const [status, setStatus] = useState<Status>({ kind: 'loading' });
   const [confirming, setConfirming] = useState(false);
   const input = useId();

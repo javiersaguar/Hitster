@@ -1,15 +1,20 @@
-import { CheckCircleIcon, CoinsIcon, HandPalmIcon, ProhibitIcon } from '@phosphor-icons/react';
+import { ArrowRightIcon, CheckCircleIcon, CoinsIcon, HandPalmIcon, ProhibitIcon } from '@phosphor-icons/react';
 import { useRef, useState } from 'react';
 import { AvisoRespuesta } from '../componentes/AvisoRespuesta';
 import { Confeti } from '../componentes/Confeti';
 import { FichaIcono, Precio, fichas } from '../componentes/Ficha';
 import { Funda } from '../componentes/Funda';
 import { Linea } from '../componentes/Linea';
+import { Odometro } from '../componentes/Odometro';
+import { Focos, Rayos } from '../componentes/Rotulo';
 import { Titular } from '../componentes/Titular';
 import { anotarSalida } from '../componentes/Vuelo';
 import { gapLabel, lowerFirst } from '../contrato/huecos';
 import type { GameView, RoundResult, RoundView, TokenMovement } from '../contrato/tipos';
 import type { GameSession } from '../partida/usePartida';
+
+/** Lo que tarda en saberse el año. Va a la par de `--revela` en los estilos. */
+const REVEAL_SECONDS = 1.85;
 
 const reasons: Record<TokenMovement['reason'], string> = {
   answer: 'por acertar artista y título',
@@ -55,12 +60,21 @@ export function Resultado({ game, round, result, session, onFinish }: Props) {
   return (
     <>
       <div className="cartel cartel-solucion" data-tono={tone}>
-        {result.placementCorrect && <Confeti tone="acierto" />}
-        <div ref={sleeve} className="resultado-funda">
-          <Funda card={card} className="resultado-caratula" />
-          <b>{card.year}</b>
-          <strong>{card.title}</strong>
-          <span>{card.artist}</span>
+        <Rayos />
+        <Focos />
+        {/* La carta llega boca abajo, tiembla y se da la vuelta. */}
+        <div className="resultado-escena">
+          <div ref={sleeve} className="resultado-giro">
+            <div className="resultado-funda">
+              <Funda card={card} className="resultado-caratula" />
+              <b>
+                <Odometro value={card.year} />
+              </b>
+              <strong>{card.title}</strong>
+              <span>{card.artist}</span>
+            </div>
+            <span className="resultado-dorso" aria-hidden="true">?</span>
+          </div>
         </div>
         <div className="resultado-texto">
           <p className="resultado-marca">
@@ -110,6 +124,7 @@ export function Resultado({ game, round, result, session, onFinish }: Props) {
           )}
           {!purchased && <AvisoRespuesta gameId={game.id} roundId={round.id} />}
         </div>
+        {winner && <Confeti shots={[REVEAL_SECONDS]} amount={tone === 'acierto' ? 80 : 45} />}
       </div>
 
       <Linea team={active} teams={game.teams} round={round} note={result.awardedTo && !result.placementCorrect && !purchased ? `La carta pasa a la línea de ${winner}` : undefined} />
@@ -122,7 +137,7 @@ export function Resultado({ game, round, result, session, onFinish }: Props) {
           </button>
         ) : (
           <button type="button" className="boton-principal" disabled={session.busy} onClick={() => void next()}>
-            Aceptar
+            Aceptar <ArrowRightIcon weight="bold" aria-hidden />
           </button>
         )}
       </footer>

@@ -205,52 +205,6 @@
   from { transform: scale(0.72); opacity: 0.7; }
   to { transform: scale(1.18); opacity: 0; }
 }
-.brazo {
-  position: absolute;
-  top: 8%;
-  right: 4%;
-  width: 0.55rem;
-  height: 42%;
-  border-radius: 999px;
-  background: var(--marino);
-  transform-origin: top center;
-  transform: rotate(18deg);
-  transition: transform 280ms var(--salida);
-}
-.brazo::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  bottom: -0.45rem;
-  width: 1.1rem;
-  height: 1.1rem;
-  border-radius: 50%;
-  background: var(--violeta);
-  translate: -50% 0;
-}
-.tocadiscos[data-estado='sonando'] .brazo {
-  transform: rotate(32deg);
-}
-.ecualizador {
-  position: absolute;
-  left: 50%;
-  bottom: -0.2rem;
-  display: flex;
-  align-items: flex-end;
-  gap: 0.22rem;
-  height: 1.6rem;
-  translate: -50% 0;
-}
-.ecualizador i {
-  display: block;
-  width: 0.28rem;
-  height: 100%;
-  border-radius: 999px;
-  background: var(--marino);
-  transform: scaleY(0.18);
-  transform-origin: bottom;
-}
-
 .disco {
   position: relative;
   display: grid;
@@ -276,8 +230,8 @@
   inset: 6%;
   border-radius: 50%;
   background:
-    conic-gradient(from 20deg, transparent 0 8%, rgb(255 245 229 / 0.16) 13%, transparent 18% 58%, rgb(255 245 229 / 0.16) 63%, transparent 68%),
-    repeating-radial-gradient(circle, #2a2754 0 1.5px, var(--vinilo) 1.5px 6px);
+    conic-gradient(from 20deg, transparent 0 8%, color-mix(in srgb, var(--crema) 16%, transparent) 13%, transparent 18% 58%, color-mix(in srgb, var(--crema) 16%, transparent) 63%, transparent 68%),
+    repeating-radial-gradient(circle, var(--surco) 0 1.5px, var(--vinilo) 1.5px 6px);
   animation: girar 1.8s linear infinite paused;
 }
 .disco[data-estado='sonando'] .disco-surcos {
@@ -295,11 +249,11 @@
 }
 .disco-aro circle {
   fill: none;
-  stroke: #fffaf3;
+  stroke: var(--papel);
   stroke-width: 8;
 }
 .disco-aro .aro-fondo {
-  stroke: #4a4678;
+  stroke: var(--noche-alta);
 }
 .disco-aro .aro-oido {
   stroke: var(--violeta);
@@ -337,7 +291,7 @@
 }
 .disco[data-estado='gastado'] .disco-galleta {
   background: var(--panel-alto);
-  color: var(--suave);
+  color: var(--tinta-suave);
 }
 .disco[data-estado='fallo'] .disco-galleta {
   background: var(--violeta);
@@ -363,7 +317,7 @@
   background: var(--papel);
 }
 .cortes label:has(:focus-visible) {
-  outline: 3px solid var(--marino);
+  outline: 3px solid var(--foco);
   outline-offset: 1px;
 }
 .cortes input {
@@ -443,7 +397,7 @@
 }
 .carta-anio {
   margin-top: 0.35rem;
-  font: 800 min(1.7rem, (var(--ancho) - 0.8rem) / 2.45) / 1 var(--titular);
+  font: 800 min(1.7rem, (var(--ancho) - 1.05rem) / 2.45) / 1 var(--titular);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
 }
@@ -492,7 +446,7 @@
   cursor: pointer;
 }
 .hueco:has(:focus-visible) {
-  outline: 3px solid var(--marino);
+  outline: 3px solid var(--foco);
   outline-offset: 2px;
 }
 .hueco.es-elegido::after,
@@ -501,11 +455,11 @@
 }
 [data-tono='desafiar'] .hueco.es-elegido::after,
 [data-tono='desafiar'] .hueco.es-abierto::after {
-  background: var(--coral);
+  background: var(--fallo);
 }
 @media (hover: hover) and (pointer: fine) {
   .hueco:hover:not(.es-elegido)::after {
-    background: color-mix(in oklab, var(--marino) 35%, transparent);
+    background: color-mix(in oklab, var(--foco) 45%, transparent);
   }
 }
 .hueco-fijo {
@@ -556,7 +510,7 @@
   pointer-events: none;
 }
 .hueco.con-carta:has(:focus-visible) {
-  outline-color: var(--marino);
+  outline-color: var(--foco);
 }
 .carta-oculta.es-colocada {
   cursor: grab;
@@ -589,18 +543,14 @@
 }
 .linea-revelada .carta {
   --ancho: 8.5rem;
-  outline: 4px solid var(--marino);
+  outline: 4px solid var(--foco);
   margin-inline: 4px;
 }
 .linea-revelada .carta-acierto {
-  outline-color: var(--lima);
-  animation: rebotar 280ms var(--salida);
+  outline-color: var(--acierto);
 }
 .linea-revelada .carta-desafio {
-  outline-color: var(--coral);
-}
-.linea-revelada .carta-descarte {
-  animation: sacudir 280ms var(--salida);
+  outline-color: var(--fallo);
 }
 .carta-destino {
   margin-top: auto;
@@ -799,8 +749,6 @@
   color: var(--tinta);
   line-height: 1.15;
   box-shadow: 0 0.6rem 0 color-mix(in oklab, var(--marino) 14%, transparent);
-  transform-origin: center;
-  animation: voltear 420ms var(--salida);
 }
 .resultado-caratula {
   width: 100%;
@@ -894,9 +842,9 @@
   border: 0;
   border-radius: 0.7rem;
   background:
-    radial-gradient(circle at 78% 22%, #2a2754 0 18%, transparent 19%),
+    radial-gradient(circle at 78% 22%, var(--surco) 0 18%, transparent 19%),
     var(--marino);
-  color: #fffaf3;
+  color: var(--crema);
   text-align: left;
   cursor: grab;
   touch-action: none;
@@ -907,7 +855,7 @@
   font: 800 1.35rem/1.05 var(--titular);
 }
 .carta-oculta span:last-child {
-  color: #d9d4f2;
+  color: var(--noche-suave);
   font-size: 0.95rem;
 }
 .carta-oculta-disco {
@@ -919,7 +867,7 @@
   border-radius: 50%;
   background:
     radial-gradient(circle, var(--violeta) 0 28%, transparent 29%),
-    repeating-radial-gradient(circle, #2a2754 0 1.5px, var(--vinilo) 1.5px 5px);
+    repeating-radial-gradient(circle, var(--surco) 0 1.5px, var(--vinilo) 1.5px 5px);
 }
 .carta-oculta.es-origen {
   visibility: hidden;
@@ -946,11 +894,6 @@
   width: min(52rem, 100%);
   margin-inline: auto;
   padding: clamp(1.25rem, 4vw, 3rem);
-}
-.cartel-hitster {
-  width: min(64rem, 100%);
-  background: color-mix(in oklab, var(--equipo) 42%, var(--fondo));
-  animation: entrar-ficha 240ms var(--salida);
 }
 .cartel-kicker {
   display: flex;
@@ -986,67 +929,6 @@
 .cartel-solucion .resultado-funda {
   width: clamp(14rem, 34vh, 20rem);
 }
-.cartel-solucion[data-tono='acierto'] .resultado-funda {
-  animation: voltear 420ms var(--salida), rebotar 280ms 420ms var(--salida);
-}
-.cartel-solucion[data-tono='descarte'] .resultado-funda,
-.cartel-solucion[data-tono='desafio'] .resultado-funda {
-  animation: voltear 420ms var(--salida), sacudir 280ms 420ms var(--salida);
-}
-
-.confeti {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
-}
-.confeti i {
-  position: absolute;
-  top: -0.6rem;
-  left: calc(6% + (var(--i) * 5.1%));
-  width: 0.55rem;
-  height: 0.9rem;
-  background: var(--violeta);
-  animation: caer 900ms var(--salida) both;
-  animation-delay: calc(var(--i) * 28ms);
-}
-.confeti i:nth-child(3n) { background: var(--cielo); }
-.confeti i:nth-child(3n + 1) { background: var(--lima-fondo); }
-.confeti[data-tono='acierto'] i { animation-duration: 700ms; }
-
-@keyframes voltear {
-  from { transform: rotateY(-86deg); opacity: 0.4; }
-  to { transform: rotateY(0); opacity: 1; }
-}
-@keyframes rebotar {
-  0% { transform: translateY(0); }
-  40% { transform: translateY(-0.45rem); }
-  100% { transform: translateY(0); }
-}
-@keyframes sacudir {
-  0%, 100% { transform: translateX(0); }
-  25% { transform: translateX(-0.4rem); }
-  75% { transform: translateX(0.4rem); }
-}
-@keyframes entrar-ficha {
-  from { transform: translateX(1.2rem); opacity: 0; }
-  to { transform: translateX(0); opacity: 1; }
-}
-@keyframes caer {
-  from { transform: translateY(0) rotate(0deg); opacity: 1; }
-  to { transform: translateY(18rem) rotate(140deg); opacity: 0; }
-}
-
-.mesa[data-fase] .escenario,
-.mesa[data-fase] .entre,
-.mesa[data-fase] .desafio {
-  animation: entrar-fase 220ms var(--salida);
-}
-@keyframes entrar-fase {
-  from { transform: translateX(0.8rem); opacity: 0; }
-  to { transform: translateX(0); opacity: 1; }
-}
-
 @media (min-width: 761px) and (min-height: 501px) {
   .mesa {
     height: 100dvh;
@@ -1197,7 +1079,7 @@
     align-items: center;
     gap: 1rem;
     padding: 0.75rem 1rem;
-    background: var(--fondo);
+    background: var(--noche);
   }
   .plato-disco,
   .plato-texto {
@@ -1213,8 +1095,7 @@
     width: 8.4rem;
   }
   .brazo,
-  .ondas,
-  .ecualizador {
+  .ondas {
     display: none;
   }
   .disco-galleta {
@@ -1436,7 +1317,7 @@
     --ancho: clamp(4rem, (100cqi - (var(--n) + 1) * var(--ancho-hueco) - (var(--n) + 1) * 2 * var(--aire)) / var(--n) - 1px, 10.5rem);
   }
   .carta-anio {
-    font-size: min(2.6rem, (var(--ancho) - 0.8rem) / 2.45);
+    font-size: min(2.6rem, (var(--ancho) - 1.05rem) / 2.45);
   }
   .carta-titulo,
   .carta-artista {
@@ -1466,28 +1347,13 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .carta-oculta.es-colocada {
-    animation: none;
-  }
+  .carta-oculta.es-colocada,
   .disco .disco-surcos,
-  .tocadiscos[data-estado='sonando'] .ondas i,
-  .confeti i {
+  .tocadiscos[data-estado='sonando'] .ondas i {
     animation: none;
-  }
-  .confeti {
-    display: none;
   }
   .disco:active:not(:disabled),
-  .brazo,
-  .cartel-hitster,
-  .mesa[data-fase] .escenario,
-  .mesa[data-fase] .entre,
-  .mesa[data-fase] .desafio,
-  .resultado-funda,
-  .cartel-solucion .resultado-funda,
-  .linea-revelada .carta-acierto,
-  .linea-revelada .carta-descarte {
-    animation: none;
+  .brazo {
     transform: none;
     transition: none;
   }

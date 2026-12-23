@@ -1,8 +1,10 @@
+import { LightningIcon } from '@phosphor-icons/react';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { CartaOculta } from '../componentes/CartaOculta';
 import { Precio } from '../componentes/Ficha';
 import { Galleta } from '../componentes/Galleta';
 import { Linea } from '../componentes/Linea';
+import { Focos, Rayos, Rotulo } from '../componentes/Rotulo';
 import { Titular } from '../componentes/Titular';
 import { useArrastre } from '../componentes/useArrastre';
 import { gapLabel, lowerFirst } from '../contrato/huecos';
@@ -61,7 +63,8 @@ export function Desafio({ game, round, session }: { game: GameView; round: Round
 
   if (!rival) {
     return (
-      <div className="cartel" role="status">
+      <div className="cartel cartel-revela" role="status">
+        <Focos />
         <Titular>Se revela la canción</Titular>
         <p className="entradilla">Todos los rivales han decidido.</p>
       </div>
@@ -71,18 +74,27 @@ export function Desafio({ game, round, session }: { game: GameView; round: Round
   if (!placing) {
     return (
       <div className="cartel cartel-hitster" style={{ '--equipo': badgeColor(rival.badge) } as CSSProperties}>
-        <p className="cartel-kicker">
+        <Rayos />
+        {/* La clave hace que el cartel vuelva a entrar con cada rival. */}
+        <span key={`escudo-${rival.id}`} className="cartel-escudo" aria-hidden="true">
+          <span className="estallido" />
+          <Galleta badge={rival.badge} />
+        </span>
+        <p key={rival.id} className="cartel-kicker cinta">
           <Galleta badge={rival.badge} />
           {rival.name}
         </p>
-        <Titular>¿HITSTER?</Titular>
+        <Titular>
+          <span className="solo-lector">¿HITSTER?</span>
+          <Rotulo key={rival.id} text="¿HITSTER?" />
+        </Titular>
         <p className="entradilla">
           La carta está puesta <b>{lowerFirst(gapLabel(active.cards, placed))}</b>. Si creéis que va en otro sitio, cambiadla a cambio de una
           ficha.
         </p>
         <div className="cartel-botones">
           <button type="button" className="boton-principal boton-coral" disabled={session.busy || rival.tokens < cost} onClick={() => setPlacing(true)}>
-            Sí, HITSTER <Precio n={cost} desafio />
+            <LightningIcon weight="fill" aria-hidden /> Sí, HITSTER <Precio n={cost} desafio />
           </button>
           <button type="button" className="boton" disabled={session.busy} onClick={() => void pass()}>
             No
@@ -95,7 +107,12 @@ export function Desafio({ game, round, session }: { game: GameView; round: Round
 
   return (
     <div className="fase">
-      <div className="desafio">
+      <div className="desafio" style={{ '--equipo': badgeColor(rival.badge) } as CSSProperties}>
+        <Rayos />
+        <span className="cartel-escudo" aria-hidden="true">
+          <span className="estallido" />
+          <Galleta badge={rival.badge} />
+        </span>
         <Titular>HITSTER de {rival.name}</Titular>
         <p className="entradilla">Arrastrad la carta entre dos de la línea, o elegid el sitio.</p>
         <CartaOculta disabled={session.busy} dragging={drag.dragging} style={drag.ghostStyle} {...drag.bind} />

@@ -15,9 +15,11 @@ import { setCatalog } from './simulador/catalogo';
 import { SimulatedClient } from './simulador/cliente';
 import { PanelSimulador } from './simulador/PanelSimulador';
 import './estilos/base.css';
+import './estilos/paquetes.css';
 import './estilos/mesa.css';
 import './estilos/pantallas.css';
 import './estilos/portada.css';
+import './estilos/espectaculo.css';
 import './estilos/movil.css';
 
 const api = import.meta.env.VITE_HITSTER_API === '1';

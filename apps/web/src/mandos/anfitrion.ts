@@ -1,6 +1,6 @@
 import { chooseClip, currentPlayer } from '../audio/useReproductor';
 import type { GameClient } from '../contrato/cliente';
-import type { CatalogInfo, CommandEnvelope, CommandResult, CreateGameInput, GameView } from '../contrato/tipos';
+import type { CatalogInfo, CommandEnvelope, CommandResult, CreateGameInput, GameView, PackId } from '../contrato/tipos';
 import { listen, newRoom, type Link, type Listener } from './enlace';
 import { playerRefusal, refusal, type Call, type CallResult, type Seat, type ToController, type ToHost } from './protocolo';
 
@@ -45,8 +45,8 @@ export class SharedClient implements GameClient {
     return result;
   }
 
-  catalog(): Promise<CatalogInfo> {
-    return this.inner.catalog();
+  catalog(pack?: PackId | null): Promise<CatalogInfo> {
+    return this.inner.catalog(pack);
   }
 
   async getGame(gameId: string): Promise<GameView | null> {
@@ -215,7 +215,7 @@ export class Host {
       case 'createGame':
         return client.createGame(call.input);
       case 'catalog':
-        return client.catalog();
+        return client.catalog(call.pack);
       case 'getGame':
         return client.getGame(call.gameId);
       case 'getCurrentGame':

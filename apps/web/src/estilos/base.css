@@ -1,31 +1,15 @@
 /*
- * Mesa de festival: papel crema, tinta marina y coral para la acción.
- * El color del equipo dice de quién es. Lima acierta. Ámbar son fichas.
+ * Mesa de festival. Los colores de cada paquete están en `paquetes.css`. El color
+ * del equipo dice de quién es. Lima acierta. Ámbar son fichas.
  */
 :root {
-  --fondo: #fff5e5;
-  --panel: #fffaf3;
-  --panel-alto: #f0dfc4;
-  --raya: #cbb89a;
-  --vinilo: #1c1938;
-  --texto: #2d2960;
-  --suave: #5a5684;
-  --papel: #fffaf3;
-  --tinta: #2d2960;
-  --tinta-suave: #5a5684;
-  --violeta: #ff6846;
-  --lima: #2f7a3e;
-  --lima-fondo: #d5ed86;
-  --coral: #9f2418;
-  --ambar: #8a5206;
-  --cielo: #b6dfff;
-  --marino: #343079;
-
   --radio: 0.85rem;
   --titular: 'Bricolage Grotesque Variable', system-ui, sans-serif;
   --cuerpo: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
 
   --salida: cubic-bezier(0.23, 1, 0.32, 1);
+  --vaiven: cubic-bezier(0.77, 0, 0.175, 1);
+  --muelle: cubic-bezier(0.34, 1.56, 0.64, 1);
   --pulsar: 140ms;
   --entrar: 200ms;
 }
@@ -87,7 +71,7 @@ h1:focus {
   outline: none;
 }
 :focus-visible {
-  outline: 3px solid var(--marino);
+  outline: 3px solid var(--foco);
   outline-offset: 3px;
 }
 .solo-lector {
@@ -99,6 +83,10 @@ h1:focus {
   white-space: nowrap;
 }
 
+/*
+ * Botones de tecla: la cara sube al pasar el ratón y se hunde al pulsar, y el
+ * canto se queda quieto. Solo se mueven transformaciones.
+ */
 .boton,
 .boton-principal,
 .boton-plano {
@@ -114,81 +102,117 @@ h1:focus {
   white-space: nowrap;
   cursor: pointer;
   touch-action: manipulation;
-  transition: transform var(--pulsar) var(--salida);
+  -webkit-tap-highlight-color: transparent;
+}
+.boton,
+.boton-principal {
+  --cara: var(--panel);
+  --canto: var(--canto-boton);
+  --alto: 0.26rem;
+  position: relative;
+  isolation: isolate;
+  background: var(--cara);
+  border-color: var(--canto);
+  color: var(--tinta);
+  transition: transform 240ms var(--muelle);
+}
+.boton::before,
+.boton::after,
+.boton-principal::before,
+.boton-principal::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+}
+.boton::before,
+.boton-principal::before {
+  inset: -2px;
+  z-index: -2;
+  border-radius: var(--radio);
+  background: var(--canto);
+  transform: translateY(var(--alto));
+  transition: transform 240ms var(--muelle);
+}
+.boton::after,
+.boton-principal::after {
+  inset: 0;
+  z-index: -1;
+  border-radius: calc(var(--radio) - 2px);
+  background:
+    linear-gradient(105deg, transparent 42%, rgb(255 255 255 / 0.55) 50%, transparent 58%) 130% 0 / 260% 100% no-repeat,
+    linear-gradient(rgb(255 255 255 / 0.28), transparent 45%),
+    var(--cara);
 }
 .boton:active:not(:disabled),
-.boton-principal:active:not(:disabled),
+.boton-principal:active:not(:disabled) {
+  transform: translateY(calc(var(--alto) - 1px));
+  transition: transform 80ms var(--salida);
+}
+.boton:active:not(:disabled)::before,
+.boton-principal:active:not(:disabled)::before {
+  transform: translateY(1px);
+  transition: transform 80ms var(--salida);
+}
+.boton-plano {
+  background: none;
+  padding-inline: 0.75rem;
+  transition: transform var(--pulsar) var(--salida), background-color var(--pulsar) ease;
+}
 .boton-plano:active:not(:disabled) {
-  transform: scale(0.97);
+  transform: scale(0.96);
 }
 .boton svg,
+.boton-principal svg,
 .boton-plano svg {
   flex: none;
   width: 1.3em;
   height: 1.3em;
 }
-.boton {
-  background: var(--panel);
-  border-color: var(--marino);
-  color: var(--tinta);
-}
-.boton-plano {
-  background: none;
-  padding-inline: 0.75rem;
-}
 .boton-principal {
+  --cara: var(--violeta);
+  --canto: var(--canto-principal);
+  --alto: 0.34rem;
   min-height: 3.5rem;
   padding-inline: 1.75rem;
-  background: var(--violeta);
-  color: var(--tinta);
   font-size: 1.2rem;
-}
-.boton-coral {
-  background: var(--violeta);
-  color: var(--tinta);
+  font-weight: 700;
 }
 .boton-ficha {
-  border-color: var(--ambar);
-}
-.boton-desafio {
-  border-color: var(--coral);
-}
-.boton-desafio svg {
-  color: var(--coral);
-}
-.boton-desafio[aria-pressed='true'] {
-  background: var(--violeta);
-  color: var(--tinta);
-}
-.boton-desafio[aria-pressed='true'] svg {
-  color: inherit;
+  --cara: color-mix(in oklab, var(--sol) 45%, var(--papel));
 }
 .boton:disabled,
-.boton-principal:disabled,
-.boton-plano:disabled {
+.boton-principal:disabled {
+  --cara: var(--panel-alto);
+  --canto: var(--raya);
+  --alto: 0.12rem;
   cursor: not-allowed;
-  background: var(--panel-alto);
-  border-color: var(--raya);
-  color: var(--suave);
+  color: var(--tinta-suave);
+}
+.boton:disabled::after,
+.boton-principal:disabled::after {
+  background: var(--cara);
 }
 .boton-plano:disabled {
-  border-color: transparent;
-  background: none;
+  cursor: not-allowed;
   color: var(--raya);
 }
 @media (hover: hover) and (pointer: fine) {
-  .boton:hover:not(:disabled) {
-    background: var(--panel-alto);
+  .boton:hover:not(:disabled, :active),
+  .boton-principal:hover:not(:disabled, :active) {
+    transform: translateY(-2px);
   }
-  .boton-desafio[aria-pressed='true']:hover:not(:disabled) {
-    background: var(--violeta);
-    filter: brightness(1.05);
+  .boton:hover:not(:disabled, :active)::before,
+  .boton-principal:hover:not(:disabled, :active)::before {
+    transform: translateY(calc(var(--alto) + 2px));
+  }
+  /* Un brillo cruza la cara, una vez por pasada. */
+  .boton:hover:not(:disabled)::after,
+  .boton-principal:hover:not(:disabled)::after {
+    background-position: -30% 0, 0 0, 0 0;
+    transition: background-position 520ms var(--salida);
   }
   .boton-plano:hover:not(:disabled) {
-    background: var(--panel-alto);
-  }
-  .boton-principal:hover:not(:disabled) {
-    filter: brightness(1.05);
+    background-color: color-mix(in oklab, currentColor 12%, transparent);
   }
 }
 
@@ -238,7 +262,7 @@ h1:focus {
   border-color: var(--coral);
 }
 .campo-error {
-  color: var(--coral);
+  color: var(--error);
 }
 .nota {
   color: var(--suave);
@@ -261,7 +285,7 @@ h1:focus {
   padding: 0.85rem 1.1rem;
   border: 2px solid var(--coral);
   border-radius: var(--radio);
-  background: #fff1ea;
+  background: color-mix(in oklab, var(--coral) 8%, var(--papel));
 }
 .aviso p {
   flex: 1 1 16rem;
@@ -290,15 +314,20 @@ h1:focus {
 }
 .volumen input::-webkit-slider-thumb {
   appearance: none;
-  width: 1.4rem;
-  height: 1.4rem;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 3px solid var(--papel);
   border-radius: 50%;
   background: var(--marino);
+  transition: transform var(--pulsar) var(--salida);
+}
+.volumen input:active::-webkit-slider-thumb {
+  transform: scale(1.18);
 }
 .volumen input::-moz-range-thumb {
-  width: 1.4rem;
-  height: 1.4rem;
-  border: 0;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 3px solid var(--papel);
   border-radius: 50%;
   background: var(--marino);
 }
@@ -315,7 +344,7 @@ h1:focus {
 .velo {
   position: fixed;
   inset: 0;
-  background: rgb(45 41 96 / 0.38);
+  background: color-mix(in srgb, var(--noche) 62%, transparent);
   transition: opacity var(--entrar) var(--salida);
 }
 .dialogo {
@@ -329,13 +358,13 @@ h1:focus {
   display: grid;
   gap: 1.25rem;
   padding: 1.5rem;
-  border: 2px solid var(--marino);
-  border-radius: var(--radio);
+  border: 3px solid var(--tinta);
+  border-radius: calc(var(--radio) + 0.2rem);
   background: var(--papel);
-  color: var(--tinta);
+  box-shadow: 0 0.5rem 0 var(--tinta);
   transition:
     opacity var(--entrar) var(--salida),
-    transform var(--entrar) var(--salida);
+    transform 280ms var(--muelle);
 }
 .dialogo-corto {
   width: min(30rem, calc(100vw - 2rem));
@@ -348,7 +377,7 @@ h1:focus {
 }
 .dialogo[data-starting-style],
 .dialogo[data-ending-style] {
-  transform: scale(0.97);
+  transform: translateY(1.5rem) scale(0.94);
 }
 .dialogo[data-ending-style],
 .velo[data-ending-style] {
@@ -436,8 +465,8 @@ h1:focus {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .boton:active:not(:disabled),
-  .boton-principal:active:not(:disabled),
+  .boton:not(:disabled),
+  .boton-principal:not(:disabled),
   .boton-plano:active:not(:disabled),
   .dialogo[data-starting-style],
   .dialogo[data-ending-style] {

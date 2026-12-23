@@ -1,4 +1,4 @@
-import type { CatalogInfo, CommandEnvelope, CommandResult, CreateGameInput, GameView } from './tipos';
+import type { CatalogInfo, CommandEnvelope, CommandResult, CreateGameInput, GameView, PackId } from './tipos';
 
 /**
  * Única puerta de la interfaz a la partida. Las pantallas no saben si detrás
@@ -7,8 +7,8 @@ import type { CatalogInfo, CommandEnvelope, CommandResult, CreateGameInput, Game
 export interface GameClient {
   /** POST /games */
   createGame(input: CreateGameInput): Promise<CommandResult>;
-  /** GET /catalog. Familias elegibles, en total y por año, para avisar si el mazo es corto. */
-  catalog(): Promise<CatalogInfo>;
+  /** GET /catalog. Familias elegibles, en total y por año, para avisar si el mazo es corto. Con `pack`, solo las suyas. */
+  catalog(pack?: PackId | null): Promise<CatalogInfo>;
   /** GET /games/:id */
   getGame(gameId: string): Promise<GameView | null>;
   /** Partida sin terminar del grupo habitual, para «Continuar partida». */

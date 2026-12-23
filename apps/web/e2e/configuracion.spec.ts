@@ -98,6 +98,41 @@ test('la mesa elige cómo de conocidas son las canciones', async ({ page }) => {
   await expect(page.getByText('Quedan 28 canciones en el mazo.')).toBeVisible();
 });
 
+test('cada paquete trae sus canciones y su paleta', async ({ page }) => {
+  await prepare(page);
+  const mesa = new Mesa(page);
+  await page.goto('/');
+  const palette = () => page.evaluate(() => document.documentElement.dataset.paquete ?? null);
+  await mesa.button('Crear partida').click();
+  const pack = (name: RegExp) => page.getByRole('radio', { name });
+  await expect(pack(/^Todo/)).toBeChecked();
+  await expect(pack(/^Navidad/)).toBeDisabled();
+
+  await pack(/^En español/).check();
+  await expect.poll(palette).toBe('espanol');
+  await expect(page.getByText('Todos los años: 32 canciones.')).toBeVisible();
+  // Con el teclado se cambia igual, sin la onda.
+  await pack(/^En español/).press('ArrowRight');
+  await expect(pack(/^Discoteca/)).toBeChecked();
+  await expect.poll(palette).toBe('discoteca');
+  await expect(page.getByText('Todos los años: 14 canciones.')).toBeVisible();
+  // Es corto para diez cartas: avisa. Con cuatro ya da.
+  await expect(page.getByText(/^Con esa selección hay 14 canciones/)).toBeVisible();
+  await page.getByLabel('Para ganar').fill('4');
+  await mesa.button('Empezar').click();
+
+  await expect(page.getByText('Quedan 12 canciones en el mazo.')).toBeVisible();
+  await expect(page.locator('.sello')).toHaveText('Discoteca');
+  expect(await palette()).toBe('discoteca');
+  // La paleta vuelve al recargar y se quita en la portada.
+  await page.reload();
+  await expect(mesa.button('Empezar turno')).toBeVisible();
+  expect(await palette()).toBe('discoteca');
+  await page.goto('/#/');
+  await expect(mesa.button('Crear partida')).toBeVisible();
+  expect(await palette()).toBeNull();
+});
+
 test('la mesa marca los géneros que quiere oír', async ({ page }) => {
   await prepare(page);
   const mesa = new Mesa(page);

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { inPack } from '@hitster/contracts';
 import type { AudioMode, Command } from '../contrato/tipos';
 import { demoSongs } from './catalogo';
 import { apply, createState, RuleError, toView, type SimState } from './motor';
@@ -211,6 +212,22 @@ describe('canciones según lo conocidas que son', () => {
 
   it('avisa si el tramo no da para una partida', () => {
     expect(() => createState({ mode: 'intro', teams, fame: { from: 10, to: 10 } }, { id: 'p', seed: 3 })).toThrow(RuleError);
+  });
+});
+
+describe('paquetes de canciones', () => {
+  const teams = [{ name: 'Equipo 1', badge: 0 }, { name: 'Equipo 2', badge: 1 }];
+  it('reparte solo las del paquete, igual que la API', () => {
+    const game = run(createState({ mode: 'intro', teams, pack: 'verbena' }, { id: 'p', seed: 3 }), { type: 'StartGame' });
+    const dealt = [...game.deck, ...game.teams.flatMap((team) => team.cards.map((card) => card.songId))];
+    const inside = demoSongs.filter((song) => inPack(song, 'verbena')).map((song) => song.id);
+    expect(dealt.sort()).toEqual([...inside].sort());
+    expect(toView(game).catalogFamilies).toBe(inside.length);
+    expect(toView(game).config.pack).toBe('verbena');
+  });
+
+  it('no empieza con un paquete vacío', () => {
+    expect(() => createState({ mode: 'intro', teams, pack: 'navidad' }, { id: 'p', seed: 3 })).toThrow(/solo hay 0 canciones/);
   });
 });
 

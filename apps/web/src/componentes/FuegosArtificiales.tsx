@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
+import { partyColors } from '../marca';
 
-const COLORS = ['#ff6846', '#ffd35c', '#b6dfff', '#d5ed86', '#ff9ed2', '#fff5e5'];
 const GRAVITY = 190;
 const MAX_SPARKS = 1400;
 
@@ -12,8 +12,9 @@ const pick = <T,>(list: readonly T[]) => list[Math.floor(Math.random() * list.le
 /**
  * Cohetes en un lienzo tras la portada. Estallan uno a uno y nunca iluminan la
  * pantalla entera, para no producir destellos molestos. Un toque lanza otro.
+ * Con `seconds`, dejan de salir solos pasado ese tiempo.
  */
-export function FuegosArtificiales({ still, paused }: { still: boolean; paused: boolean }) {
+export function FuegosArtificiales({ still, paused, seconds = Infinity }: { still: boolean; paused: boolean; seconds?: number }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const stopped = useRef(paused);
   stopped.current = paused;
@@ -22,6 +23,7 @@ export function FuegosArtificiales({ still, paused }: { still: boolean; paused: 
     const element = canvas.current!;
     const host = element.parentElement!;
     const context = element.getContext('2d')!;
+    const colors = partyColors();
     const rockets: Rocket[] = [];
     let sparks: Spark[] = [];
     let width = 0;
@@ -29,11 +31,12 @@ export function FuegosArtificiales({ still, paused }: { still: boolean; paused: 
     let frame = 0;
     let last = 0;
     let next = 0.2;
+    let elapsed = 0;
 
     const burst = (x: number, y: number, color: string) => {
       const scale = Math.min(width, height) / 800;
       const ring = Math.random() < 0.35;
-      const second = pick(COLORS);
+      const second = pick(colors);
       const count = Math.min(150, MAX_SPARKS - sparks.length);
       for (let i = 0; i < count; i++) {
         const angle = (i / count) * Math.PI * 2;
@@ -50,7 +53,7 @@ export function FuegosArtificiales({ still, paused }: { still: boolean; paused: 
       }
     };
     const launch = (x: number, top: number) =>
-      rockets.push({ x, y: height, top, vy: Math.max(height - top, 120) / 0.75, color: pick(COLORS) });
+      rockets.push({ x, y: height, top, vy: Math.max(height - top, 120) / 0.75, color: pick(colors) });
 
     const step = (dt: number) => {
       for (let i = rockets.length - 1; i >= 0; i--) {
@@ -97,7 +100,7 @@ export function FuegosArtificiales({ still, paused }: { still: boolean; paused: 
     /** Con movimiento reducido queda una foto fija del cielo. */
     const photo = () => {
       sparks = [];
-      for (const [x, y] of [[0.12, 0.18], [0.44, 0.12], [0.3, 0.86]] as const) burst(width * x, height * y, pick(COLORS));
+      for (const [x, y] of [[0.12, 0.18], [0.44, 0.12], [0.3, 0.86]] as const) burst(width * x, height * y, pick(colors));
       for (let i = 0; i < 24; i++) step(1 / 60);
       draw();
     };
@@ -116,7 +119,8 @@ export function FuegosArtificiales({ still, paused }: { still: boolean; paused: 
       last = now;
       if (!stopped.current) {
         next -= dt;
-        if (next <= 0) {
+        elapsed += dt;
+        if (next <= 0 && elapsed < seconds) {
           launch(width * (0.06 + Math.random() * 0.88), height * (0.08 + Math.random() * 0.42));
           next = 0.35 + Math.random() * 0.35;
         }
@@ -146,7 +150,7 @@ export function FuegosArtificiales({ still, paused }: { still: boolean; paused: 
       observer.disconnect();
       host.removeEventListener('pointerdown', tap);
     };
-  }, [still]);
+  }, [still, seconds]);
 
   return <canvas ref={canvas} className="fuegos" aria-hidden="true" />;
 }

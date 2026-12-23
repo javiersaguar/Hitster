@@ -2,7 +2,7 @@
  * Motor de reglas del simulador. Es provisional: el definitivo es packages/game.
  * Sigue PLAN.md 2 para poder enseñar cada pantalla con consecuencias reales.
  */
-import { DEFAULT_STARTING_CARDS, DEFAULT_TARGET_CARDS } from '@hitster/contracts';
+import { DEFAULT_STARTING_CARDS, DEFAULT_TARGET_CARDS, inPack } from '@hitster/contracts';
 import { gapsOf, sameGap } from '../contrato/huecos';
 import type {
   Answer,
@@ -40,8 +40,8 @@ export const inFame = (song: { fame?: number }, fame?: FameRange | null) =>
   !fame || (song.fame !== undefined && song.fame >= fame.from && song.fame <= fame.to);
 
 /** Las canciones que puede repartir una configuración. */
-export const poolOf = (config: Pick<GameConfig, 'years' | 'genres' | 'fame'>) =>
-  catalogSongs().filter((s) => inYears(s, config.years) && inGenres(s, config.genres) && inFame(s, config.fame));
+export const poolOf = (config: Pick<GameConfig, 'pack' | 'years' | 'genres' | 'fame'>) =>
+  catalogSongs().filter((s) => inPack(s, config.pack) && inYears(s, config.years) && inGenres(s, config.genres) && inFame(s, config.fame));
 const FREE_REPLAYS = 1;
 
 interface Clip {
@@ -105,6 +105,7 @@ const defaultConfig: GameConfig = {
   targetCards: DEFAULT_TARGET_CARDS,
   startingCards: DEFAULT_STARTING_CARDS,
   purchaseTiming: 'between_turns',
+  pack: null,
   years: null,
   genres: null,
   fame: null,
@@ -141,6 +142,7 @@ export function createState(input: CreateGameInput, setup: SimSetup): SimState {
   if (years && years.from > years.to) throw new RuleError('invalid_setup', 'El primer año no puede ser posterior al último.');
   const config: GameConfig = {
     ...defaultConfig,
+    pack: input.pack ?? null,
     years,
     genres: input.genres?.length ? [...input.genres] : null,
     fame: input.fame ? { ...input.fame } : null,
@@ -158,7 +160,7 @@ export function createState(input: CreateGameInput, setup: SimSetup): SimState {
   }
   const pool = poolOf(config);
   if (pool.length < input.teams.length * config.startingCards + config.targetCards - config.startingCards) {
-    throw new RuleError('deck_empty', years || config.genres || config.fame
+    throw new RuleError('deck_empty', config.pack || years || config.genres || config.fame
       ? `Con esa selección solo hay ${pool.length} canciones. Ampliadla.`
       : 'El mazo es demasiado pequeño para que un equipo llegue a la meta.');
   }

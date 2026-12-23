@@ -1,13 +1,22 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { PACKS } from '@hitster/contracts';
 import { fillLine, Mesa, prepare } from './mesa';
 
 const SIX = ['Los Martes', 'Cara Dura', 'Sofá Rojo', 'La Cuarta Pata', 'Las del Fondo', 'Gente Seria'];
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
+/** Espera a que acaben las entradas en curso. Lo que se repite sin fin, como el disco, no cuenta. */
+async function settled(page: Page) {
+  await page.waitForTimeout(150);
+  await page.evaluate(() => Promise.all(document.getAnimations()
+    .filter((animation) => animation.playState === 'running' && animation.effect?.getTiming().iterations !== Infinity)
+    .map((animation) => animation.finished.catch(() => undefined))));
+}
+
 /** Sin fallos de axe, sin desplazamiento horizontal de página y con controles que se aciertan con el dedo. */
 async function audit(page: Page, screen: string) {
-  await page.waitForTimeout(350); // Las entradas terminan antes de medir contraste.
+  await settled(page); // Las entradas terminan antes de medir contraste.
   const { violations } = await new AxeBuilder({ page }).withTags(TAGS).analyze();
   expect.soft(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' ')}`), screen).toEqual([]);
   const report = await page.evaluate(() => {
@@ -85,6 +94,37 @@ test('la configuración y el final también cumplen AA', async ({ page }) => {
   await expect(mesa.heading('Victoria de Los Martes')).toBeVisible();
   await page.waitForTimeout(700);
   await audit(page, 'final');
+});
+
+test('todas las paletas se leen en todas las pantallas', async ({ page }) => {
+  test.slow();
+  await prepare(page);
+  const mesa = new Mesa(page);
+  const everyPalette = async (screen: string) => {
+    await settled(page);
+    for (const pack of PACKS) {
+      await page.evaluate((id) => { document.documentElement.dataset.paquete = id; }, pack);
+      await settled(page);
+      const { violations } = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze();
+      expect.soft(violations.flatMap((v) => v.nodes.map((n) => String(n.target))), `${pack}, ${screen}`).toEqual([]);
+    }
+  };
+  await page.goto('/');
+  await mesa.button('Crear partida').click();
+  await everyPalette('configuración');
+  await mesa.create(SIX.slice(0, 2));
+  await everyPalette('entre turnos');
+  await mesa.button('Empezar turno').click();
+  await mesa.listen();
+  await mesa.gaps().first().check();
+  await everyPalette('colocación');
+  await page.getByRole('button', { name: 'Confirmar', exact: true }).click();
+  await everyPalette('hitster');
+  await mesa.button(/^Sí, HITSTER/).click();
+  await mesa.gaps().last().check();
+  await mesa.button(/^Confirmar HITSTER/).click();
+  await mesa.reveal();
+  await everyPalette('resultado');
 });
 
 test('los avisos de audio se leen enteros', async ({ page }) => {

@@ -1,5 +1,5 @@
 import type { GameClient } from '../contrato/cliente';
-import type { CatalogInfo, CommandEnvelope, CommandResult, CreateGameInput, GameView } from '../contrato/tipos';
+import type { CatalogInfo, CommandEnvelope, CommandResult, CreateGameInput, GameView, PackId } from '../contrato/tipos';
 import { renderSoundCheck } from '../simulador/sintetizador';
 
 const jsonHeaders = { Accept: 'application/json', 'Content-Type': 'application/json' };
@@ -36,10 +36,10 @@ export class HttpClient implements GameClient {
     return this.postGame(input);
   }
 
-  async catalog(): Promise<CatalogInfo> {
-    const empty: CatalogInfo = { families: 0, byYear: {}, byGenreYear: {}, byFame: {} };
+  async catalog(pack?: PackId | null): Promise<CatalogInfo> {
+    const empty: CatalogInfo = { families: 0, byYear: {}, byGenreYear: {}, byFame: {}, byPack: {} };
     try {
-      const response = await request('/catalog', { headers: { Accept: 'application/json' } });
+      const response = await request(pack ? `/catalog?pack=${pack}` : '/catalog', { headers: { Accept: 'application/json' } });
       if (!response.ok) return empty;
       const body = (await response.json()) as Partial<CatalogInfo>;
       return {
@@ -47,6 +47,7 @@ export class HttpClient implements GameClient {
         byYear: body.byYear && typeof body.byYear === 'object' ? body.byYear : {},
         byGenreYear: body.byGenreYear && typeof body.byGenreYear === 'object' ? body.byGenreYear : {},
         byFame: body.byFame && typeof body.byFame === 'object' ? body.byFame : {},
+        byPack: body.byPack && typeof body.byPack === 'object' ? body.byPack : {},
       };
     } catch {
       return empty;

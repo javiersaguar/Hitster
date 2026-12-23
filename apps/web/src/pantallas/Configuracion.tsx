@@ -1,4 +1,4 @@
-import { ArrowLeftIcon, CheckIcon, PlusIcon, TrashIcon } from '@phosphor-icons/react';
+import { ArrowLeftIcon, CheckIcon, PlayIcon, PlusIcon, TrashIcon } from '@phosphor-icons/react';
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import {
   GENRES, DEFAULT_CLIP_SECONDS, DEFAULT_HINT_SECONDS, DEFAULT_STARTING_CARDS, DEFAULT_TARGET_CARDS, MAX_CLIP_SECONDS,
@@ -7,9 +7,10 @@ import {
 import { useClient } from '../componentes/Cliente';
 import { deliver } from '../partida/usePartida';
 import { Galleta } from '../componentes/Galleta';
+import { SelectorPaquete, usePaleta } from '../componentes/Paquetes';
 import { PruebaSonido } from '../componentes/PruebaSonido';
 import { Volumen } from '../componentes/Volumen';
-import type { AudioMode, CatalogInfo, FameRange, Genre, PurchaseTiming, YearRange } from '../contrato/tipos';
+import type { AudioMode, CatalogInfo, FameRange, Genre, PackId, PurchaseTiming, YearRange } from '../contrato/tipos';
 import { BADGES } from '../marca';
 
 const MIN = 2;
@@ -18,6 +19,8 @@ const MAX = 6;
 export interface Setup {
   teams: { name: string; badge: number }[];
   mode: AudioMode;
+  /** `null` para jugar con todas las canciones. */
+  pack: PackId | null;
   /** `null` mientras la mesa no acote los años. */
   years: YearRange | null;
   clipSeconds: number;
@@ -39,6 +42,7 @@ const initial: Setup = {
     { name: 'Equipo 2', badge: 1 },
   ],
   mode: 'intro',
+  pack: null,
   years: null,
   clipSeconds: DEFAULT_CLIP_SECONDS,
   hintSeconds: DEFAULT_HINT_SECONDS,
@@ -99,15 +103,20 @@ export function Configuracion({ previous, replacesSavedGame, onStart, onBack }: 
   const [error, setError] = useState<string | null>(null);
   const [checked, setChecked] = useState(false);
   const [starting, setStarting] = useState(false);
-  const [catalog, setCatalog] = useState<CatalogInfo | null>(null);
+  // Los años, los géneros y el índice se cuentan dentro del paquete elegido.
+  const [catalogs, setCatalogs] = useState<Partial<Record<PackId | 'todo', CatalogInfo>>>({});
+  const { pack } = setup;
+  const whole = catalogs.todo ?? null;
+  const catalog = catalogs[pack ?? 'todo'] ?? null;
+  usePaleta(pack);
   const { targetCards, startingCards } = setup;
   const warningSize = setup.teams.length * startingCards + 3 * (targetCards - startingCards);
 
   // Años que tiene el catálogo, del más antiguo al más reciente.
   const span = useMemo<YearRange>(() => {
-    const years = Object.keys(catalog?.byYear ?? {}).map(Number).filter(Number.isFinite);
+    const years = Object.keys(whole?.byYear ?? {}).map(Number).filter(Number.isFinite);
     return years.length ? { from: Math.min(...years), to: Math.max(...years) } : FALLBACK_SPAN;
-  }, [catalog]);
+  }, [whole]);
   const range = setup.years ?? span;
   const yearOptions = Array.from({ length: span.to - span.from + 1 }, (_, i) => span.from + i);
   // Canciones de unos recuentos por año que caen dentro de los años elegidos.
@@ -130,7 +139,7 @@ export function Configuracion({ previous, replacesSavedGame, onStart, onBack }: 
     return sumYears(catalog.byYear);
     // Las sumas solo dependen de los años y del índice, que ya están en la lista.
   }, [catalog, setup.years, setup.genres, setup.fame, range.from, range.to]);
-  const narrowed = setup.years !== null || setup.genres !== null || setup.fame !== null;
+  const narrowed = pack !== null || setup.years !== null || setup.genres !== null || setup.fame !== null;
   // Con años elegidos también avisa de un rango vacío. Sin ellos, 0 es que no se pudo consultar.
   const shortCatalog = families !== null && (narrowed || families > 0) && families < warningSize;
   const noGenre = setup.genres?.length === 0;
@@ -157,13 +166,15 @@ export function Configuracion({ previous, replacesSavedGame, onStart, onBack }: 
 
   useEffect(() => {
     let alive = true;
-    void client.catalog().then((info) => {
-      if (alive) setCatalog(info);
-    });
+    for (const id of pack ? [null, pack] : [null]) {
+      if (catalogs[id ?? 'todo']) continue;
+      void client.catalog(id).then((info) => alive && setCatalogs((known) => ({ ...known, [id ?? 'todo']: info })));
+    }
     return () => {
       alive = false;
     };
-  }, [client]);
+    // Cada paquete se consulta una vez: lo ya contado no vuelve a pedirse.
+  }, [client, pack]);
 
   const names = setup.teams.map((t) => t.name.trim().toLowerCase());
   const problem = (i: number) =>
@@ -190,6 +201,7 @@ export function Configuracion({ previous, replacesSavedGame, onStart, onBack }: 
       const created = await client.createGame({
         teams: setup.teams,
         mode: setup.mode,
+        ...(pack ? { pack } : {}),
         clipSeconds: setup.clipSeconds,
         targetCards,
         startingCards,
@@ -219,6 +231,8 @@ export function Configuracion({ previous, replacesSavedGame, onStart, onBack }: 
         </button>
         <h1 tabIndex={-1}>Preparad la mesa</h1>
       </header>
+
+      <SelectorPaquete value={pack} catalog={whole} onChange={(next) => setSetup((s) => ({ ...s, pack: next }))} />
 
       <div className="config-mesa">
         <section className="config-equipos" aria-labelledby="titulo-equipos">
@@ -446,13 +460,13 @@ export function Configuracion({ previous, replacesSavedGame, onStart, onBack }: 
         <p role={error ? 'alert' : 'status'} className={error ? 'campo-error' : undefined}>
           {error
             ?? (shortCatalog
-              ? `${setup.genres || setup.fame ? `Con esa selección hay ${families}` : setup.years ? `En esos años hay ${families}` : `Hay ${families}`} canciones. Con ${setup.teams.length} equipos conviene tener al menos ${warningSize} para que la partida no se quede corta.`
+              ? `${pack || setup.genres || setup.fame ? `Con esa selección hay ${families}` : setup.years ? `En esos años hay ${families}` : `Hay ${families}`} canciones. Con ${setup.teams.length} equipos conviene tener al menos ${warningSize} para que la partida no se quede corta.`
               : replacesSavedGame
                 ? 'Al empezar se cierra la partida que teníais guardada.'
                 : `Cada equipo recibe 2 fichas y ${startingCards === 1 ? 'una carta' : cartas(startingCards)}. Gana el primero que reúna ${targetCards}.`)}
         </p>
         <button type="button" className="boton-principal" disabled={starting} onClick={() => void start()}>
-          Empezar
+          <PlayIcon weight="fill" aria-hidden /> Empezar
         </button>
       </footer>
     </main>

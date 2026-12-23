@@ -1,7 +1,7 @@
 import type { ClipName, Player } from '../audio/useReproductor';
 import type { PlayerState } from '../audio/reproductor';
 import type { GameClient } from '../contrato/cliente';
-import type { CatalogInfo, CommandEnvelope, CommandResult, CreateGameInput, GameView } from '../contrato/tipos';
+import type { CatalogInfo, CommandEnvelope, CommandResult, CreateGameInput, GameView, PackId } from '../contrato/tipos';
 import type { Link } from './enlace';
 import type { Call, CallResult, PlayerIntent, Seat, ToController, ToHost } from './protocolo';
 
@@ -101,8 +101,8 @@ export class RemoteClient implements GameClient {
     return (await this.call({ method: 'createGame', input }).catch(lost)) as CommandResult;
   }
 
-  async catalog(): Promise<CatalogInfo> {
-    return (await this.call({ method: 'catalog' })) as CatalogInfo;
+  async catalog(pack: PackId | null = null): Promise<CatalogInfo> {
+    return (await this.call({ method: 'catalog', pack })) as CatalogInfo;
   }
 
   async getGame(gameId: string): Promise<GameView | null> {

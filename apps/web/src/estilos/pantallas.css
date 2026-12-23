@@ -1,6 +1,6 @@
 .configuracion {
   display: grid;
-  grid-template: 'cabecera cabecera' auto 'equipos modo' 1fr 'accion accion' auto / minmax(0, 1fr) minmax(0, 1fr);
+  grid-template: 'cabecera cabecera' auto 'paquetes paquetes' auto 'equipos modo' 1fr 'accion accion' auto / minmax(0, 1fr) minmax(0, 1fr);
   gap: 1.5rem clamp(1.5rem, 5vw, 5rem);
   min-height: 100dvh;
 }
@@ -17,6 +17,7 @@
 }
 .configuracion h2,
 .config-modo legend,
+.config-paquetes legend,
 .config-anios legend,
 .config-segundos legend,
 .config-cartas legend {
@@ -96,7 +97,7 @@
   font: 650 0.95rem var(--cuerpo);
 }
 .modo:has(:focus-visible) {
-  outline: 3px solid var(--marino);
+  outline: 3px solid var(--foco);
   outline-offset: 3px;
 }
 .modo-esquema {
@@ -156,7 +157,7 @@
   box-shadow: 0 0 0 1px var(--marino);
 }
 .segundos input:focus-visible {
-  outline: 3px solid var(--marino);
+  outline: 3px solid var(--foco);
   outline-offset: 3px;
 }
 .segundos output {
@@ -209,7 +210,7 @@
   color: var(--marino);
 }
 .genero:has(:focus-visible) span {
-  outline: 3px solid var(--marino);
+  outline: 3px solid var(--foco);
   outline-offset: 3px;
 }
 .config-generos .boton-plano {
@@ -330,7 +331,7 @@
 
 @media (max-width: 760px) {
   .configuracion {
-    grid-template: 'cabecera' auto 'equipos' auto 'modo' 1fr 'accion' auto / minmax(0, 1fr);
+    grid-template: 'cabecera' auto 'paquetes' auto 'equipos' auto 'modo' 1fr 'accion' auto / minmax(0, 1fr);
   }
   .config-mesa,
   .config-modo {
@@ -385,7 +386,7 @@
 .canciones-estado svg {
   flex: none;
   margin-top: 0.15rem;
-  color: var(--verde, #1f8a5b);
+  color: var(--lima);
   font-size: 1.4rem;
 }
 .canciones label.boton-principal {
@@ -478,7 +479,7 @@
   gap: 0.5rem;
   padding: 0.35rem 1rem;
   background: var(--marino);
-  color: #fff5e5;
+  color: var(--crema);
   font-size: 0.95rem;
 }
 .mando-barra .boton-plano {
@@ -495,8 +496,8 @@
   padding: 0.7rem 1.1rem;
   border-radius: var(--radio);
   background: var(--marino);
-  color: #fff5e5;
-  box-shadow: 0 6px 18px rgb(15 19 53 / 0.25);
+  color: var(--crema);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--noche) 30%, transparent);
 }
 .mando-perdido {
   margin: 0.75rem 1rem;
