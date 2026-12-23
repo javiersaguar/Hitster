@@ -75,7 +75,8 @@ export class ClipPlayer {
       if (this.state.status === 'loading' && !this.wantsToPlay) this.update({ status: 'ready' });
     });
     this.audio.addEventListener('playing', () => {
-      if (!this.source) return;
+      // Este aviso puede llegar tarde, con el sonido ya parado al ocultar la página.
+      if (!this.source || this.audio.paused) return;
       this.clearStall();
       const first = this.state.status !== 'playing';
       this.update({ status: 'playing', failures: 0 });
@@ -152,9 +153,10 @@ export class ClipPlayer {
     this.pause();
     this.wantsToPlay = false;
     this.clearStall();
-    if (this.state.status !== 'loading' || !this.sourced) return;
+    if (this.state.status === 'loading' && !this.sourced) return;
+    // También si ya se le había pedido sonar y aún no había empezado.
     this.audio.pause();
-    if (this.audio.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) this.update({ status: 'ready' });
+    if (this.state.status === 'loading' && this.audio.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) this.update({ status: 'ready' });
   }
 
   /** Corta el sonido y suelta la descarga pendiente. */

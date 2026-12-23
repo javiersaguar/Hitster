@@ -11,17 +11,47 @@ async function setHidden(page: Page, hidden: boolean) {
   }, hidden);
 }
 
-/** La página se oculta sola nada más pulsar: pedirlo desde fuera llegaba tarde en máquinas lentas. */
-async function hideOnClick(page: Page) {
-  await page.evaluate(() => {
+type Hiding = 'sin cargar' | 'a punto de sonar';
+
+/**
+ * La propia página pulsa el disco y se oculta, siempre en el mismo punto: desde
+ * fuera, en una máquina lenta, el clic o la ocultación llegaban tarde.
+ */
+async function hideWhile(page: Page, moment: Hiding) {
+  await page.evaluate((when) => {
     const hide = () => {
       Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
       Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
       document.dispatchEvent(new Event('visibilitychange'));
     };
-    document.addEventListener('click', () => setTimeout(hide, 50), { once: true });
-  });
+    const seen = { asked: 0, sounding: () => false };
+    Object.assign(window, { playback: seen });
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () {
+      const started = play.call(this);
+      seen.asked += 1;
+      seen.sounding = () => !this.paused;
+      if (when === 'a punto de sonar' && seen.asked === 1) hide();
+      return started;
+    };
+    if (when === 'a punto de sonar') return;
+    // El corte empieza a cargar al aparecer el disco: se pulsa en ese mismo instante.
+    const watch = new MutationObserver(() => {
+      const disc = document.querySelector<HTMLButtonElement>('.disco:not(:disabled)');
+      if (!disc) return;
+      watch.disconnect();
+      disc.click();
+      hide();
+    });
+    watch.observe(document.body, { childList: true, subtree: true, attributes: true });
+  }, moment);
 }
+
+const playback = (page: Page) =>
+  page.evaluate(() => {
+    const seen = (window as unknown as { playback: { asked: number; sounding: () => boolean } }).playback;
+    return { hidden: document.hidden, asked: seen.asked, sounding: seen.sounding() };
+  });
 
 test('al cambiar de pestaña se pausa y al volver sigue sin gastar la escucha', async ({ page }) => {
   await prepare(page, { clipMs: 5_000 });
@@ -47,13 +77,28 @@ test('ocultar la página mientras carga no arranca el sonido a escondidas', asyn
   await prepare(page, { latencyMs: 600 });
   const mesa = new Mesa(page);
   await mesa.create(TEAMS);
+  await hideWhile(page, 'sin cargar');
   await mesa.button('Empezar turno').click();
-  await hideOnClick(page);
-  await page.locator('.disco').click();
-  await page.waitForTimeout(1_500);
-  expect(await page.evaluate(() => document.hidden)).toBe(true);
+  await expect(mesa.button(/^Escuchar: /)).toBeVisible();
+  await page.waitForTimeout(1_500); // El corte termina de cargar con la página oculta.
+  expect(await playback(page)).toEqual({ hidden: true, asked: 0, sounding: false });
   await setHidden(page, false);
   await expect(mesa.button(/^Escuchar: /)).toBeVisible();
+  await mesa.listen();
+});
+
+test('ocultar la página justo al arrancar tampoco deja sonar ni gasta la escucha', async ({ page }) => {
+  await prepare(page);
+  const mesa = new Mesa(page);
+  await mesa.create(TEAMS);
+  await mesa.button('Empezar turno').click();
+  await expect(mesa.button(/^Escuchar: /)).toBeVisible();
+  await hideWhile(page, 'a punto de sonar');
+  await page.locator('.disco').click();
+  await expect.poll(() => playback(page)).toEqual({ hidden: true, asked: 1, sounding: false });
+  await page.waitForTimeout(1_200); // Más de lo que dura el corte.
+  await expect(mesa.button(/^Escuchar: /)).toBeVisible();
+  await setHidden(page, false);
   await mesa.listen();
 });
 
