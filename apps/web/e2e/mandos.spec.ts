@@ -157,6 +157,11 @@ test('en la sala, si se quita el equipo de un móvil, ese móvil elige otro', as
   await expect(phone.getByRole('button', { name: 'Equipo 2' })).toHaveCount(0);
   await expect(page.getByRole('status')).toHaveText('1 móvil eligiendo equipo.');
 
+  // Un móvil para todos también cuenta, y se puede cambiar de idea.
+  await phone.getByRole('button', { name: 'Toda la mesa' }).click();
+  await expect(page.getByRole('status')).toHaveText('1 móvil para toda la mesa.');
+  await phone.getByRole('button', { name: 'Cambiar' }).click();
+
   // El tercero conserva su sitio aunque ahora sea el segundo de la lista.
   await phone.getByRole('button', { name: 'Equipo 3' }).click();
   await page.getByRole('button', { name: 'Elegir canciones' }).click();

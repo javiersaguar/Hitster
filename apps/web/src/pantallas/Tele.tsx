@@ -5,10 +5,25 @@ import { HostContext, Qr, useHost, useSala } from '../componentes/Mandos';
 import { usePaleta } from '../componentes/Paquetes';
 import { Rayos, Rotulo } from '../componentes/Rotulo';
 import { addTeam, DEFAULT_TEAMS, MAX_TEAMS, MIN_TEAMS } from '../equipos';
+import type { Controller } from '../mandos/anfitrion';
+import type { LobbyTeam } from '../mandos/protocolo';
 import { badgeColor } from '../marca';
 
 const listed = new Intl.ListFormat('es', { type: 'conjunction' });
 const moviles = (n: number) => `${n} ${n === 1 ? 'móvil' : 'móviles'}`;
+
+/** Cómo va la sala, en una frase. Lo primero, lo que se está esperando. */
+function summary(controllers: Controller[], teams: LobbyTeam[]): string {
+  if (!controllers.length) return 'Mejor con los móviles en la misma wifi que esta pantalla: responden al instante.';
+  const choosing = controllers.filter(({ seated }) => !seated).length;
+  if (choosing) return `${moviles(choosing)} eligiendo equipo.`;
+  const forAll = controllers.filter(({ seat }) => seat.kind === 'table').length;
+  if (forAll) return `${moviles(forAll)} para toda la mesa.`;
+  const missing = teams.filter(({ phones }) => !phones).map(({ name }) => name);
+  if (!missing.length) return 'Todos los equipos tienen su móvil.';
+  const [subject, without] = missing.length === 1 ? ['Falta el móvil', 'él'] : ['Faltan los móviles', 'ellos'];
+  return `${subject} de ${listed.format(missing)}. También se puede jugar sin ${without}.`;
+}
 
 interface Props {
   onBack: () => void;
@@ -30,17 +45,7 @@ export function Tele({ onBack, onReady }: Props) {
     if (host && !host.getState().lobby) host.setLobby(DEFAULT_TEAMS);
   }, [host]);
 
-  const choosing = controllers.filter(({ seated }) => !seated).length;
-  const missing = teams.filter(({ phones }) => !phones).map(({ name }) => name);
-  const status = error
-    ? 'También se puede jugar sin móviles, desde esta pantalla.'
-    : choosing
-      ? `${moviles(choosing)} eligiendo equipo.`
-      : !controllers.length
-        ? 'Mejor con los móviles en la misma wifi que esta pantalla: responden al instante.'
-        : missing.length
-          ? `${missing.length === 1 ? 'Falta el móvil' : 'Faltan los móviles'} de ${listed.format(missing)}. También se puede jugar sin ${missing.length === 1 ? 'él' : 'ellos'}.`
-          : 'Todos los equipos tienen su móvil.';
+  const status = error ? 'También se puede jugar sin móviles, desde esta pantalla.' : summary(controllers, teams);
 
   return (
     <main className="tele">
