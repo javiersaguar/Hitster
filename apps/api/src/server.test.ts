@@ -80,6 +80,12 @@ describe.skipIf(!url)('API con PostgreSQL', () => {
     expect(Object.values((await app.inject('/catalog')).json().byYear as Record<string, number>).reduce((a, b) => a + b, 0)).toBe(demoSongs.length);
     const byGenre = (await app.inject('/catalog')).json().byGenreYear as Record<string, Record<string, number>>;
     expect(Object.values(byGenre).flatMap((row) => Object.values(row)).reduce((a, b) => a + b, 0)).toBe(demoSongs.length);
+    const { byPack } = (await app.inject('/catalog')).json();
+    const spanish = (await app.inject('/catalog?pack=espanol')).json();
+    expect(spanish.families).toBe(byPack.espanol);
+    expect(spanish.families).toBeLessThan(demoSongs.length);
+    expect(spanish.byPack).toEqual(byPack);
+    expect((await app.inject('/catalog?pack=otro')).json().families).toBe(demoSongs.length);
     await commit({ type: 'StartGame' });
     expect(game.catalogFamilies).toBe(demoSongs.length);
     expect(game.teams[0]!.cards[0]!.cover).toMatch(/^\/caratulas\/demo-\d+\.svg$/);

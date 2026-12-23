@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { PACKS } from './packs.ts';
 import {
   DEFAULT_STARTING_CARDS, DEFAULT_TARGET_CARDS, GENRES, MAX_CLIP_SECONDS, MAX_FAME, MAX_STARTING_CARDS, MAX_TARGET_CARDS,
   MIN_CLIP_SECONDS, MIN_FAME, MIN_STARTING_CARDS, MIN_TARGET_CARDS,
@@ -14,6 +15,7 @@ const reason = z.string().trim().min(1).max(120);
 export const createGameSchema = z.strictObject({
   teams: z.array(z.strictObject({ name: z.string().trim().min(1).max(60), badge: z.number().int().min(0).max(255) })).min(2),
   mode,
+  pack: z.enum(PACKS).optional(),
   years: z.strictObject({ from: z.number().int().min(1900).max(2100), to: z.number().int().min(1900).max(2100) })
     .refine((range) => range.from <= range.to, 'El primer año no puede ser posterior al último.')
     .optional(),

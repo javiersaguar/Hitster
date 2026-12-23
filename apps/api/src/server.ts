@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import fastifyCookie from '@fastify/cookie';
 import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify';
 import type { Pool } from 'pg';
-import { commandEnvelopeSchema, createGameSchema, reportAnswerSchema, type CommandResult } from '@hitster/contracts';
+import { commandEnvelopeSchema, createGameSchema, PACKS, reportAnswerSchema, type CommandResult } from '@hitster/contracts';
 import { audioExists, sendAudio, sendCover } from './audio.ts';
 import { currentClip } from './catalog.ts';
 import { catalogInfo, createGame, getClip, getView, rejected, reportAnswer, sendCommand } from './games.ts';
@@ -42,7 +42,10 @@ export async function buildServer(pool: Pool, directory: string, logger = false)
     return { ok: true };
   });
 
-  app.get('/catalog', async (_request, reply) => reply.send(await catalogInfo(pool)));
+  app.get<{ Querystring: { pack?: string } }>('/catalog', async (request, reply) => {
+    const pack = PACKS.find((id) => id === request.query.pack) ?? null;
+    return reply.send(await catalogInfo(pool, pack));
+  });
 
   app.post('/games', async (request, reply) => {
     const input = createGameSchema.safeParse(request.body);

@@ -1,3 +1,5 @@
+import type { PackId } from './packs.ts';
+
 /** Contrato público v1 de la mesa compartida. */
 /** Modo de audio: el arranque de la canción o su parte más reconocible. */
 export type AudioMode = 'intro' | 'iconic';
@@ -174,6 +176,8 @@ export interface GameConfig {
   targetCards: number;
   startingCards: number;
   purchaseTiming: PurchaseTiming;
+  /** `null` cuando sale todo el catálogo. También decide la paleta de la mesa. */
+  pack: PackId | null;
   /** `null` cuando la partida usa el catálogo entero. */
   years: YearRange | null;
   clipSeconds: number;
@@ -258,6 +262,8 @@ export type CommandResult =
 export interface CreateGameInput {
   teams: { name: string; badge: number }[];
   mode: AudioMode;
+  /** Sin paquete, sale todo el catálogo. */
+  pack?: PackId;
   /** Sin rango, salen canciones de cualquier año. */
   years?: YearRange;
   /** Por defecto, `DEFAULT_CLIP_SECONDS`. */
@@ -285,4 +291,6 @@ export interface CatalogInfo {
   byGenreYear: Record<string, Record<string, number>>;
   /** Familias elegibles por índice de conocida, género y año. Las que no tienen género van en `''`. */
   byFame: Record<string, Record<string, Record<string, number>>>;
+  /** Familias elegibles de cada paquete. No depende del paquete que se consulte. */
+  byPack: Partial<Record<PackId, number>>;
 }

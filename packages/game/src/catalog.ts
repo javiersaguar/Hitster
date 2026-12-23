@@ -1,4 +1,4 @@
-import type { FameRange, Genre, YearRange } from '@hitster/contracts';
+import { inPack, PACKS, type CatalogInfo, type FameRange, type GameConfig, type Genre, type YearRange } from '@hitster/contracts';
 
 export interface Song {
   id: string;
@@ -33,16 +33,16 @@ export const inGenres = (song: Pick<Song, 'genre'>, genres?: readonly Genre[] | 
 export const inFame = (song: Pick<Song, 'fame'>, fame?: FameRange | null) =>
   !fame || (song.fame !== undefined && song.fame >= fame.from && song.fame <= fame.to);
 
-export function familyCount(
-  catalog: Catalog,
-  eligible?: ReadonlySet<string>,
-  years?: YearRange | null,
-  genres?: readonly Genre[] | null,
-  fame?: FameRange | null,
-): number {
+/** Lo que acota las canciones de una partida. Las partidas antiguas no traen paquete. */
+export type SongFilters = Pick<GameConfig, 'years' | 'genres' | 'fame'> & Partial<Pick<GameConfig, 'pack'>>;
+
+export const isInPool = (song: Song, { pack, years, genres, fame }: SongFilters) =>
+  inYears(song, years) && inGenres(song, genres) && inFame(song, fame) && inPack(song, pack);
+
+export function familyCount(catalog: Catalog, eligible?: ReadonlySet<string>, filters?: SongFilters): number {
   const families = new Set<string>();
   for (const song of catalog.values()) {
-    if ((!eligible || eligible.has(song.id)) && inYears(song, years) && inGenres(song, genres) && inFame(song, fame)) families.add(song.familyId);
+    if ((!eligible || eligible.has(song.id)) && (!filters || isInPool(song, filters))) families.add(song.familyId);
   }
   return families.size;
 }
@@ -84,6 +84,12 @@ export function familiesByFame(songs: Iterable<Song>): Record<string, Record<str
     row[year] = (row[year] ?? 0) + 1;
   }
   return counts;
+}
+
+/** Familias de cada paquete. */
+export function familiesByPack(songs: Iterable<Song>): CatalogInfo['byPack'] {
+  const first = firstOfFamily(songs);
+  return Object.fromEntries(PACKS.map((pack) => [pack, first.filter((song) => inPack(song, pack)).length]));
 }
 
 export type Catalog = ReadonlyMap<string, Song>;

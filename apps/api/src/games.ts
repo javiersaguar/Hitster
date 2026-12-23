@@ -1,7 +1,7 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
-import type { CatalogInfo, CommandEnvelope, CommandResult, CreateGameInput, ErrorCode, GameView } from '@hitster/contracts';
-import { apply, createState, familiesByFame, familiesByGenreYear, familiesByYear, familyCount, minimumDeck, newlyExposed, resolveClip, RuleError, toView, type GameState } from '@hitster/game';
+import { inPack, type CatalogInfo, type CommandEnvelope, type CommandResult, type CreateGameInput, type ErrorCode, type GameView, type PackId } from '@hitster/contracts';
+import { apply, createState, familiesByFame, familiesByGenreYear, familiesByPack, familiesByYear, minimumDeck, newlyExposed, resolveClip, RuleError, toView, type GameState } from '@hitster/game';
 import { loadCatalog } from './catalog.ts';
 import { transaction } from './database.ts';
 
@@ -45,7 +45,7 @@ export async function createGame(pool: Pool, groupId: string, input: CreateGameI
         recent: rows.map((row) => row.family_id),
       });
       if (game.deck.ids.length < minimumDeck(input.teams.length, game.config.targetCards, game.config.startingCards)) {
-        return rejected('deck_empty', input.years || input.genres || input.fame
+        return rejected('deck_empty', input.pack || input.years || input.genres || input.fame
           ? `Con esa selección solo hay ${game.deck.ids.length} canciones. Ampliadla.`
           : 'El mazo es demasiado pequeño para que un equipo llegue a la meta.');
       }
@@ -118,13 +118,16 @@ export async function sendCommand(
   });
 }
 
-export async function catalogInfo(pool: Pool): Promise<CatalogInfo> {
-  const catalog = await loadCatalog(pool);
+/** Recuentos del catálogo elegible, o solo los de un paquete. */
+export async function catalogInfo(pool: Pool, pack: PackId | null = null): Promise<CatalogInfo> {
+  const { eligible } = await loadCatalog(pool);
+  const songs = eligible.filter((song) => inPack(song, pack));
   return {
-    families: familyCount(catalog.songs, new Set(catalog.eligible.map((song) => song.id))),
-    byYear: familiesByYear(catalog.eligible),
-    byGenreYear: familiesByGenreYear(catalog.eligible),
-    byFame: familiesByFame(catalog.eligible),
+    families: new Set(songs.map((song) => song.familyId)).size,
+    byYear: familiesByYear(songs),
+    byGenreYear: familiesByGenreYear(songs),
+    byFame: familiesByFame(songs),
+    byPack: familiesByPack(eligible),
   };
 }
 

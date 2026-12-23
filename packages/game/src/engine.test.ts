@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { AudioMode, Command } from '@hitster/contracts';
+import { inPack, type AudioMode, type Command } from '@hitster/contracts';
 import { demoSongs } from '../../../fixtures/songs.ts';
 import { buildDeck, draw } from './deck.ts';
 import { apply, createState, newlyExposed, resolveClip, RuleError, toView, type GameState } from './engine.ts';
-import { catalogWarningSize, familiesByFame, familiesByGenreYear, familiesByYear } from './catalog.ts';
+import { catalogWarningSize, familiesByFame, familiesByGenreYear, familiesByPack, familiesByYear } from './catalog.ts';
 import { gapsOf } from './gaps.ts';
 
 const catalog = new Map(demoSongs.map((song) => [song.id, song]));
@@ -393,6 +393,21 @@ describe('años y segundos de la partida', () => {
     const counted = Object.values(familiesByFame(songs)).flatMap((genres) => Object.values(genres).flatMap((row) => Object.values(row)));
     expect(counted.reduce((a, b) => a + b, 0)).toBe(songs.length - 1);
     expect(() => createState({ mode: 'intro', teams, fame: { from: 7, to: 3 } }, { id: 'game', seed: 1, songs })).toThrow(RuleError);
+  });
+
+  it('solo reparte y saca canciones del paquete, y los demás filtros acotan dentro', () => {
+    const inside = demoSongs.filter((song) => inPack(song, 'espanol'));
+    const game = run(createState({ mode: 'intro', teams, pack: 'espanol' }, { id: 'game', seed: 782, songs: demoSongs }), { type: 'StartGame' });
+    const dealt = [...game.deck.ids, ...game.teams.flatMap((team) => team.cards.map((card) => card.songId))];
+    expect(dealt.sort()).toEqual(inside.map((song) => song.id).sort());
+    expect(view(game).config.pack).toBe('espanol');
+    expect(view(game).catalogFamilies).toBe(inside.length);
+    expect(familiesByPack(demoSongs).espanol).toBe(inside.length);
+
+    const years = { from: 1950, to: 1989 };
+    const old = createState({ mode: 'intro', teams, pack: 'espanol', years }, { id: 'game', seed: 782, songs: demoSongs });
+    expect([...old.deck.ids].sort()).toEqual(inside.filter((song) => song.year <= 1989).map((song) => song.id).sort());
+    expect(createState({ mode: 'intro', teams }, { id: 'game', seed: 1, songs: demoSongs }).config.pack).toBeNull();
   });
 
   it('cuenta las familias de cada año', () => {

@@ -36,6 +36,23 @@ La fase de una partida y los identificadores de comando se guardan en la base de
 
 Si se crea otra partida con una abierta, la anterior se cierra sin ganador y el grupo sigue igual. Tras revelar, la mesa puede sumar la ficha de artista y título con `AwardSpokenAnswer`. `GET /catalog` dice cuántas familias hay; con menos de `equipos × salida + 3 × (objetivo − salida)` conviene avisar antes de empezar. Una familia entra en el historial al repartir la carta inicial, al comprarla o al oír el primer clip del turno.
 
+## Paquetes de canciones
+
+Al crear la partida se elige con qué canciones se juega: Todo, Temazos, En español, Discoteca, Urbano, Niños, Verbena, Guateque, Rock o Navidad. Cada paquete trae su paleta de colores (`apps/web/src/estilos/paquetes.css`) y los demás filtros acotan dentro de él.
+
+- Temazos son las canciones con un índice de conocida de 8 o más. Guateque, las de 1979 o antes.
+- Los demás salen de un CSV con una columna por paquete y una `x` en cada canción que entra. Para cambiarlos se edita ese CSV y se regenera `packages/contracts/src/packs-data.ts`:
+
+```bash
+npx tsx tools/catalog/packs.ts /ruta/a/paquetes.csv
+```
+
+El fichero generado solo guarda huellas de artista y título. Por eso cambiar un paquete no obliga a volver a importar las canciones en cada dispositivo: basta con publicar la web.
+
+## Jugar en la tele con mandos
+
+El ordenador conectado a la tele abre el juego, tiene la partida y pone el sonido. Los móviles escanean el QR de «Mandos» y cada uno elige su equipo. Conviene crear la partida antes de escanear: así el mando ya enseña los equipos.
+
 ## Pruebas de mesa
 
 `npm run playtest:report` resume las últimas partidas: duración de los turnos, uso de fichas y fallos de audio. La hoja para apuntar el resto está en `apps/web/PRUEBAS-MESA.md`.
