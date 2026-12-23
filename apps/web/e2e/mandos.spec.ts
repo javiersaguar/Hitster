@@ -152,6 +152,7 @@ test('en la sala, si se quita el equipo de un móvil, ese móvil elige otro', as
   const phone = await context.newPage();
   await phone.goto(`/${hash}`);
   await phone.getByRole('button', { name: 'Equipo 2' }).click({ timeout: 25_000 });
+  await expect(page.locator('.tele-equipos li').nth(1)).toContainText('1 móvil');
   await page.getByRole('button', { name: 'Quitar Equipo 2' }).click();
   await expect(phone.getByRole('heading', { name: '¿Qué equipo sois?' })).toBeVisible();
   await expect(phone.getByRole('button', { name: 'Equipo 2' })).toHaveCount(0);
@@ -167,4 +168,27 @@ test('en la sala, si se quita el equipo de un móvil, ese móvil elige otro', as
   await page.getByRole('button', { name: 'Elegir canciones' }).click();
   await page.getByRole('button', { name: 'Empezar' }).click();
   await expect(phone.getByText('Mando de Equipo 3')).toBeVisible();
+});
+
+test('en la sala, si se quita un equipo mientras un móvil lo elige, la tele sabe que sigue eligiendo', async ({ page, context }) => {
+  await prepare(page);
+  await page.goto('/#/tele');
+  await page.getByRole('button', { name: 'Añadir equipo' }).click();
+  const hash = new URL((await page.locator('.mandos-url').filter({ hasText: 'mando' }).textContent())!).hash;
+  const phone = await context.newPage();
+  // Lo que dice el móvil tarda en llegar: el equipo se quita antes de que la tele sepa que lo ha elegido.
+  await phone.addInitScript(() => {
+    const send = RTCDataChannel.prototype.send;
+    RTCDataChannel.prototype.send = function (this: RTCDataChannel, data: string) {
+      setTimeout(() => (send as (data: string) => void).call(this, data), 1_500);
+    } as typeof send;
+  });
+  await phone.goto(`/${hash}`);
+  await phone.getByRole('button', { name: 'Equipo 2' }).click({ timeout: 25_000 });
+  await page.getByRole('button', { name: 'Quitar Equipo 2' }).click();
+  await expect(phone.getByRole('heading', { name: '¿Qué equipo sois?' })).toBeVisible();
+  await page.waitForTimeout(2_000);
+  await expect(page.getByRole('status')).toHaveText('1 móvil eligiendo equipo.');
+  await phone.getByRole('button', { name: 'Equipo 3' }).click();
+  await expect(page.locator('.tele-equipos li').nth(1)).toContainText('1 móvil');
 });

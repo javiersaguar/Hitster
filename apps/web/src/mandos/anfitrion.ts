@@ -161,10 +161,14 @@ export class Host {
     this.teams = teams && teams.map(({ name, badge }) => ({ name, badge }));
     for (const controller of this.links.values()) {
       // Al que se le quita el equipo le toca elegir otra vez.
-      const { seat } = controller;
-      if (this.teams && seat.kind === 'team' && !this.teams.some((team) => lobbyId(team.badge) === seat.teamId)) controller.seated = false;
+      if (!this.available(controller.seat)) controller.seated = false;
     }
     this.sync();
+  }
+
+  /** Ese sitio existe en la sala. Sin sala vale cualquiera: manda la partida. */
+  private available(seat: Seat): boolean {
+    return !this.teams || seat.kind === 'table' || this.teams.some((team) => lobbyId(team.badge) === seat.teamId);
   }
 
   close(): void {
@@ -209,7 +213,8 @@ export class Host {
   private async receive(link: Link, controller: Controller, message: ToHost): Promise<void> {
     if (message.t === 'hello') {
       controller.seat = message.seat;
-      controller.seated = true;
+      // Puede haber elegido un equipo que se acaba de quitar: entonces sigue eligiendo.
+      controller.seated = this.available(message.seat);
       controller.name = message.name.slice(0, 40) || controller.name;
       this.sync();
       return;
