@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { memoryMailbox, redisMailbox } from '../../servidor/buzon';
 import { createSignalStore, signalFetch } from '../../servidor/senales';
 import type { Command, GameView } from '../contrato/tipos';
-import { freeName, playerRefusal, refusal } from './protocolo';
+import { addTeam, DEFAULT_TEAMS, nameProblem } from '../equipos';
+import { freeName, lobbyId, playerRefusal, refusal, rename, reseat, type LobbyTeam } from './protocolo';
 
 const game = { activeTeamId: 'equipo-1' } as GameView;
 const team = (teamId: string) => ({ kind: 'team', teamId }) as const;
@@ -36,6 +37,39 @@ describe('el nombre de cada mando', () => {
     expect(freeName(['Mando 1'])).toBe('Mando 2');
     expect(freeName(['Mando 2'])).toBe('Mando 1');
     expect(freeName(['iPad de Ana', 'Mando 1', 'Mando 2'])).toBe('Mando 3');
+  });
+});
+
+describe('la sala antes de la partida', () => {
+  const lobby = (badges: number[]): LobbyTeam[] => badges.map((badge) => ({ id: lobbyId(badge), name: `Equipo ${badge + 1}`, badge, phones: 0 }));
+  const playing = { teams: [{ id: 'equipo-1', badge: 0 }, { id: 'equipo-2', badge: 2 }] } as GameView;
+
+  it('al empezar, cada móvil sigue con el equipo de su dibujo aunque se quitara otro', () => {
+    expect(reseat(team(lobbyId(2)), null, playing)).toEqual(team('equipo-2'));
+    expect(reseat({ kind: 'table' }, null, playing)).toEqual({ kind: 'table' });
+  });
+
+  it('al abrir otra sala después de jugar, el móvil conserva su equipo', () => {
+    expect(reseat(team('equipo-1'), lobby([0, 1]), playing)).toEqual(team(lobbyId(0)));
+  });
+
+  it('si quitan su equipo, el móvil vuelve a elegir', () => {
+    expect(reseat(team(lobbyId(1)), lobby([0, 2]), null)).toBeNull();
+    expect(reseat(team(lobbyId(1)), null, playing)).toBeNull();
+  });
+
+  it('un móvil solo cambia el nombre de su equipo, y sin repetirlo', () => {
+    expect(rename(DEFAULT_TEAMS, team(lobbyId(1)), '  Los Martes ')).toEqual([DEFAULT_TEAMS[0], { name: 'Los Martes', badge: 1 }]);
+    expect(rename(DEFAULT_TEAMS, team(lobbyId(1)), 'equipo 1')).toBe('Este nombre ya lo tiene otro equipo.');
+    expect(rename(DEFAULT_TEAMS, team(lobbyId(1)), '   ')).toBe('Escribid un nombre.');
+    expect(rename(DEFAULT_TEAMS, { kind: 'table' }, 'Los Martes')).toBe('Elegid antes un equipo.');
+    expect(rename(null, team('equipo-1'), 'Los Martes')).toMatch(/ya ha empezado/);
+  });
+
+  it('un equipo nuevo entra con un dibujo libre y un nombre sin usar', () => {
+    const teams = addTeam([{ name: 'Equipo 3', badge: 0 }, { name: 'Los Martes', badge: 2 }]);
+    expect(teams.at(-1)).toEqual({ name: 'Equipo 4', badge: 1 });
+    expect(teams.map((_, i) => nameProblem(teams, i))).toEqual([null, null, null]);
   });
 });
 

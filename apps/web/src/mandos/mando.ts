@@ -3,7 +3,7 @@ import type { PlayerState } from '../audio/reproductor';
 import type { GameClient } from '../contrato/cliente';
 import type { CatalogInfo, CommandEnvelope, CommandResult, CreateGameInput, GameView, PackId } from '../contrato/tipos';
 import type { Link } from './enlace';
-import type { Call, CallResult, PlayerIntent, Seat, ToController, ToHost } from './protocolo';
+import type { Call, CallResult, LobbyTeam, PlayerIntent, Seat, ToController, ToHost } from './protocolo';
 
 /** Tiempo máximo para que la pantalla conteste una orden. */
 const REPLY_MS = 15_000;
@@ -20,6 +20,9 @@ export class RemoteClient implements GameClient {
   private next = 1;
   private latest: GameView | null;
   private connected = true;
+  /** Equipos de la sala mientras no empieza la partida. */
+  lobby: LobbyTeam[] | null;
+  private lobbies = new Set<(teams: LobbyTeam[] | null) => void>();
 
   constructor(
     private readonly link: Link,
@@ -28,6 +31,7 @@ export class RemoteClient implements GameClient {
     private readonly onRefused: (message: string) => void,
   ) {
     this.latest = welcome.game;
+    this.lobby = welcome.lobby ?? null;
     link.onMessage((message) => this.receive(message as ToController));
     link.onClose(() => {
       this.connected = false;
@@ -48,6 +52,9 @@ export class RemoteClient implements GameClient {
       this.latest = message.game;
       if (switched) for (const listener of this.started) listener(message.game.id);
       for (const listener of this.listeners) listener(message.game);
+    } else if (message.t === 'lobby') {
+      this.lobby = message.teams;
+      for (const listener of this.lobbies) listener(message.teams);
     } else if (message.t === 'player') {
       this.player.receive(message.state);
     } else if (message.t === 'refused') {
@@ -80,6 +87,20 @@ export class RemoteClient implements GameClient {
   /** Sitio en la mesa: toda la mesa o un equipo. */
   sit(seat: Seat, name: string): void {
     this.link.send({ t: 'hello', seat, name } satisfies ToHost);
+  }
+
+  /** Deja su sitio mientras elige otro. */
+  stand(): void {
+    this.link.send({ t: 'stand' } satisfies ToHost);
+  }
+
+  /** Nombre del equipo de este mando, mientras se espera en la sala. */
+  rename(name: string): void {
+    this.link.send({ t: 'rename', name } satisfies ToHost);
+  }
+
+  onLobby(listener: (teams: LobbyTeam[] | null) => void): void {
+    this.lobbies.add(listener);
   }
 
   current(): GameView | null {

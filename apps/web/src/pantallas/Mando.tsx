@@ -9,7 +9,8 @@ import { Rayos } from '../componentes/Rotulo';
 import { badgeColor } from '../marca';
 import { connectToHost, type Link } from '../mandos/enlace';
 import { RemoteClient, RemotePlayer } from '../mandos/mando';
-import type { Seat, ToController, ToHost } from '../mandos/protocolo';
+import { reseat, type LobbyTeam, type Seat, type ToController, type ToHost } from '../mandos/protocolo';
+import { MandoSala } from './MandoSala';
 
 /** El mando recuerda su sala y su sitio: recargar la página no lo desconecta de la mesa. */
 export const CONTROLLER_KEY = 'hitster.mando';
@@ -30,6 +31,13 @@ export const savedController = (): Saved | null => {
 const remember = (saved: Saved | null) =>
   saved ? sessionStorage.setItem(CONTROLLER_KEY, JSON.stringify(saved)) : sessionStorage.removeItem(CONTROLLER_KEY);
 
+/** Lleva este mando a la partida en curso. Se hace antes de pintarla, para no enseñar la portada de paso. */
+const goToGame = (client: RemoteClient) => {
+  const game = client.current();
+  if (game && game.phase !== 'finished') location.hash = `#/partida/${game.id}`;
+  else if (location.hash.startsWith('#/mando/')) location.hash = '#/';
+};
+
 type Status =
   | { kind: 'connecting' }
   | { kind: 'failed'; message: string }
@@ -44,6 +52,8 @@ export function Mando({ room }: { room: string }) {
   const [status, setStatus] = useState<Status>({ kind: 'connecting' });
   const [seat, setSeat] = useState<Seat | null>(savedController()?.room === room ? (savedController()?.seat ?? null) : null);
   const [notice, setNotice] = useState<string | null>(null);
+  // Los equipos que esperan en la sala. Con la partida en marcha no hay.
+  const [lobby, setLobby] = useState<LobbyTeam[] | null>(null);
 
   const [attempt, setAttempt] = useState(0);
   const connect = useCallback(() => setAttempt((n) => n + 1), []);
@@ -67,6 +77,13 @@ export function Mando({ room }: { room: string }) {
         forwardClipChoice((roundId, clip, play) => player.choose(roundId, clip, play));
         const client = new RemoteClient(open, welcome, player, setNotice);
         askCoversWith((path) => client.cover(path));
+        client.onLobby((teams) => {
+          if (cancelled) return;
+          if (!teams) goToGame(client);
+          setLobby(teams);
+        });
+        client.onGameStarted(() => !cancelled && goToGame(client));
+        setLobby(client.lobby);
         open.onClose(() => !cancelled && setStatus({ kind: 'lost', client }));
         setStatus({ kind: 'connected', client });
       } catch (error) {
@@ -95,13 +112,22 @@ export function Mando({ room }: { room: string }) {
 
   const client = status.kind === 'connected' || status.kind === 'lost' ? status.client : null;
 
+  // Al abrirse la sala o empezar la partida, el mando sigue con su equipo. Si lo han quitado, elige otra vez.
+  useEffect(() => {
+    if (status.kind !== 'connected' || !seat) return;
+    const next = reseat(seat, lobby, status.client.current());
+    if (next === seat) return;
+    setSeat(next);
+    remember(next ? { room, seat: next } : { room });
+  }, [status, seat, lobby, room]);
+
   // Al conectar, la pantalla sabe qué sitio ocupa este mando, y el mando va a la partida en curso.
   useEffect(() => {
     if (status.kind !== 'connected' || !seat) return;
-    status.client.sit(seat, '');
-    const game = status.client.current();
-    if (game && game.phase !== 'finished') location.hash = `#/partida/${game.id}`;
-    else if (location.hash.startsWith('#/mando/')) location.hash = '#/';
+    const { client } = status;
+    if (reseat(seat, client.lobby, client.current()) !== seat) return;
+    client.sit(seat, '');
+    if (!client.lobby) goToGame(client);
   }, [status, seat]);
 
   useEffect(() => {
@@ -111,8 +137,14 @@ export function Mando({ room }: { room: string }) {
   }, [notice]);
 
   const choose = (next: Seat) => {
+    if (client && !client.lobby) goToGame(client);
     setSeat(next);
     remember({ room, seat: next });
+  };
+
+  const change = () => {
+    client?.stand();
+    setSeat(null);
   };
 
   const leave = () => {
@@ -145,16 +177,20 @@ export function Mando({ room }: { room: string }) {
     );
   }
 
-  const teams = client!.current()?.teams ?? [];
+  const teams: { id: string; name: string; badge: number; phones?: number }[] = lobby ?? client!.current()?.teams ?? [];
   if (!seat) {
     return (
       <main className="vacio mando-conexion">
         <Rayos />
-        <h1>¿Quién lleva este mando?</h1>
-        <p className="nota">Toda la mesa puede tocarlo todo. Un equipo solo decide en su turno y en sus desafíos.</p>
-        <ul className="mando-sitios">
-          <li>
-            <button type="button" className="boton-principal" onClick={() => choose({ kind: 'table' })}>
+        <h1>{lobby ? '¿Qué equipo sois?' : '¿Quién lleva este mando?'}</h1>
+        <p className="nota">
+          {lobby
+            ? 'Cada equipo decide en su turno y en sus desafíos. Toda la mesa puede tocarlo todo.'
+            : 'Toda la mesa puede tocarlo todo. Un equipo solo decide en su turno y en sus desafíos.'}
+        </p>
+        <ul className="mando-sitios" data-sala={!!lobby || undefined}>
+          <li className="mando-mesa">
+            <button type="button" className={lobby ? 'boton' : 'boton-principal'} onClick={() => choose({ kind: 'table' })}>
               <UsersThreeIcon aria-hidden /> <span>Toda la mesa</span>
             </button>
           </li>
@@ -167,6 +203,7 @@ export function Mando({ room }: { room: string }) {
                 onClick={() => choose({ kind: 'team', teamId: team.id })}
               >
                 <Galleta badge={team.badge} /> <span>{team.name}</span>
+                {!!team.phones && <small>Ya tiene móvil</small>}
               </button>
             </li>
           ))}
@@ -183,7 +220,7 @@ export function Mando({ room }: { room: string }) {
         <span>
           Mando de <b>{seatLabel(seat, teams)}</b>
         </span>
-        <button type="button" className="boton-plano" onClick={() => setSeat(null)}>Cambiar</button>
+        <button type="button" className="boton-plano" onClick={change}>Cambiar</button>
       </div>
       {notice && <p className="mando-aviso" role="alert">{notice}</p>}
       {status.kind === 'lost' && (
@@ -192,7 +229,11 @@ export function Mando({ room }: { room: string }) {
           <button type="button" className="boton" onClick={connect}>Volver a conectar</button>
         </div>
       )}
-      <App client={client!} controller />
+      {lobby ? (
+        <MandoSala teams={lobby} team={lobby.find((team) => seat.kind === 'team' && team.id === seat.teamId) ?? null} onRename={(name) => client!.rename(name)} />
+      ) : (
+        <App client={client!} controller />
+      )}
     </>
   );
 }

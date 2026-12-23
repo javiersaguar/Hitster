@@ -532,3 +532,25 @@
     right: 1rem;
   }
 }
+
+/* La sala: en una pantalla estrecha o de pie el código va encima de los equipos. */
+@media (max-width: 760px), (max-aspect-ratio: 1) {
+  .tele {
+    grid-template: 'qr' auto 'equipos' 1fr 'accion' auto / minmax(0, 1fr);
+  }
+  .tele > .rayos {
+    --foco-x: 50%;
+    --foco-y: 13rem;
+  }
+  .tele-qr {
+    --lado: min(56vw, 38dvh);
+    padding: 5rem 1rem 0.5rem;
+  }
+  .tele-equipos {
+    align-content: start;
+    padding: 1rem clamp(1rem, 6vw, 5rem);
+  }
+  .tele h1 .rotulo {
+    font-size: min(9.4vw, 3.5rem);
+  }
+}

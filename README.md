@@ -51,7 +51,13 @@ El fichero generado solo guarda huellas de artista y título. Por eso cambiar un
 
 ## Jugar en la tele con mandos
 
-El ordenador conectado a la tele abre el juego, tiene la partida y pone el sonido. Los móviles escanean el QR de «Mandos» y cada uno elige su equipo. Conviene crear la partida antes de escanear: así el mando ya enseña los equipos.
+El ordenador conectado a la tele abre el juego, tiene la partida y pone el sonido. Los móviles son los mandos:
+
+1. En el ordenador, «Jugar en la tele». Sale el código QR y la lista de equipos.
+2. Cada móvil escanea el código con la cámara, elige equipo y le pone nombre.
+3. En el ordenador, «Elegir canciones» y «Empezar». Los móviles entran solos en la partida.
+
+Van mejor en la misma wifi que el ordenador. Si la wifi no deja que se vean entre ellos, los mensajes pasan por el servidor y tardan algo más. Durante la partida, «Mandos» vuelve a enseñar el código por si se une otro móvil. Si se recarga la página del ordenador hay que escanearlo de nuevo.
 
 ## Pruebas de mesa
 

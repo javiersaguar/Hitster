@@ -1,14 +1,16 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useContext, useEffect, useState, type ReactNode } from 'react';
 import { ClientProvider } from './componentes/Cliente';
+import { HostContext, useHost } from './componentes/Mandos';
 import type { GameClient } from './contrato/cliente';
 import type { GameView } from './contrato/tipos';
 import { Canciones } from './pantallas/Canciones';
 import { Configuracion, type Setup } from './pantallas/Configuracion';
 import { Inicio } from './pantallas/Inicio';
 import { Partida } from './pantallas/Partida';
+import { Tele } from './pantallas/Tele';
 
 /** Rutas en el fragmento de la URL: recargar a mitad de turno vuelve a la partida. */
-const routes = { home: '#/', setup: '#/nueva', songs: '#/canciones', game:(id: string) => `#/partida/${id}` };
+const routes = { home: '#/', setup: '#/nueva', tele: '#/tele', songs: '#/canciones', game:(id: string) => `#/partida/${id}` };
 
 function useHash(): string {
   const [hash, setHash] = useState(location.hash || routes.home);
@@ -47,6 +49,14 @@ export function App({ client, tools, offline = false, controller = false }: Prop
   const [saved, setSaved] = useState<GameView | null>(null);
   const [previous, setPrevious] = useState<Setup | null>(null);
   const gameId = hash.match(/^#\/partida\/(.+)$/)?.[1];
+  // Solo la pantalla que tiene la partida puede ser la tele. En un mando no hay.
+  const host = useContext(HostContext);
+  const { lobby } = useHost(host);
+
+  // Con la partida en marcha se acaba la espera: los móviles de la sala pasan a jugar.
+  useEffect(() => {
+    if (gameId) host?.setLobby(null);
+  }, [host, gameId]);
 
   // Con mandos: si empieza una partida en otro dispositivo, todos van a ella.
   useEffect(() => client.onGameStarted?.((id) => location.hash !== routes.game(id) && go(routes.game(id))), [client]);
@@ -88,7 +98,18 @@ export function App({ client, tools, offline = false, controller = false }: Prop
         // El cliente se elige al arrancar: tras cambiar el paquete, se recarga la app.
         <Canciones onBack={() => go(routes.home)} onChanged={reload} />
       ) : hash === routes.setup ? (
-        <Configuracion previous={previous} replacesSavedGame={!!saved} onStart={(id) => go(routes.game(id))} onBack={() => go(routes.home)} />
+        <Configuracion
+          previous={previous}
+          replacesSavedGame={!!saved}
+          onStart={(id) => go(routes.game(id))}
+          backTo={lobby ? 'Móviles' : 'Inicio'}
+          onBack={(setup) => {
+            setPrevious(setup);
+            go(lobby ? routes.tele : routes.home);
+          }}
+        />
+      ) : hash === routes.tele && host ? (
+        <Tele onBack={() => go(routes.home)} onReady={() => go(routes.setup)} />
       ) : (
         <Inicio
           saved={saved}
@@ -96,6 +117,10 @@ export function App({ client, tools, offline = false, controller = false }: Prop
             setPrevious(null);
             go(routes.setup);
           }}
+          onTele={host ? () => {
+            setPrevious(null);
+            go(routes.tele);
+          } : undefined}
           onResume={() => saved && go(routes.game(saved.id))}
           offline={offline}
           onSongs={controller ? undefined : () => go(routes.songs)}

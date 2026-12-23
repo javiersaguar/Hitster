@@ -90,3 +90,76 @@ test('el mando por internet vuelve solo a su sitio si se corta, y no deja otro r
   await phone.unroute('**/relay/**');
   await expect(phone.getByText('Mando de Cara Dura')).toBeVisible({ timeout: 25_000 });
 });
+
+test('jugar en la tele: cada móvil elige equipo y nombre antes de empezar, y entra solo en la partida', async ({ page, context }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(`tele: ${e.message}`));
+  await prepare(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Jugar en la tele' }).click();
+  await expect(page.locator('.tele-qr svg')).toBeVisible();
+  const hash = new URL((await page.locator('.mandos-url').textContent())!).hash;
+  const teams = page.locator('.tele-equipos li');
+
+  // Un móvil habla directo y el otro, por una wifi que aísla los dispositivos.
+  const phones = await Promise.all([true, false].map(async (direct, i) => {
+    const phone = await context.newPage();
+    if (!direct) await phone.addInitScript(() => Reflect.deleteProperty(window, 'RTCPeerConnection'));
+    phone.on('pageerror', (e) => errors.push(`móvil ${i + 1}: ${e.message}`));
+    await phone.goto(`/${hash}`);
+    await phone.getByRole('button', { name: `Equipo ${i + 1}` }).click({ timeout: 25_000 });
+    return phone;
+  }));
+  const [first, second] = phones as [typeof page, typeof page];
+  await expect(teams.filter({ hasText: '1 móvil' })).toHaveCount(2);
+  await expect(page.getByRole('status')).toHaveText('Todos los equipos tienen su móvil.');
+
+  // El nombre se escribe en el móvil y se ve en la tele. Uno repetido no llega.
+  await first.getByLabel('Nombre del equipo').fill('Los Martes');
+  await expect(teams.first()).toContainText('Los Martes');
+  await second.getByLabel('Nombre del equipo').fill('los martes');
+  await expect(second.getByRole('alert')).toHaveText('Este nombre ya lo tiene otro equipo.');
+  await expect(teams.nth(1)).toContainText('Equipo 2');
+  await second.getByLabel('Nombre del equipo').fill('Cara Dura');
+  await expect(teams.nth(1)).toContainText('Cara Dura');
+
+  // Ir a por las canciones y volver no pierde ni los equipos ni lo elegido.
+  await page.getByRole('button', { name: 'Elegir canciones' }).click();
+  await expect(page.getByLabel('Equipo 1')).toHaveValue('Los Martes');
+  await page.getByRole('radio', { name: /icónicos/ }).check();
+  await page.getByRole('button', { name: 'Móviles' }).click();
+  await expect(teams.nth(1)).toContainText('Cara Dura');
+  await page.getByRole('button', { name: 'Elegir canciones' }).click();
+  await expect(page.getByRole('radio', { name: /icónicos/ })).toBeChecked();
+  await page.getByRole('button', { name: 'Empezar' }).click();
+
+  // Nadie toca los móviles: los dos aparecen en la partida, cada uno con su equipo.
+  for (const [phone, name] of [[first, 'Los Martes'], [second, 'Cara Dura']] as const) {
+    await expect(phone.getByText(`Mando de ${name}`)).toBeVisible();
+    await expect(phone.getByRole('button', { name: 'Empezar turno' })).toBeVisible();
+  }
+  const active = (await page.locator('.placa b').textContent())!;
+  await (active === 'Los Martes' ? first : second).getByRole('button', { name: 'Empezar turno' }).click();
+  await expect(page.getByRole('heading', { name: 'Pulsad el disco', level: 1 })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('en la sala, si se quita el equipo de un móvil, ese móvil elige otro', async ({ page, context }) => {
+  await prepare(page);
+  await page.goto('/#/tele');
+  await page.getByRole('button', { name: 'Añadir equipo' }).click();
+  const hash = new URL((await page.locator('.mandos-url').filter({ hasText: 'mando' }).textContent())!).hash;
+  const phone = await context.newPage();
+  await phone.goto(`/${hash}`);
+  await phone.getByRole('button', { name: 'Equipo 2' }).click({ timeout: 25_000 });
+  await page.getByRole('button', { name: 'Quitar Equipo 2' }).click();
+  await expect(phone.getByRole('heading', { name: '¿Qué equipo sois?' })).toBeVisible();
+  await expect(phone.getByRole('button', { name: 'Equipo 2' })).toHaveCount(0);
+  await expect(page.getByRole('status')).toHaveText('1 móvil eligiendo equipo.');
+
+  // El tercero conserva su sitio aunque ahora sea el segundo de la lista.
+  await phone.getByRole('button', { name: 'Equipo 3' }).click();
+  await page.getByRole('button', { name: 'Elegir canciones' }).click();
+  await page.getByRole('button', { name: 'Empezar' }).click();
+  await expect(phone.getByText('Mando de Equipo 3')).toBeVisible();
+});

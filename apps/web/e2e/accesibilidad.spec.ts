@@ -36,6 +36,10 @@ async function everyScreen(page: Page, names: string[]) {
   await page.goto('/');
   await page.waitForTimeout(2_600); // La entrada de la portada descubre la última carta.
   await audit(page, 'inicio');
+  await page.getByRole('button', { name: 'Jugar en la tele' }).click();
+  await expect(page.locator('.tele-qr svg')).toBeVisible();
+  for (let i = 2; i < names.length; i++) await page.getByRole('button', { name: 'Añadir equipo' }).click();
+  await audit(page, 'sala');
   await mesa.create(names);
   await audit(page, 'entre turnos');
   await mesa.button(/^Comprar carta.*Los Martes$/).click();
@@ -69,6 +73,21 @@ test('con zoom al 200 % en un portátil no se tapa la línea', async ({ page, is
   test.skip(isMobile, 'Es una prueba de escritorio.');
   await page.setViewportSize({ width: 683, height: 384 });
   await everyScreen(page, SIX.slice(0, 3));
+});
+
+test('la sala con un móvil dentro cumple AA en la tele y en el móvil', async ({ page, context }) => {
+  await prepare(page);
+  await page.goto('/#/tele');
+  const url = (await page.locator('.mandos-url').filter({ hasText: 'mando' }).textContent())!;
+  const phone = await context.newPage();
+  await phone.goto(`/${new URL(url).hash}`);
+  await phone.getByRole('heading', { name: '¿Qué equipo sois?' }).waitFor({ timeout: 25_000 });
+  await audit(phone, 'elegir equipo');
+  await phone.getByRole('button', { name: 'Equipo 1' }).click();
+  await expect(page.locator('.tele-equipos li').first()).toContainText('1 móvil');
+  await audit(page, 'sala con móvil');
+  await phone.getByLabel('Nombre del equipo').fill('Equipo 2');
+  await audit(phone, 'nombre repetido');
 });
 
 test('la configuración y el final también cumplen AA', async ({ page }) => {

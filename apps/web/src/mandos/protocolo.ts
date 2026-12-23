@@ -1,5 +1,6 @@
 import type { ClipName } from '../audio/useReproductor';
 import type { PlayerState } from '../audio/reproductor';
+import { MAX_NAME, nameProblem, type TeamSetup } from '../equipos';
 import type { CatalogInfo, Command, CommandEnvelope, CommandResult, CreateGameInput, GameView, PackId } from '../contrato/tipos';
 
 /**
@@ -9,6 +10,43 @@ import type { CatalogInfo, Command, CommandEnvelope, CommandResult, CreateGameIn
 
 /** Un mando es de toda la mesa o de un equipo concreto. */
 export type Seat = { kind: 'table' } | { kind: 'team'; teamId: string };
+
+/**
+ * Un equipo de la sala, antes de que haya partida. Su sitio va con el dibujo: así
+ * los móviles lo conservan aunque se añadan o se quiten equipos.
+ */
+export interface LobbyTeam extends TeamSetup {
+  id: string;
+  /** Móviles que ya lo han elegido. */
+  phones: number;
+}
+
+const LOBBY = 'sala-';
+export const lobbyId = (badge: number) => `${LOBBY}${badge}`;
+
+/**
+ * El sitio de un mando al abrirse la sala o al empezar la partida: el equipo con
+ * su mismo dibujo. null si ese equipo ya no está y hay que volver a elegir.
+ */
+export function reseat(seat: Seat, lobby: readonly LobbyTeam[] | null, game: GameView | null): Seat | null {
+  if (seat.kind === 'table') return seat;
+  const teams = lobby ?? game?.teams ?? [];
+  if (!teams.length || teams.some((team) => team.id === seat.teamId)) return seat;
+  const badge = seat.teamId.startsWith(LOBBY)
+    ? Number(seat.teamId.slice(LOBBY.length))
+    : game?.teams.find((team) => team.id === seat.teamId)?.badge;
+  const same = teams.find((team) => team.badge === badge);
+  return same ? { kind: 'team', teamId: same.id } : null;
+}
+
+/** Cambia el nombre del equipo de ese mando. Devuelve los equipos nuevos o el motivo para no hacerlo. */
+export function rename(teams: readonly TeamSetup[] | null, seat: Seat, name: string): TeamSetup[] | string {
+  if (!teams) return 'La partida ya ha empezado: el nombre no se puede cambiar.';
+  const index = teams.findIndex((team) => seat.kind === 'team' && lobbyId(team.badge) === seat.teamId);
+  if (index < 0) return 'Elegid antes un equipo.';
+  const next = teams.map((team, i) => (i === index ? { ...team, name: name.trim().slice(0, MAX_NAME) } : team));
+  return nameProblem(next, index) ?? next;
+}
 
 /** Lo que el anfitrión ejecuta por un mando con su cliente de verdad. */
 export type Call =
@@ -31,11 +69,15 @@ export type PlayerIntent =
 
 export type ToHost =
   | { t: 'hello'; seat: Seat; name: string }
+  | { t: 'rename'; name: string }
+  /** Está eligiendo otro sitio. */
+  | { t: 'stand' }
   | { t: 'call'; id: number; call: Call }
   | { t: 'player'; intent: PlayerIntent };
 
 export type ToController =
-  | { t: 'welcome'; game: GameView | null; player: PlayerState }
+  | { t: 'welcome'; game: GameView | null; player: PlayerState; lobby?: LobbyTeam[] | null }
+  | { t: 'lobby'; teams: LobbyTeam[] | null }
   | { t: 'reply'; id: number; ok: true; value: CallResult }
   | { t: 'reply'; id: number; ok: false; message: string }
   | { t: 'game'; game: GameView }

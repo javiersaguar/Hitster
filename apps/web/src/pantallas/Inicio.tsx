@@ -1,10 +1,9 @@
-import { CloudSlashIcon, PauseIcon, PlayIcon } from '@phosphor-icons/react';
+import { CloudSlashIcon, PauseIcon, PlayIcon, TelevisionIcon } from '@phosphor-icons/react';
 import { domAnimation, LazyMotion, useReducedMotion } from 'motion/react';
 import * as m from 'motion/react-m';
 import { useState, type CSSProperties } from 'react';
 import { FuegosArtificiales } from '../componentes/FuegosArtificiales';
 import { PortadaEscena } from '../componentes/PortadaEscena';
-import { BotonMandos } from '../componentes/Mandos';
 import { usePaleta } from '../componentes/Paquetes';
 import { Reglas } from '../componentes/Reglas';
 import type { GameView } from '../contrato/tipos';
@@ -15,13 +14,15 @@ const listed = new Intl.ListFormat('es', { type: 'conjunction' });
 interface Props {
   saved: GameView | null;
   onCreate: () => void;
+  /** Esta pantalla hace de tele y se juega con los móviles. */
+  onTele?: () => void;
   onResume: () => void;
   /** Se juega con el paquete de canciones guardado en este dispositivo. */
   offline?: boolean;
   onSongs?: () => void;
 }
 
-export function Inicio({ saved, onCreate, onResume, offline = false, onSongs }: Props) {
+export function Inicio({ saved, onCreate, onTele, onResume, offline = false, onSongs }: Props) {
   const still = !!useReducedMotion();
   const [paused, setPaused] = useState(false);
   usePaleta(null);
@@ -69,6 +70,11 @@ export function Inicio({ saved, onCreate, onResume, offline = false, onSongs }: 
             <button type="button" className={saved ? 'boton' : 'boton-principal'} onClick={onCreate}>
               Crear partida
             </button>
+            {onTele && (
+              <button type="button" className="boton" onClick={onTele}>
+                <TelevisionIcon aria-hidden /> Jugar en la tele
+              </button>
+            )}
             <Reglas
               trigger={
                 <button type="button" className="boton">
@@ -76,7 +82,6 @@ export function Inicio({ saved, onCreate, onResume, offline = false, onSongs }: 
                 </button>
               }
             />
-            <BotonMandos teams={saved?.teams} />
             {onSongs && (
               <button type="button" className="boton-plano" onClick={onSongs}>
                 <CloudSlashIcon aria-hidden /> <span>Canciones sin conexión</span>

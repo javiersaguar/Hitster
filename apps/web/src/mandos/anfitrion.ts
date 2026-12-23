@@ -2,7 +2,8 @@ import { chooseClip, currentPlayer } from '../audio/useReproductor';
 import type { GameClient } from '../contrato/cliente';
 import type { CatalogInfo, CommandEnvelope, CommandResult, CreateGameInput, GameView, PackId } from '../contrato/tipos';
 import { listen, newRoom, type Link, type Listener } from './enlace';
-import { playerRefusal, refusal, type Call, type CallResult, type Seat, type ToController, type ToHost, freeName } from './protocolo';
+import type { TeamSetup } from '../equipos';
+import { freeName, lobbyId, playerRefusal, refusal, rename, type Call, type CallResult, type LobbyTeam, type Seat, type ToController, type ToHost } from './protocolo';
 
 /**
  * Envuelve el cliente de verdad (API, paquete o demo) y avisa de cada partida
@@ -82,6 +83,8 @@ export interface Controller {
   id: number;
   name: string;
   seat: Seat;
+  /** Ya ha dicho de quién es. Hasta entonces está eligiendo. */
+  seated: boolean;
   /** Habla por internet porque la wifi no deja el canal directo. */
   relayed: boolean;
 }
@@ -109,6 +112,8 @@ export interface HostState {
   room: string | null;
   controllers: Controller[];
   error: string | null;
+  /** Equipos que esperan en la sala. null si no hay sala o ya se está jugando. */
+  lobby: LobbyTeam[] | null;
 }
 
 /**
@@ -116,7 +121,8 @@ export interface HostState {
  * ejecuta lo que piden si su sitio en la mesa lo permite y les cuenta cada cambio.
  */
 export class Host {
-  private state: HostState = { room: null, controllers: [], error: null };
+  private state: HostState = { room: null, controllers: [], error: null, lobby: null };
+  private teams: TeamSetup[] | null = null;
   private listeners = new Set<() => void>();
   private links = new Map<Link, Controller>();
   private listener: Listener | null = null;
@@ -149,6 +155,18 @@ export class Host {
     this.listener?.attend(attentive);
   }
 
+  /** Abre la sala con estos equipos, los cambia, o la cierra al empezar la partida. */
+  setLobby(teams: readonly TeamSetup[] | null): void {
+    if (!teams && !this.teams) return;
+    this.teams = teams && teams.map(({ name, badge }) => ({ name, badge }));
+    for (const controller of this.links.values()) {
+      // Al que se le quita el equipo le toca elegir otra vez.
+      const { seat } = controller;
+      if (this.teams && seat.kind === 'team' && !this.teams.some((team) => lobbyId(team.badge) === seat.teamId)) controller.seated = false;
+    }
+    this.sync();
+  }
+
   close(): void {
     this.listener?.close();
     this.listener = null;
@@ -162,7 +180,14 @@ export class Host {
   }
 
   private sync(): void {
-    this.update({ controllers: [...this.links.values()].map((controller) => ({ ...controller })) });
+    const controllers = [...this.links.values()].map((controller) => ({ ...controller }));
+    const lobby = this.teams && this.teams.map((team) => {
+      const id = lobbyId(team.badge);
+      return { ...team, id, phones: controllers.filter(({ seat, seated }) => seated && seat.kind === 'team' && seat.teamId === id).length };
+    });
+    const changed = JSON.stringify(lobby) !== JSON.stringify(this.state.lobby);
+    this.update({ controllers, ...(changed && { lobby }) });
+    if (changed) this.broadcast({ t: 'lobby', teams: lobby });
   }
 
   private broadcast(message: ToController): void {
@@ -170,7 +195,7 @@ export class Host {
   }
 
   private add(link: Link): void {
-    const controller: Controller = { id: this.next++, name: freeName([...this.links.values()].map(({ name }) => name)), seat: { kind: 'table' }, relayed: link.relayed };
+    const controller: Controller = { id: this.next++, name: freeName([...this.links.values()].map(({ name }) => name)), seat: { kind: 'table' }, seated: false, relayed: link.relayed };
     this.links.set(link, controller);
     this.sync();
     link.onClose(() => {
@@ -178,15 +203,25 @@ export class Host {
       this.sync();
     });
     link.onMessage((message) => void this.receive(link, controller, message as ToHost));
-    link.send({ t: 'welcome', game: this.client.current, player: currentPlayer().getState() } satisfies ToController);
+    link.send({ t: 'welcome', game: this.client.current, player: currentPlayer().getState(), lobby: this.state.lobby } satisfies ToController);
   }
 
   private async receive(link: Link, controller: Controller, message: ToHost): Promise<void> {
     if (message.t === 'hello') {
       controller.seat = message.seat;
+      controller.seated = true;
       controller.name = message.name.slice(0, 40) || controller.name;
       this.sync();
       return;
+    }
+    if (message.t === 'stand') {
+      controller.seated = false;
+      return this.sync();
+    }
+    if (message.t === 'rename') {
+      const next = rename(this.teams, controller.seat, String(message.name));
+      if (typeof next === 'string') return link.send({ t: 'refused', message: next } satisfies ToController);
+      return this.setLobby(next);
     }
     if (message.t === 'player') {
       const why = playerRefusal(controller.seat, message.intent, this.client.current);

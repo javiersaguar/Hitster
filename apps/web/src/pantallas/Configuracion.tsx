@@ -1,5 +1,5 @@
 import { ArrowLeftIcon, CheckIcon, PlayIcon, PlusIcon, TrashIcon } from '@phosphor-icons/react';
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useContext, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import {
   GENRES, DEFAULT_CLIP_SECONDS, DEFAULT_HINT_SECONDS, DEFAULT_STARTING_CARDS, DEFAULT_TARGET_CARDS, MAX_CLIP_SECONDS,
   MAX_FAME, MAX_STARTING_CARDS, MAX_TARGET_CARDS, MIN_CLIP_SECONDS, MIN_FAME, MIN_STARTING_CARDS, MIN_TARGET_CARDS,
@@ -7,17 +7,15 @@ import {
 import { useClient } from '../componentes/Cliente';
 import { deliver } from '../partida/usePartida';
 import { Galleta } from '../componentes/Galleta';
+import { HostContext, useHost } from '../componentes/Mandos';
 import { SelectorPaquete, usePaleta } from '../componentes/Paquetes';
 import { PruebaSonido } from '../componentes/PruebaSonido';
 import { Volumen } from '../componentes/Volumen';
 import type { AudioMode, CatalogInfo, FameRange, Genre, PackId, PurchaseTiming, YearRange } from '../contrato/tipos';
-import { BADGES } from '../marca';
-
-const MIN = 2;
-const MAX = 6;
+import { addTeam, DEFAULT_TEAMS, MAX_NAME, MAX_TEAMS, MIN_TEAMS, nameProblem, type TeamSetup } from '../equipos';
 
 export interface Setup {
-  teams: { name: string; badge: number }[];
+  teams: TeamSetup[];
   mode: AudioMode;
   /** `null` para jugar con todas las canciones. */
   pack: PackId | null;
@@ -37,10 +35,7 @@ export interface Setup {
 }
 
 const initial: Setup = {
-  teams: [
-    { name: 'Equipo 1', badge: 0 },
-    { name: 'Equipo 2', badge: 1 },
-  ],
+  teams: DEFAULT_TEAMS,
   mode: 'intro',
   pack: null,
   years: null,
@@ -94,12 +89,20 @@ interface Props {
   previous: Setup | null;
   replacesSavedGame: boolean;
   onStart: (gameId: string) => void;
-  onBack: () => void;
+  /** A dónde lleva el botón de volver. */
+  backTo: string;
+  /** Se devuelve lo elegido por si solo se vuelve un momento a la sala. */
+  onBack: (setup: Setup) => void;
 }
 
-export function Configuracion({ previous, replacesSavedGame, onStart, onBack }: Props) {
+export function Configuracion({ previous, replacesSavedGame, onStart, backTo, onBack }: Props) {
   const client = useClient();
   const [setup, setSetup] = useState<Setup>({ ...initial, ...previous });
+  // Si se viene de la sala, los equipos son los suyos: los móviles también les cambian el nombre.
+  const host = useContext(HostContext);
+  const { lobby } = useHost(host);
+  const teams: TeamSetup[] = lobby ?? setup.teams;
+  const setTeams = (next: TeamSetup[]) => (lobby ? host!.setLobby(next) : setSetup((s) => ({ ...s, teams: next })));
   const [error, setError] = useState<string | null>(null);
   const [checked, setChecked] = useState(false);
   const [starting, setStarting] = useState(false);
@@ -110,7 +113,7 @@ export function Configuracion({ previous, replacesSavedGame, onStart, onBack }: 
   const catalog = catalogs[pack ?? 'todo'] ?? null;
   usePaleta(pack);
   const { targetCards, startingCards } = setup;
-  const warningSize = setup.teams.length * startingCards + 3 * (targetCards - startingCards);
+  const warningSize = teams.length * startingCards + 3 * (targetCards - startingCards);
 
   // Años que tiene el catálogo, del más antiguo al más reciente.
   const span = useMemo<YearRange>(() => {
@@ -176,21 +179,8 @@ export function Configuracion({ previous, replacesSavedGame, onStart, onBack }: 
     // Cada paquete se consulta una vez: lo ya contado no vuelve a pedirse.
   }, [client, pack]);
 
-  const names = setup.teams.map((t) => t.name.trim().toLowerCase());
-  const problem = (i: number) =>
-    !names[i] ? 'Escribid un nombre.' : names.indexOf(names[i]!) !== i ? 'Este nombre ya lo tiene otro equipo.' : null;
-  const valid = setup.teams.every((_, i) => !problem(i)) && !noGenre;
-
-  const rename = (i: number, name: string) =>
-    setSetup((s) => ({ ...s, teams: s.teams.map((t, j) => (j === i ? { ...t, name } : t)) }));
-  const remove = (i: number) => setSetup((s) => ({ ...s, teams: s.teams.filter((_, j) => j !== i) }));
-  const add = () =>
-    setSetup((s) => {
-      const badge = BADGES.findIndex((_, b) => !s.teams.some((t) => t.badge === b));
-      let n = s.teams.length + 1;
-      while (s.teams.some((t) => t.name === `Equipo ${n}`)) n++;
-      return { ...s, teams: [...s.teams, { name: `Equipo ${n}`, badge }] };
-    });
+  const valid = teams.every((_, i) => !nameProblem(teams, i)) && !noGenre;
+  const renameTeam = (i: number, name: string) => setTeams(teams.map((team, j) => (j === i ? { ...team, name } : team)));
 
   const start = async () => {
     setChecked(true);
@@ -199,7 +189,7 @@ export function Configuracion({ previous, replacesSavedGame, onStart, onBack }: 
     setError(null);
     try {
       const created = await client.createGame({
-        teams: setup.teams,
+        teams: teams.map(({ name, badge }) => ({ name, badge })),
         mode: setup.mode,
         ...(pack ? { pack } : {}),
         clipSeconds: setup.clipSeconds,
@@ -226,8 +216,8 @@ export function Configuracion({ previous, replacesSavedGame, onStart, onBack }: 
   return (
     <main className="configuracion">
       <header>
-        <button type="button" className="boton-plano" onClick={onBack}>
-          <ArrowLeftIcon aria-hidden /> <span>Inicio</span>
+        <button type="button" className="boton-plano" onClick={() => onBack({ ...setup, teams })}>
+          <ArrowLeftIcon aria-hidden /> <span>{backTo}</span>
         </button>
         <h1 tabIndex={-1}>Preparad la mesa</h1>
       </header>
@@ -238,8 +228,8 @@ export function Configuracion({ previous, replacesSavedGame, onStart, onBack }: 
         <section className="config-equipos" aria-labelledby="titulo-equipos">
           <h2 id="titulo-equipos">Equipos</h2>
           <ul>
-            {setup.teams.map((team, i) => {
-              const message = checked ? problem(i) : null;
+            {teams.map((team, i) => {
+              const message = checked ? nameProblem(teams, i) : null;
               return (
                 <li key={team.badge}>
                   <Galleta badge={team.badge} />
@@ -248,11 +238,11 @@ export function Configuracion({ previous, replacesSavedGame, onStart, onBack }: 
                     <input
                       id={`equipo-${team.badge}`}
                       value={team.name}
-                      maxLength={20}
+                      maxLength={MAX_NAME}
                       autoComplete="off"
                       aria-invalid={!!message}
                       aria-describedby={message ? `error-${team.badge}` : undefined}
-                      onChange={(e) => rename(i, e.target.value)}
+                      onChange={(e) => renameTeam(i, e.target.value)}
                     />
                     {message && (
                       <p className="campo-error" id={`error-${team.badge}`}>
@@ -264,8 +254,8 @@ export function Configuracion({ previous, replacesSavedGame, onStart, onBack }: 
                     type="button"
                     className="boton-plano"
                     aria-label={`Quitar ${team.name || `equipo ${i + 1}`}`}
-                    disabled={setup.teams.length <= MIN}
-                    onClick={() => remove(i)}
+                    disabled={teams.length <= MIN_TEAMS}
+                    onClick={() => setTeams(teams.filter((_, j) => j !== i))}
                   >
                     <TrashIcon aria-hidden />
                   </button>
@@ -273,8 +263,8 @@ export function Configuracion({ previous, replacesSavedGame, onStart, onBack }: 
               );
             })}
           </ul>
-          {setup.teams.length < MAX ? (
-            <button type="button" className="boton" onClick={add}>
+          {teams.length < MAX_TEAMS ? (
+            <button type="button" className="boton" onClick={() => setTeams(addTeam(teams))}>
               <PlusIcon aria-hidden /> Añadir equipo
             </button>
           ) : (
@@ -460,7 +450,7 @@ export function Configuracion({ previous, replacesSavedGame, onStart, onBack }: 
         <p role={error ? 'alert' : 'status'} className={error ? 'campo-error' : undefined}>
           {error
             ?? (shortCatalog
-              ? `${pack || setup.genres || setup.fame ? `Con esa selección hay ${families}` : setup.years ? `En esos años hay ${families}` : `Hay ${families}`} canciones. Con ${setup.teams.length} equipos conviene tener al menos ${warningSize} para que la partida no se quede corta.`
+              ? `${pack || setup.genres || setup.fame ? `Con esa selección hay ${families}` : setup.years ? `En esos años hay ${families}` : `Hay ${families}`} canciones. Con ${teams.length} equipos conviene tener al menos ${warningSize} para que la partida no se quede corta.`
               : replacesSavedGame
                 ? 'Al empezar se cierra la partida que teníais guardada.'
                 : `Cada equipo recibe 2 fichas y ${startingCards === 1 ? 'una carta' : cartas(startingCards)}. Gana el primero que reúna ${targetCards}.`)}

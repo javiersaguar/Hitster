@@ -181,7 +181,7 @@ function outbox(post: (messages: unknown[]) => Promise<Response>, onFail: () => 
   };
   return (message: unknown) => {
     const kind = kindOf(message);
-    if (kind === 'game' || kind === 'player') {
+    if (kind === 'game' || kind === 'player' || kind === 'lobby') {
       const isState = typeof (message as { intent?: unknown }).intent === 'undefined';
       if (isState) queue = queue.filter((queued) => kindOf(queued) !== kind);
     }

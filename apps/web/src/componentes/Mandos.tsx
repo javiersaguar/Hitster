@@ -1,7 +1,7 @@
 import { DeviceMobileIcon } from '@phosphor-icons/react';
 import { createContext, useContext, useEffect, useState, useSyncExternalStore } from 'react';
 import { renderSVG } from 'uqr';
-import type { Host } from '../mandos/anfitrion';
+import type { Host, HostState } from '../mandos/anfitrion';
 import type { Seat } from '../mandos/protocolo';
 import { Dialogo } from './Dialogo';
 
@@ -26,18 +26,11 @@ async function controllerUrl(room: string): Promise<string> {
 export const seatLabel = (seat: Seat, teams: { id: string; name: string }[]) =>
   seat.kind === 'table' ? 'Toda la mesa' : (teams.find((team) => team.id === seat.teamId)?.name ?? 'Un equipo');
 
-/**
- * Botón para conectar móviles o tablets como mandos. El QR abre la app en el
- * móvil y lo une a esta pantalla; el sonido sigue saliendo de aquí.
- */
-export function BotonMandos({ teams = [], className = 'boton-plano' }: { teams?: { id: string; name: string }[]; className?: string }) {
-  const host = useContext(HostContext);
-  const [open, setOpen] = useState(false);
+/** Abre la sala y da la dirección del QR mientras se esté enseñando. */
+export function useSala(host: Host | null, showing: boolean): string | null {
   const [url, setUrl] = useState<string | null>(null);
-  const state = useSyncExternalStore(host?.subscribe ?? noop, host?.getState ?? empty);
-
   useEffect(() => {
-    if (!open || !host) return;
+    if (!showing || !host) return;
     let alive = true;
     void controllerUrl(host.open()).then((next) => alive && setUrl(next));
     host.attend(true);
@@ -45,7 +38,25 @@ export function BotonMandos({ teams = [], className = 'boton-plano' }: { teams?:
       alive = false;
       host.attend(false);
     };
-  }, [open, host]);
+  }, [showing, host]);
+  return url;
+}
+
+export const useHost = (host: Host | null): HostState => useSyncExternalStore(host?.subscribe ?? noop, host?.getState ?? empty);
+
+export const Qr = ({ url }: { url: string }) => (
+  <div className="mandos-qr" role="img" aria-label="Código QR para conectar un móvil" dangerouslySetInnerHTML={{ __html: renderSVG(url, { border: 2 }) }} />
+);
+
+/**
+ * Botón para conectar móviles o tablets como mandos. El QR abre la app en el
+ * móvil y lo une a esta pantalla; el sonido sigue saliendo de aquí.
+ */
+export function BotonMandos({ teams = [], className = 'boton-plano' }: { teams?: { id: string; name: string }[]; className?: string }) {
+  const host = useContext(HostContext);
+  const [open, setOpen] = useState(false);
+  const url = useSala(host, open);
+  const state = useHost(host);
 
   if (!host) return null;
   const count = state.controllers.length;
@@ -70,7 +81,7 @@ export function BotonMandos({ teams = [], className = 'boton-plano' }: { teams?:
           <p className="campo-error" role="alert">{state.error}</p>
         ) : url ? (
           <>
-            <div className="mandos-qr" role="img" aria-label="Código QR para conectar un mando" dangerouslySetInnerHTML={{ __html: renderSVG(url, { border: 2 }) }} />
+            <Qr url={url} />
             <p className="mandos-url">{url}</p>
           </>
         ) : (
@@ -93,5 +104,5 @@ export function BotonMandos({ teams = [], className = 'boton-plano' }: { teams?:
 }
 
 const noop = () => () => undefined;
-const emptyState = { room: null, controllers: [], error: null };
+const emptyState: HostState = { room: null, controllers: [], error: null, lobby: null };
 const empty = () => emptyState;
