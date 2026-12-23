@@ -63,3 +63,10 @@ export function playerRefusal(seat: Seat, intent: PlayerIntent, game: GameView |
   if (seat.kind === 'table' || intent.action === 'volume') return null;
   return game && game.activeTeamId === seat.teamId ? null : 'El disco lo toca el equipo en turno.';
 }
+
+/** El primer «Mando N» libre: si uno se va y entra otro, no quedan dos con el mismo nombre. */
+export function freeName(taken: readonly string[]): string {
+  let number = 1;
+  while (taken.includes(`Mando ${number}`)) number += 1;
+  return `Mando ${number}`;
+}

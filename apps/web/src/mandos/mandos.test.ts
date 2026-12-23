@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { memoryMailbox, redisMailbox } from '../../servidor/buzon';
 import { createSignalStore, signalFetch } from '../../servidor/senales';
 import type { Command, GameView } from '../contrato/tipos';
-import { playerRefusal, refusal } from './protocolo';
+import { freeName, playerRefusal, refusal } from './protocolo';
 
 const game = { activeTeamId: 'equipo-1' } as GameView;
 const team = (teamId: string) => ({ kind: 'team', teamId }) as const;
@@ -27,6 +27,15 @@ describe('qué puede hacer cada mando', () => {
     expect(playerRefusal(team('equipo-1'), { action: 'play' }, game)).toBeNull();
     expect(playerRefusal(team('equipo-2'), { action: 'play' }, game)).not.toBeNull();
     expect(playerRefusal(team('equipo-2'), { action: 'volume', volume: 0.3 }, game)).toBeNull();
+  });
+});
+
+describe('el nombre de cada mando', () => {
+  it('no repite el de otro que sigue conectado', () => {
+    expect(freeName([])).toBe('Mando 1');
+    expect(freeName(['Mando 1'])).toBe('Mando 2');
+    expect(freeName(['Mando 2'])).toBe('Mando 1');
+    expect(freeName(['iPad de Ana', 'Mando 1', 'Mando 2'])).toBe('Mando 3');
   });
 });
 

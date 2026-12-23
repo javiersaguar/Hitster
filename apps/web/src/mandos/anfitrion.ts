@@ -2,7 +2,7 @@ import { chooseClip, currentPlayer } from '../audio/useReproductor';
 import type { GameClient } from '../contrato/cliente';
 import type { CatalogInfo, CommandEnvelope, CommandResult, CreateGameInput, GameView, PackId } from '../contrato/tipos';
 import { listen, newRoom, type Link, type Listener } from './enlace';
-import { playerRefusal, refusal, type Call, type CallResult, type Seat, type ToController, type ToHost } from './protocolo';
+import { playerRefusal, refusal, type Call, type CallResult, type Seat, type ToController, type ToHost, freeName } from './protocolo';
 
 /**
  * Envuelve el cliente de verdad (API, paquete o demo) y avisa de cada partida
@@ -170,7 +170,7 @@ export class Host {
   }
 
   private add(link: Link): void {
-    const controller: Controller = { id: this.next++, name: `Mando ${this.links.size + 1}`, seat: { kind: 'table' }, relayed: link.relayed };
+    const controller: Controller = { id: this.next++, name: freeName([...this.links.values()].map(({ name }) => name)), seat: { kind: 'table' }, relayed: link.relayed };
     this.links.set(link, controller);
     this.sync();
     link.onClose(() => {
