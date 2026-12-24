@@ -3,7 +3,7 @@ import type { GameClient } from '../contrato/cliente';
 import type { Command, CommandEnvelope, CommandResult, GameError, GameView } from '../contrato/tipos';
 
 /** `crypto.randomUUID` no existe al abrir la demo por IP desde un móvil. */
-function newId(): string {
+export function newId(): string {
   return [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 

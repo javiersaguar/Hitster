@@ -1,4 +1,5 @@
 import type { CatalogInfo, CommandEnvelope, CommandResult, CreateGameInput, GameView, GapRef, PackId } from './tipos';
+import type { ClockSource } from '../partida/reloj';
 
 /** Una carta que se está colocando y aún no se ha confirmado. No cambia la partida: solo se enseña. */
 export interface Aim {
@@ -30,6 +31,8 @@ export interface GameClient {
   send(gameId: string, envelope: CommandEnvelope): Promise<CommandResult>;
   /** GET /games/:id/audio/:clipRef. Devuelve una URL que entiende `<audio>`. */
   clipUrl(gameId: string, clipRef: string): Promise<string>;
+  /** GET /games/:id/cards/:songId/audio. Parte icónica de una carta que ya está a la vista. Un mando no la tiene. */
+  songUrl(gameId: string, songId: string): Promise<string>;
   /** Audio propio para la prueba de sonido previa a la partida. */
   soundCheckUrl(): Promise<string>;
   /** POST /games/:id/answer-reports. Aviso de catálogo; no cambia el marcador. */
@@ -42,6 +45,8 @@ export interface GameClient {
   aim?(aim: Aim): void;
   /** Con mandos: lo último que se ha enseñado, lo haya hecho quien lo haya hecho. */
   aimed?(): Aim | null;
+  /** El contador de la mesa, si lo hay. Lo lleva la pantalla que tiene la partida. */
+  clock?: ClockSource;
   /** Con mandos: avisa cuando se coloca en otro dispositivo. */
   onAim?(listener: (aim: Aim) => void): () => void;
 }

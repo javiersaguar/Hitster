@@ -84,6 +84,7 @@ export function App({ client, tools, offline = false, controller = false }: Prop
       years: game.config.years ?? null,
       clipSeconds: game.config.clipSeconds ?? 10,
       hintSeconds: game.config.hintSeconds ?? 10,
+      turnSeconds: game.config.turnSeconds ?? null,
       genres: game.config.genres ?? null,
       fame: game.config.fame ?? null,
       targetCards: game.config.targetCards,

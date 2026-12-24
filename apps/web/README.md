@@ -62,6 +62,7 @@ npm run build                    # tipos y versión de producción
 | `e2e/accesibilidad.spec.ts` | Axe AA en cada pantalla, 320 px con ocho equipos, tamaño táctil y movimiento reducido. |
 | `e2e/salida-y-vuelta.spec.ts` | Cambio de pestaña, salir y continuar, volumen en móvil, sitio elegido a la vista, aviso de respuesta y viaje de la carta. |
 | `e2e/mandos.spec.ts` | Tele y móviles: sala, equipos, carta en directo, HITSTER desde el rival y lector del QR. |
+| `e2e/contador.spec.ts` | Tele y dos tabletas: contador, tictac, bordes y decisión a cero; música de la solución; pantalla final compartida y sin deslizar. |
 | `e2e/movil.spec.ts` | El turno y el HITSTER caben en un móvil en vertical y en apaisado. Pantalla completa. |
 | `e2e/api.spec.ts` | El guion de la sección 8 contra la API: dos y tres equipos, ambos modos, fallo de audio, recarga, teclado y revancha. |
 
@@ -76,8 +77,8 @@ API, PostgreSQL y el contenedor `hitster-motor-db-1` para leer la canción ocult
 src/contrato/      Tipos de `@hitster/contracts`, interfaz GameClient y cálculo de huecos
 src/api/           Cliente HTTP de la partida
 src/simulador/     Motor, catálogo inventado, sintetizador y cliente simulado
-src/audio/         Reproductor único y su unión con el turno
-src/partida/       Estado de la partida y envío de comandos
+src/audio/         Reproductor único y su unión con el turno; música de la solución y del final
+src/partida/       Estado de la partida, envío de comandos, contador y resumen final
 src/pantallas/     Una pantalla por fase
 src/componentes/   Disco, línea temporal, cartas, fichas y diálogos
 src/estilos/       base, mesa y pantallas
@@ -105,6 +106,10 @@ como «por internet». Si el móvil se bloquea o se corta la red, vuelve solo a 
 - **La carta en directo no es parte de la partida.** El mensaje `aim` dice qué hueco señala un equipo y si
   aún lleva la carta en la mano. La pantalla comprueba que le toca (`acceptAim`) y lo reparte a los demás.
   No se guarda. Por internet solo viajan los huecos elegidos, no el arrastre, para no gastar mensajes.
+- **El contador lo lleva la pantalla (`partida/reloj.ts`).** Manda `clock` a los mandos solo cuando arranca, se para o
+  desaparece, con el tiempo que queda y no con una hora, porque los relojes de cada aparato no coinciden. A cero decide ella.
+- **La música (`audio/musica.ts`) va aparte del disco.** La parte icónica al ver la solución, el popurrí del ganador y el tictac
+  suenan con Web Audio, solo en la pantalla.
 - **Lector del QR (`mandos/lector.ts`).** La app instalada del iPhone no recibe enlaces de la cámara, así que
   lleva su propio lector. `jsqr` se descarga al abrir la cámara y la imagen no sale del móvil. Solo acepta
   códigos de esta misma dirección.

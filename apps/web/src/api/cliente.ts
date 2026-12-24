@@ -94,6 +94,10 @@ export class HttpClient implements GameClient {
     return `/games/${encodeURIComponent(gameId)}/audio/${encodeURIComponent(clipRef)}`;
   }
 
+  async songUrl(gameId: string, songId: string): Promise<string> {
+    return `/games/${encodeURIComponent(gameId)}/cards/${encodeURIComponent(songId)}/audio`;
+  }
+
   async soundCheckUrl(): Promise<string> {
     return URL.createObjectURL(await renderSoundCheck());
   }

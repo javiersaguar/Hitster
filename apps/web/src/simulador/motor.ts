@@ -21,6 +21,7 @@ import type {
   Outcome,
   Phase,
   RoundResult,
+  TeamStats,
   TokenMovement,
   YearRange,
 } from '../contrato/tipos';
@@ -80,7 +81,7 @@ export interface SimState {
   clipMs: number;
   /** Duración de la parte icónica comprada. Las partidas antiguas no la traen. */
   hintMs?: number;
-  teams: { id: string; name: string; badge: number; tokens: number; cards: Card[] }[];
+  teams: { id: string; name: string; badge: number; tokens: number; cards: Card[]; stats?: TeamStats }[];
   turn: number;
   deck: string[];
   purchasedThisWindow: string[];
@@ -111,6 +112,7 @@ const defaultConfig: GameConfig = {
   fame: null,
   clipSeconds: CLIP_MS / 1_000,
   hintSeconds: CLIP_MS / 1_000,
+  turnSeconds: null,
   startingTokens: 2,
   maxTokens: 5,
   costs: { purchase: 2, challenge: 1, hint: 1 },
@@ -148,6 +150,7 @@ export function createState(input: CreateGameInput, setup: SimSetup): SimState {
     fame: input.fame ? { ...input.fame } : null,
     clipSeconds: input.clipSeconds ?? defaultConfig.clipSeconds,
     hintSeconds: input.hintSeconds ?? defaultConfig.hintSeconds,
+    turnSeconds: input.turnSeconds ?? null,
     targetCards: input.targetCards ?? defaultConfig.targetCards,
     startingCards: input.startingCards ?? defaultConfig.startingCards,
     purchaseTiming: input.purchaseTiming ?? defaultConfig.purchaseTiming,
@@ -189,6 +192,7 @@ export function createState(input: CreateGameInput, setup: SimSetup): SimState {
       badge: t.badge,
       tokens: defaultConfig.startingTokens,
       cards: [],
+      stats: { turns: 0, spent: 0 },
     })),
     // Con un guion el orden de mesa también es fijo.
     turn: script.length ? 0 : Math.floor(random() * input.teams.length),
@@ -281,7 +285,7 @@ function pendingRivals(state: SimState): string[] {
 /** Aplica un comando y devuelve el estado nuevo. Lanza RuleError sin tocar nada si no procede. */
 export function apply(previous: SimState, command: Command): SimState {
   const state = structuredClone(previous);
-  const { costs, targetCards, startingCards, purchaseTiming, maxTokens } = configOf(state);
+  const { costs, targetCards, startingCards, purchaseTiming, maxTokens, turnSeconds } = configOf(state);
   const team = (id: string) => {
     const found = state.teams.find((t) => t.id === id);
     if (!found) throw new RuleError('not_allowed', 'Ese equipo no juega esta partida.');
@@ -298,6 +302,7 @@ export function apply(previous: SimState, command: Command): SimState {
     const payer = team(teamId);
     if (payer.tokens < amount) throw new RuleError('insufficient_tokens', `No hay fichas suficientes en ${payer.name}.`);
     payer.tokens -= amount;
+    if (payer.stats) payer.stats.spent += amount;
     state.round?.movements.push({ teamId, amount: -amount, reason });
   };
   const winIfComplete = (teamId: string, via: Exclude<CardSource, 'initial'>) => {
@@ -411,7 +416,9 @@ export function apply(previous: SimState, command: Command): SimState {
       if (!hint?.paid || hint.status === 'failed') break;
       hint.status = 'failed';
       if (!hint.completedOnce) {
-        team(round().teamId).tokens += costs.hint;
+        const payer = team(round().teamId);
+        payer.tokens += costs.hint;
+        if (payer.stats) payer.stats.spent -= costs.hint;
         hint.refunded = true;
         round().movements.push({ teamId: round().teamId, amount: costs.hint, reason: 'hint_refund' });
       }
@@ -471,6 +478,31 @@ export function apply(previous: SimState, command: Command): SimState {
       break;
     }
 
+    case 'TimeOut': {
+      inPhase('placing');
+      const r = round();
+      if (!turnSeconds) throw new RuleError('not_allowed', 'Esta partida se juega sin contador.');
+      if (command.roundId !== r.id) throw new RuleError('not_allowed', 'Ese tiempo era de un turno anterior.');
+      const active = team(r.teamId);
+      const song = songById(r.songId);
+      const line = active.cards.map(toCardView);
+      r.main.status = 'closed';
+      if (r.hint) r.hint.status = r.hint.status === 'failed' ? 'failed' : 'closed';
+      if (active.stats) active.stats.turns += 1;
+      r.result = {
+        card: toCardView({ songId: song.id, source: 'placement' }),
+        validGaps: gapsOf(line).filter((g) => gapIsValid(line, g, song.year)),
+        placementCorrect: false,
+        timedOut: true,
+        awardedTo: null,
+        answer: { submitted: { artist: '', title: '' }, artistCorrect: false, titleCorrect: false, tokenAwarded: false, atTokenCap: false },
+        challenges: [],
+        movements: r.movements,
+      };
+      state.phase = 'result';
+      break;
+    }
+
     case 'Reveal': {
       inPhase('challenging');
       if (pendingRivals(state).length) throw new RuleError('not_allowed', 'Faltan rivales por decidir.');
@@ -494,6 +526,7 @@ export function apply(previous: SimState, command: Command): SimState {
         r.movements.push({ teamId: active.id, amount: 1, reason: 'answer' });
       }
 
+      if (active.stats) active.stats.turns += 1;
       const awardedTo = placementCorrect ? active.id : (winner?.teamId ?? null);
       const source: CardSource = placementCorrect ? 'placement' : 'challenge';
       if (placementCorrect) {
@@ -523,6 +556,7 @@ export function apply(previous: SimState, command: Command): SimState {
       const result = r.result;
       if (!result) throw new RuleError('invalid_phase', 'Todavía no hay solución que juzgar.');
       if (result.purchased) throw new RuleError('not_allowed', 'Una canción comprada no da ficha.');
+      if (result.timedOut) throw new RuleError('not_allowed', 'Sin colocar la carta a tiempo no hay ficha.');
       if (result.answer.tokenAwarded) break;
       const active = team(r.teamId);
       const atTokenCap = active.tokens >= maxTokens;
@@ -542,6 +576,11 @@ export function apply(previous: SimState, command: Command): SimState {
     }
 
     case 'Continue': {
+      if (state.phase === 'finished' && state.round?.result) {
+        // La última solución ya está vista: sin ronda, todas las pantallas enseñan el final.
+        state.round = null;
+        break;
+      }
       inPhase('result');
       state.turn = (state.turn + 1) % state.teams.length;
       state.round = null;

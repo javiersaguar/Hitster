@@ -1,5 +1,6 @@
-import { ArrowRightIcon, CheckCircleIcon, CoinsIcon, HandPalmIcon, ProhibitIcon } from '@phosphor-icons/react';
+import { ArrowRightIcon, CheckCircleIcon, CoinsIcon, HourglassLowIcon, HandPalmIcon, ProhibitIcon } from '@phosphor-icons/react';
 import { useRef, useState } from 'react';
+import { useSolutionMusic } from '../audio/useMusica';
 import { AvisoRespuesta } from '../componentes/AvisoRespuesta';
 import { Confeti } from '../componentes/Confeti';
 import { FichaIcono, Precio, fichas } from '../componentes/Ficha';
@@ -8,6 +9,7 @@ import { Linea } from '../componentes/Linea';
 import { Odometro } from '../componentes/Odometro';
 import { Focos, Rayos } from '../componentes/Rotulo';
 import { Titular } from '../componentes/Titular';
+import { Volumen } from '../componentes/Volumen';
 import { anotarSalida } from '../componentes/Vuelo';
 import { gapLabel, lowerFirst } from '../contrato/huecos';
 import type { GameView, RoundResult, RoundView, TokenMovement } from '../contrato/tipos';
@@ -29,10 +31,11 @@ interface Props {
   round: RoundView;
   result: RoundResult;
   session: GameSession;
-  onFinish: (() => void) | null;
+  /** Era la última carta: al seguir se ve el final. */
+  last: boolean;
 }
 
-export function Resultado({ game, round, result, session, onFinish }: Props) {
+export function Resultado({ game, round, result, session, last }: Props) {
   const nameOf = (id: string) => game.teams.find((t) => t.id === id)!.name;
   const active = game.teams.find((t) => t.id === round.teamId)!;
   const before = active.cards.filter((c) => c.id !== result.card.id);
@@ -41,9 +44,11 @@ export function Resultado({ game, round, result, session, onFinish }: Props) {
   const late = result.challenges.filter((c) => c.correct && !c.won && !result.placementCorrect);
   const purchased = !!result.purchased;
   const tone = result.placementCorrect || purchased ? 'acierto' : winner ? 'desafio' : 'descarte';
-  const Icon = purchased ? CoinsIcon : result.placementCorrect ? CheckCircleIcon : winner ? HandPalmIcon : ProhibitIcon;
+  const timedOut = !!result.timedOut;
+  useSolutionMusic(game.id, card.id, REVEAL_SECONDS);
+  const Icon = timedOut ? HourglassLowIcon : purchased ? CoinsIcon : result.placementCorrect ? CheckCircleIcon : winner ? HandPalmIcon : ProhibitIcon;
   const [awardError, setAwardError] = useState<string | null>(null);
-  const canAward = !purchased && !answer.tokenAwarded && !answer.atTokenCap;
+  const canAward = !purchased && !timedOut && !answer.tokenAwarded && !answer.atTokenCap;
 
   const award = async () => {
     setAwardError(null);
@@ -79,13 +84,15 @@ export function Resultado({ game, round, result, session, onFinish }: Props) {
         <div className="resultado-texto">
           <p className="resultado-marca">
             <Icon weight="fill" aria-hidden />
-            {purchased ? 'Carta comprada' : result.placementCorrect ? 'Acierto' : winner ? 'Gana el HITSTER' : 'Carta descartada'}
+            {timedOut ? 'Se acabó el tiempo' : purchased ? 'Carta comprada' : result.placementCorrect ? 'Acierto' : winner ? 'Gana el HITSTER' : 'Carta descartada'}
           </p>
           <Titular>{winner ? `Carta para ${winner}` : 'Nadie se lleva la carta'}</Titular>
           <p className="entradilla">
             {round.placement
               ? `Es de ${card.year} y estaba puesta ${lowerFirst(gapLabel(before, round.placement.gap))}. ${result.placementCorrect ? 'Encaja.' : 'No encaja.'}`
-              : `Es de ${card.year} y llega ya colocada en la línea.`}
+              : timedOut
+                ? `Es de ${card.year}. El tiempo se acabó antes de poner la carta.`
+                : `Es de ${card.year} y llega ya colocada en la línea.`}
             {late.map((c) => ` El hueco de ${nameOf(c.teamId)} también valía, pero se confirmó después.`)}
           </p>
           {canAward && (
@@ -130,9 +137,10 @@ export function Resultado({ game, round, result, session, onFinish }: Props) {
       <Linea team={active} teams={game.teams} round={round} note={result.awardedTo && !result.placementCorrect && !purchased ? `La carta pasa a la línea de ${winner}` : undefined} />
 
       <footer className="accion">
-        <p>{onFinish ? `${winner}: ${game.config.targetCards} de ${game.config.targetCards} cartas.` : winner ? `Al aceptar, la carta pasa a la línea de ${winner}.` : ''}</p>
-        {onFinish ? (
-          <button type="button" className="boton-principal" onClick={onFinish}>
+        <p>{last ? `${winner}: ${game.config.targetCards} de ${game.config.targetCards} cartas.` : winner ? `Al aceptar, la carta pasa a la línea de ${winner}.` : ''}</p>
+        <Volumen />
+        {last ? (
+          <button type="button" className="boton-principal" disabled={session.busy} onClick={() => void session.send({ type: 'Continue' })}>
             Ver el final
           </button>
         ) : (

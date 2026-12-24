@@ -2,6 +2,7 @@ import type { ClipName } from '../audio/useReproductor';
 import type { PlayerState } from '../audio/reproductor';
 import { MAX_NAME, nameProblem, type TeamSetup } from '../equipos';
 import type { Aim } from '../contrato/cliente';
+import type { ClockView } from '../partida/reloj';
 import { gapsOf, sameGap } from '../contrato/huecos';
 import type { CatalogInfo, Command, CommandEnvelope, CommandResult, CreateGameInput, GameView, PackId } from '../contrato/tipos';
 
@@ -100,7 +101,7 @@ export type ToHost =
   | { t: 'aim'; aim: Aim };
 
 export type ToController =
-  | { t: 'welcome'; game: GameView | null; player: PlayerState; lobby?: LobbyTeam[] | null; aim?: Aim | null; free?: number[] }
+  | { t: 'welcome'; game: GameView | null; player: PlayerState; lobby?: LobbyTeam[] | null; aim?: Aim | null; free?: number[]; clock?: ClockView | null }
   | { t: 'lobby'; teams: LobbyTeam[] | null }
   | { t: 'reply'; id: number; ok: true; value: CallResult }
   | { t: 'reply'; id: number; ok: false; message: string }
@@ -109,16 +110,20 @@ export type ToController =
   | { t: 'aim'; aim: Aim }
   /** Equipos sin móvil, que lleva también este mando. */
   | { t: 'free'; badges: number[] }
+  /** El contador arranca, se para o desaparece. */
+  | { t: 'clock'; clock: ClockView | null }
   | { t: 'refused'; message: string };
 
 /** Lo que solo decide quien lleva el equipo en turno. */
 const ACTIVE_TEAM: readonly Command['type'][] = ['StartGame', 'StartTurn', 'UnlockHint', 'SubmitPlacement', 'ReplaceCard', 'Reveal', 'Continue', 'AwardSpokenAnswer'];
-/** Avisos del reproductor: solo los manda el anfitrión, que es donde suena. */
-const HOST_ONLY: readonly Command['type'][] = ['ReportPlayback', 'ReportHintFailure'];
+/** Avisos del reproductor y del contador: solo los manda el anfitrión, que es donde suena y se cuenta. */
+const HOST_ONLY: readonly Command['type'][] = ['ReportPlayback', 'ReportHintFailure', 'TimeOut'];
 
 /** null si el mando puede enviar ese comando; si no, el motivo para enseñarlo. */
 export function refusal(seat: Seat, command: Command, game: GameView | null, free: readonly number[] = []): string | null {
   if (HOST_ONLY.includes(command.type)) return 'Eso lo decide la pantalla donde suena la canción.';
+  // Acabada la partida ya no hay turno: cualquiera la lleva a la pantalla final.
+  if (command.type === 'Continue' && game?.phase === 'finished') return null;
   const teams = game?.teams ?? [];
   if ('teamId' in command) return leads(seat, command.teamId, teams, free) ? null : 'Ese botón es de otro equipo.';
   if (ACTIVE_TEAM.includes(command.type) && game && !leads(seat, game.activeTeamId, teams, free)) {

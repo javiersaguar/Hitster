@@ -2,7 +2,7 @@ import { ArrowLeftIcon, CheckIcon, PlayIcon, PlusIcon, TrashIcon } from '@phosph
 import { useContext, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import {
   GENRES, DEFAULT_CLIP_SECONDS, DEFAULT_HINT_SECONDS, DEFAULT_STARTING_CARDS, DEFAULT_TARGET_CARDS, MAX_CLIP_SECONDS,
-  MAX_FAME, MAX_STARTING_CARDS, MAX_TARGET_CARDS, MIN_CLIP_SECONDS, MIN_FAME, MIN_STARTING_CARDS, MIN_TARGET_CARDS,
+  MAX_FAME, MAX_STARTING_CARDS, MAX_TARGET_CARDS, MAX_TURN_SECONDS, MIN_CLIP_SECONDS, MIN_FAME, MIN_STARTING_CARDS, MIN_TARGET_CARDS, MIN_TURN_SECONDS,
 } from '@hitster/contracts';
 import { useClient } from '../componentes/Cliente';
 import { deliver } from '../partida/usePartida';
@@ -24,6 +24,8 @@ export interface Setup {
   clipSeconds: number;
   /** Lo que suena la parte icónica al pagarla. Solo en el modo Primeros segundos. */
   hintSeconds: number;
+  /** Segundos para decidir. `null` sin contador. */
+  turnSeconds: number | null;
   /** `null` mientras salgan todos. Vacío si la mesa los ha desmarcado todos. */
   genres: Genre[] | null;
   /** `null` mientras la mesa no acote lo conocidas que son. */
@@ -41,6 +43,7 @@ const initial: Setup = {
   years: null,
   clipSeconds: DEFAULT_CLIP_SECONDS,
   hintSeconds: DEFAULT_HINT_SECONDS,
+  turnSeconds: null,
   genres: null,
   fame: null,
   targetCards: DEFAULT_TARGET_CARDS,
@@ -73,6 +76,16 @@ const purchases: { value: PurchaseTiming; title: string; text: string }[] = [
     text: 'Si el equipo del turno no se la sabe, se queda esa misma canción ya colocada y termina su turno.',
   },
 ];
+
+/** Con lo que arranca el contador al activarlo. */
+const SUGGESTED_TURN_SECONDS = 60;
+const TURN_STEP = 5;
+
+const tiempo = (seconds: number) => {
+  const minutes = Math.floor(seconds / 60);
+  const rest = seconds % 60;
+  return [minutes && `${minutes} min`, rest && `${rest} s`].filter(Boolean).join(' ');
+};
 
 const cartas = (n: number) => `${n} ${n === 1 ? 'carta' : 'cartas'}`;
 
@@ -197,6 +210,7 @@ export function Configuracion({ previous, replacesSavedGame, onStart, backTo, on
         startingCards,
         purchaseTiming: setup.purchaseTiming,
         ...(setup.mode === 'intro' ? { hintSeconds: setup.hintSeconds } : {}),
+        ...(setup.turnSeconds ? { turnSeconds: setup.turnSeconds } : {}),
         ...(setup.years ? { years: setup.years } : {}),
         ...(setup.genres?.length ? { genres: setup.genres } : {}),
         ...(setup.fame ? { fame: setup.fame } : {}),
@@ -355,6 +369,34 @@ export function Configuracion({ previous, replacesSavedGame, onStart, backTo, on
           )}
         </fieldset>
         <fieldset className="config-segundos">
+          <legend>Tiempo por ronda</legend>
+          <label className="interruptor">
+            <input
+              type="checkbox"
+              checked={setup.turnSeconds !== null}
+              onChange={(e) => setSetup((s) => ({ ...s, turnSeconds: e.target.checked ? SUGGESTED_TURN_SECONDS : null }))}
+            />
+            <span>Jugar con contador</span>
+          </label>
+          {setup.turnSeconds !== null && (
+            <Barra
+              id="segundos-turno"
+              label="Para colocar la carta o hacer HITSTER"
+              min={MIN_TURN_SECONDS}
+              max={MAX_TURN_SECONDS}
+              step={TURN_STEP}
+              value={setup.turnSeconds}
+              text={tiempo(setup.turnSeconds)}
+              onChange={(turnSeconds) => setSetup((s) => ({ ...s, turnSeconds }))}
+            />
+          )}
+          <p className="nota">
+            {setup.turnSeconds === null
+              ? 'Sin contador, cada equipo se toma el tiempo que quiera.'
+              : 'Empieza al terminar la canción o al aceptar el HITSTER. Al acabarse, la carta se queda donde esté; si no está puesta, se pierde el turno.'}
+          </p>
+        </fieldset>
+        <fieldset className="config-segundos">
           <legend>Cómo de conocidas</legend>
           <Barra
             id="fama-minimo"
@@ -476,6 +518,7 @@ interface BarraProps {
   label: string;
   min: number;
   max: number;
+  step?: number;
   value: number;
   /** El valor que se lee al lado de la barra. */
   text: string;
@@ -485,7 +528,7 @@ interface BarraProps {
 }
 
 /** Barra de números enteros con su valor al lado. */
-function Barra({ id, label, min, max, value, text, spoken = text, onChange }: BarraProps) {
+function Barra({ id, label, min, max, step = 1, value, text, spoken = text, onChange }: BarraProps) {
   const fill = ((value - min) / (max - min)) * 100;
   return (
     <div className="segundos">
@@ -496,7 +539,7 @@ function Barra({ id, label, min, max, value, text, spoken = text, onChange }: Ba
           type="range"
           min={min}
           max={max}
-          step={1}
+          step={step}
           value={value}
           aria-valuetext={spoken}
           style={{ '--relleno': `${fill}%` } as CSSProperties}

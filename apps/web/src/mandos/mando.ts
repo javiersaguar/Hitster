@@ -2,6 +2,7 @@ import type { ClipName, Player } from '../audio/useReproductor';
 import type { PlayerState } from '../audio/reproductor';
 import type { Aim, GameClient } from '../contrato/cliente';
 import type { CatalogInfo, CommandEnvelope, CommandResult, CreateGameInput, GameView, PackId } from '../contrato/tipos';
+import { ClockStore } from '../partida/reloj';
 import type { Link } from './enlace';
 import type { Call, CallResult, LobbyTeam, PlayerIntent, Seat, ToController, ToHost } from './protocolo';
 
@@ -26,6 +27,8 @@ export class RemoteClient implements GameClient {
   /** Equipos sin móvil, por su dibujo: también los lleva este mando. */
   free: number[];
   private frees = new Set<(badges: number[]) => void>();
+  /** Reflejo del contador de la pantalla. */
+  readonly clock = new ClockStore();
 
   constructor(
     private readonly link: Link,
@@ -37,6 +40,7 @@ export class RemoteClient implements GameClient {
     this.lobby = welcome.lobby ?? null;
     this.lastAim = welcome.aim ?? null;
     this.free = welcome.free ?? [];
+    this.clock.receive(welcome.clock);
     link.onMessage((message) => this.receive(message as ToController));
     link.onClose(() => {
       this.connected = false;
@@ -68,6 +72,8 @@ export class RemoteClient implements GameClient {
     } else if (message.t === 'free') {
       this.free = message.badges;
       for (const listener of this.frees) listener(message.badges);
+    } else if (message.t === 'clock') {
+      this.clock.receive(message.clock);
     } else if (message.t === 'refused') {
       this.onRefused(message.message);
     }
@@ -177,6 +183,10 @@ export class RemoteClient implements GameClient {
 
   /** El mando nunca descarga audio: suena en la pantalla. */
   async clipUrl(): Promise<string> {
+    return '';
+  }
+
+  async songUrl(): Promise<string> {
     return '';
   }
 

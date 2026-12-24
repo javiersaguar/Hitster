@@ -4,6 +4,7 @@ import type { CSSProperties } from 'react';
 import type { GameView } from '../contrato/tipos';
 import { badgeColor } from '../marca';
 import { Cifra } from './Cifra';
+import { Contador } from './Contador';
 import { Fichas } from './Ficha';
 import { Galleta } from './Galleta';
 import { BotonMandos } from './Mandos';
@@ -19,6 +20,7 @@ export function Cabecera({ game, kicker, onExit }: { game: GameView; kicker: str
           <span>{kicker}</span> <b>{active.name}</b>
         </p>
       </div>
+      <Contador teams={game.teams} />
       <ul className="marcador" aria-label="Marcador" data-equipos={game.teams.length}>
         {game.teams.map((team) => (
           <li key={team.id} className={clsx(team.id === active.id && 'es-turno')} style={{ '--equipo': badgeColor(team.badge) } as CSSProperties}>

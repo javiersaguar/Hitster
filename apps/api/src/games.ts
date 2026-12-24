@@ -136,6 +136,12 @@ export async function getClip(pool: Pool, groupId: string, gameId: string, ref: 
   return game ? resolveClip(game, ref) : undefined;
 }
 
+/** La carta está en alguna línea o es la solución que se está viendo. */
+export async function isRevealed(pool: Pool, groupId: string, gameId: string, songId: string): Promise<boolean> {
+  const game = await getGame(pool, groupId, gameId);
+  return !!game && (game.round?.result?.card.id === songId || game.teams.some((team) => team.cards.some((card) => card.songId === songId)));
+}
+
 export async function reportAnswer(
   pool: Pool,
   groupId: string,

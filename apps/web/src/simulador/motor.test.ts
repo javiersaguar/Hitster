@@ -290,3 +290,53 @@ describe('ajustes de la mesa', () => {
     expect(done.round!.result!.purchased).toBe(true);
   });
 });
+
+describe('contador de tiempo', () => {
+  const timed = (turnSeconds?: number) => run(createState(
+    { mode: 'intro', ...(turnSeconds ? { turnSeconds } : {}), teams: [{ name: 'A', badge: 0 }, { name: 'B', badge: 1 }] },
+    { id: 'game', seed: 782 },
+  ), { type: 'StartGame' }, { type: 'StartTurn' });
+  const heard: Command[] = [
+    { type: 'ReportPlayback', clip: 'main', event: 'started' },
+    { type: 'ReportPlayback', clip: 'main', event: 'completed' },
+  ];
+
+  it('sin colocar la carta se pierde el turno, se ve la canción y nadie se la lleva', () => {
+    const game = run(timed(30), ...heard);
+    const roundId = game.round!.id;
+    const out = run(game, { type: 'TimeOut', roundId });
+    const shown = toView(out);
+    expect(shown.config.turnSeconds).toBe(30);
+    expect(shown.phase).toBe('result');
+    expect(shown.round!.result).toMatchObject({ timedOut: true, awardedTo: null, placementCorrect: false, challenges: [] });
+    expect(shown.round!.result!.validGaps.length).toBeGreaterThan(0);
+    expect(shown.teams.every((team) => team.cards.length === 1 && team.tokens === 2)).toBe(true);
+    expect(shown.teams[out.turn]!.stats).toEqual({ turns: 1, spent: 0 });
+    expect(() => run(out, { type: 'AwardSpokenAnswer' })).toThrow('no hay ficha');
+    expect(run(out, { type: 'Continue' }).turn).not.toBe(out.turn);
+  });
+
+  it('no vale sin contador, antes de oír la canción ni con el tiempo de otro turno', () => {
+    const free = run(timed(), ...heard);
+    expect(toView(free).config.turnSeconds).toBeNull();
+    expect(() => run(free, { type: 'TimeOut', roundId: free.round!.id })).toThrow('sin contador');
+    const early = timed(30);
+    expect(() => run(early, { type: 'TimeOut', roundId: early.round!.id })).toThrow();
+    expect(() => run(run(early, ...heard), { type: 'TimeOut', roundId: 'otra' })).toThrow('turno anterior');
+  });
+
+  it('apunta las fichas gastadas y descuenta la pista que falla', () => {
+    const paid = run(timed(30), ...heard, { type: 'UnlockHint' });
+    const spent = (state: typeof paid) => toView(state).teams[paid.turn]!.stats!.spent;
+    expect(spent(paid)).toBe(1);
+    expect(spent(run(paid, { type: 'ReportHintFailure', reason: 'prueba' }))).toBe(0);
+  });
+
+  it('al aceptar la última carta se pasa al final sin tocar el resultado', () => {
+    const game = run(timed(30), ...heard);
+    const done = { ...run(game, { type: 'TimeOut', roundId: game.round!.id }), phase: 'finished' as const, outcome: { kind: 'winner' as const, teamId: game.teams[0]!.id, via: 'placement' as const } };
+    const final = toView(run(done, { type: 'Continue' }));
+    expect(final).toMatchObject({ phase: 'finished', round: null, outcome: done.outcome });
+    expect(() => run(run(done, { type: 'Continue' }), { type: 'Continue' })).toThrow();
+  });
+});

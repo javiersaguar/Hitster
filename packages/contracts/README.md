@@ -12,6 +12,7 @@ La cookie `hitster_group` se establece en la primera creación. Para que el nave
 | Consultar partida | `GET /games/:id` | `GameView`. `404` con respuesta vacía si no pertenece al grupo. |
 | Aplicar acción | `POST /games/:id/commands` con `CommandEnvelope` | `CommandResult` con la versión vigente. |
 | Escuchar clip | `GET /games/:id/audio/:ref` | Audio WAV o MP3. Admite rangos de bytes. |
+| Escuchar una carta a la vista | `GET /games/:id/cards/:songId/audio` | Parte icónica de una carta de cualquier línea o de la solución que se está viendo. `404` si aún no se ha revelado. |
 | Avisar sobre una respuesta | `POST /games/:id/answer-reports` con `{ roundId, field }` | `CommandResult` sin cambiar de versión. `field` es `artist` o `title`. Sin respuesta escrita se toma como dicha en voz alta. |
 | Crear otro grupo habitual | `POST /groups` | `{ ok: true }` y nueva cookie. Las partidas anteriores quedan en el grupo previo. |
 
@@ -50,6 +51,8 @@ La cookie `hitster_group` se establece en la primera creación. Para que el nave
 
 Con `fame: { from, to }` (enteros de 0 a 10) solo se juega con canciones cuyo índice de conocida en España caiga en ese tramo, ambos extremos incluidos. Sin el campo, o con `null`, entran todas, también las que no tienen índice. `GET /catalog` devuelve en `byFame` cuántas familias hay por índice, género y año.
 
+Con `turnSeconds` (entero de 20 a 120) la partida lleva contador. El tiempo lo cuenta la pantalla que tiene la partida, no el servidor: empieza al terminar la canción (`placing`) o cuando un rival acepta el HITSTER, y se para mientras suena. A cero envía `SubmitPlacement` o `Challenge` con el hueco señalado. Si no hay hueco, envía `TimeOut` con el `roundId`, o `PassChallenge` en un HITSTER.
+
 El equipo activo se sortea. La versión inicial es 1. Para reproducir la primera ronda, crear la partida, ejecutar `StartGame` y `StartTurn`, leer `round.main.ref` y servir la URL de audio.
 
 ## Recuperación y errores
@@ -59,6 +62,9 @@ El equipo activo se sortea. La versión inicial es 1. Para reproducir la primera
 - La pista aparece en `round.hint` en modo `intro`. Antes de cobrar se comprueba que existe el archivo. Tras dos fallos, el cliente puede enviar `ReportHintFailure`. `ReplaceCard` reemplaza un clip principal que falla en `listening`.
 - `pendingRivals` contiene los rivales que aún pueden decidir. `Reveal` se acepta cuando la lista queda vacía. La vista incluye `round.result` con el año, los huecos válidos, el resultado de cada desafío y los movimientos de fichas.
 - Tras revelar, `AwardSpokenAnswer` suma 1 ficha al equipo del turno si artista y título se dijeron bien. Un segundo envío no vuelve a sumar y el saldo no pasa de 5.
+- `TimeOut` pasa a `result` con `timedOut: true`: nadie se lleva la carta, no hay desafíos ni ficha por artista y título.
+- `Continue` acepta la solución. Si era la última carta, la partida sigue en `finished` y `round` pasa a `null`: es la señal para enseñar la pantalla final en todos los dispositivos.
+- `TeamView.stats` lleva los turnos resueltos y las fichas gastadas para el resumen final. Las partidas anteriores a este campo no lo traen.
 - `CardView.cover` trae la miniatura cuando el catálogo la tiene. La carta oculta no aparece en la vista.
 - Una familia cuenta en el historial del grupo al repartirla, al comprarla o al oír el primer clip del turno. La repetición y la pista extra no añaden otra exposición.
 - Las escrituras devuelven `400` para configuración inválida, `404` para partida ajena o ausente, `409` para conflicto de versión y `422` para una acción rechazada por reglas. En respuestas de partida, el cliente debe leer `CommandResult` también en esos estados.

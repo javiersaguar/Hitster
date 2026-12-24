@@ -8,6 +8,7 @@ import { HttpClient } from './api/cliente';
 import { App } from './App';
 import type { GameClient } from './contrato/cliente';
 import { HostContext } from './componentes/Mandos';
+import { music } from './audio/musica';
 import { Host, SharedClient } from './mandos/anfitrion';
 import { CONTROLLER_KEY, Mando, savedController } from './pantallas/Mando';
 import { installedPack, PACK_KEYS, packAudio, packSongs } from './paquete/almacen';
@@ -21,6 +22,7 @@ import './estilos/pantallas.css';
 import './estilos/portada.css';
 import './estilos/espectaculo.css';
 import './estilos/movil.css';
+import './estilos/final.css';
 
 const api = import.meta.env.VITE_HITSTER_API === '1';
 
@@ -65,6 +67,7 @@ if (room) {
   }
   // Esta pantalla es el anfitrión: tiene la partida y el sonido, y acepta mandos.
   const shared = new SharedClient(client);
+  music.prepare();
   root.render(
     <StrictMode>
       <HostContext.Provider value={new Host(shared)}>

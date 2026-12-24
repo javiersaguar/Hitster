@@ -3,7 +3,7 @@ import type { GameClient } from '../contrato/cliente';
 import type { CatalogInfo, CommandEnvelope, CommandResult, CreateGameInput, GameView, PackId } from '../contrato/tipos';
 import type { AudioMode } from '../contrato/tipos';
 import { catalogSongs, songById, type CatalogSong } from './catalogo';
-import { apply, clipMsOf, clipRef, createState, RuleError, toView, type SimState } from './motor';
+import { apply, CLIP_MS, clipMsOf, clipRef, createState, RuleError, toView, type SimState } from './motor';
 import { defaultOptions, readOptions, writeOptions } from './opciones';
 import { renderClip, renderSoundCheck } from './sintetizador';
 
@@ -146,6 +146,19 @@ export class SimulatedClient implements GameClient {
     if (!url) {
       url = (this.audio ?? synthesized(clipMsOf(state, clip)))(songById(round.songId), kind);
       this.clips.set(ref, url);
+    }
+    return url;
+  }
+
+  async songUrl(gameId: string, songId: string): Promise<string> {
+    const state = this.load(gameId);
+    const view = state && toView(state);
+    const shown = view && [...view.teams.flatMap((team) => team.cards), ...(view.round?.result ? [view.round.result.card] : [])];
+    if (!shown?.some((card) => card.id === songId)) throw new Error('Esa canción todavía no se ha revelado.');
+    let url = this.clips.get(songId);
+    if (!url) {
+      url = (this.audio ?? synthesized(CLIP_MS))(songById(songId), 'iconic');
+      this.clips.set(songId, url);
     }
     return url;
   }

@@ -3,6 +3,8 @@ import type { Aim, GameClient } from '../contrato/cliente';
 import type { CatalogInfo, CommandEnvelope, CommandResult, CreateGameInput, GameView, PackId } from '../contrato/tipos';
 import { listen, newRoom, type Link, type Listener } from './enlace';
 import type { TeamSetup } from '../equipos';
+import { Clock, toMessage, type ClockSource } from '../partida/reloj';
+import { deliver, newId } from '../partida/usePartida';
 import { acceptAim, freeName, freeTeams, lobbyId, playerRefusal, refusal, rename, seatBadge, type Call, type CallResult, type LobbyTeam, type Seat, type ToController, type ToHost } from './protocolo';
 
 /**
@@ -46,6 +48,8 @@ export class SharedClient implements GameClient {
   tellAim: (aim: Aim) => void = () => undefined;
 
   aimed = () => this.lastAim;
+  /** Lo pone el anfitrión. */
+  clock?: ClockSource;
 
   aim(aim: Aim): void {
     this.lastAim = aim;
@@ -91,6 +95,10 @@ export class SharedClient implements GameClient {
 
   clipUrl(gameId: string, clipRef: string): Promise<string> {
     return this.inner.clipUrl(gameId, clipRef);
+  }
+
+  songUrl(gameId: string, songId: string): Promise<string> {
+    return this.inner.songUrl(gameId, songId);
   }
 
   soundCheckUrl(): Promise<string> {
@@ -159,14 +167,36 @@ export class Host {
   /** Equipos cuyo móvil se ha ido a media partida, por su dibujo. Se les espera un rato. */
   private held = new Map<number, ReturnType<typeof setTimeout>>();
 
+  /** El contador de la mesa. La partida lo pone en marcha mientras se ve en esta pantalla. */
+  readonly clock: Clock;
+
   constructor(private readonly client: SharedClient) {
+    const player = currentPlayer();
+    this.clock = new Clock({
+      game: () => client.current,
+      aim: client.aimed,
+      sounding: () => player.getState().status === 'playing',
+      send: async (command) => {
+        const { current } = client;
+        if (!current) return false;
+        return (await deliver(client, current.id, { commandId: newId(), expectedVersion: current.version, command })).ok;
+      },
+    });
+    client.clock = this.clock;
+    this.clock.subscribe(() => this.broadcast({ t: 'clock', clock: toMessage(this.clock.getState()) }));
     client.watch((game) => {
       this.broadcast({ t: 'game', game });
       this.share();
+      this.clock.update();
     });
-    client.tellAim = (aim) => this.spread(aim);
-    const player = currentPlayer();
-    player.subscribe(() => this.broadcast({ t: 'player', state: player.getState() }));
+    client.tellAim = (aim) => {
+      this.spread(aim);
+      this.clock.update();
+    };
+    player.subscribe(() => {
+      this.broadcast({ t: 'player', state: player.getState() });
+      this.clock.update();
+    });
   }
 
   subscribe = (listener: () => void) => {
@@ -288,7 +318,7 @@ export class Host {
       this.sync();
     });
     link.onMessage((message) => void this.receive(link, controller, message as ToHost));
-    link.send({ t: 'welcome', game: this.client.current, player: currentPlayer().getState(), lobby: this.state.lobby, aim: this.client.aimed(), free: this.state.free } satisfies ToController);
+    link.send({ t: 'welcome', game: this.client.current, player: currentPlayer().getState(), lobby: this.state.lobby, aim: this.client.aimed(), free: this.state.free, clock: toMessage(this.clock.getState()) } satisfies ToController);
   }
 
   private async receive(link: Link, controller: Controller, message: ToHost): Promise<void> {
@@ -314,7 +344,8 @@ export class Host {
       const aim = acceptAim(controller.seat, message.aim, this.client.current, this.state.free);
       if (!aim) return;
       this.client.showAim(aim);
-      return this.spread(aim, link);
+      this.spread(aim, link);
+      return this.clock.update();
     }
     if (message.t === 'player') {
       const why = playerRefusal(controller.seat, message.intent, this.client.current, this.state.free);

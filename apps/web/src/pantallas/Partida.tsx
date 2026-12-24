@@ -1,5 +1,7 @@
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useContext, useEffect, type CSSProperties, type ReactNode } from 'react';
 import { Cabecera } from '../componentes/Cabecera';
+import { BordeUrgente } from '../componentes/Contador';
+import { HostContext } from '../componentes/Mandos';
 import { Telon } from '../componentes/Telon';
 import { useClient } from '../componentes/Cliente';
 import { usePaleta } from '../componentes/Paquetes';
@@ -23,7 +25,9 @@ interface Props {
 export function Partida({ gameId, onExit, onRematch }: Props) {
   const session = useGame(useClient(), gameId);
   const { game, missing, error, retry } = session;
-  const [sawLastRound, setSawLastRound] = useState(false);
+  // El contador corre en la pantalla que tiene la partida, mientras se está viendo.
+  const host = useContext(HostContext);
+  useEffect(() => host?.clock.start(gameId), [host, gameId]);
   usePaleta(game ? (game.config.pack ?? null) : undefined);
 
   if (missing) {
@@ -41,11 +45,12 @@ export function Partida({ gameId, onExit, onRematch }: Props) {
 
   const { round, phase } = game;
   const result = round?.result ?? null;
-  if (phase === 'finished' && (!result || sawLastRound)) return <Final game={game} onRematch={() => onRematch(game)} onExit={onExit} />;
+  if (phase === 'finished' && !result) return <Final game={game} onRematch={() => onRematch(game)} onExit={onExit} />;
 
   const active = game.teams.find((t) => t.id === game.activeTeamId)!;
   return (
     <main className="mesa" data-fase={phase} data-solucion={!!result || undefined} style={{ '--equipo': badgeColor(active.badge) } as CSSProperties}>
+      <BordeUrgente />
       <Telon roundId={phase === 'between_turns' ? null : (round?.id ?? null)} team={active} />
       <Cabecera game={game} kicker={phase === 'between_turns' ? 'Siguiente' : 'Turno de'} onExit={onExit} />
       {error && (
@@ -60,7 +65,7 @@ export function Partida({ gameId, onExit, onRematch }: Props) {
       {round && (phase === 'listening' || phase === 'placing') && <Ronda key={round.id} game={game} round={round} session={session} />}
       {round && phase === 'challenging' && <Desafio game={game} round={round} session={session} />}
       {round && result && (
-        <Resultado game={game} round={round} result={result} session={session} onFinish={phase === 'finished' ? () => setSawLastRound(true) : null} />
+        <Resultado game={game} round={round} result={result} session={session} last={phase === 'finished'} />
       )}
     </main>
   );

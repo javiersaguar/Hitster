@@ -13,6 +13,12 @@ export function Reglas({ trigger }: { trigger: ReactElement }) {
           <li>Se revela el año, el título y el artista. Si acertasteis, la carta es vuestra.</li>
         </ol>
         <p>Si el año coincide con el de una carta de la línea, valen los dos lados.</p>
+        <h3>El contador</h3>
+        <p>
+          Es opcional: al preparar la mesa elegís entre 20 segundos y 2 minutos. Cuenta desde que termina la canción o desde que un
+          rival acepta el HITSTER, y se para mientras suena. Al llegar a cero, la carta se queda donde esté puesta. Si no está puesta, el equipo pierde
+          el turno; en un HITSTER, cuenta como un no y no gasta ficha.
+        </p>
         <h3>Las fichas</h3>
         <dl>
           <div><dt>Comprar una carta</dt><dd>2 fichas. Al preparar la mesa elegís si se compra una del mazo antes de cada turno o la canción que está sonando</dd></div>

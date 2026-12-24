@@ -40,6 +40,15 @@ export interface TeamView {
   tokens: number;
   /** Línea temporal, de la más antigua a la más reciente. */
   cards: CardView[];
+  /** Para el resumen final. Las partidas guardadas de antes no lo traen. */
+  stats?: TeamStats;
+}
+
+export interface TeamStats {
+  /** Turnos propios resueltos, sin contar los que acabaron comprando la canción. */
+  turns: number;
+  /** Fichas gastadas, descontando las devueltas. */
+  spent: number;
 }
 
 /**
@@ -85,6 +94,8 @@ export interface RoundResult {
   placementCorrect: boolean;
   /** El equipo del turno compró la canción: no hubo colocación ni desafíos. */
   purchased?: boolean;
+  /** Se acabó el tiempo sin colocar la carta: no hubo colocación ni desafíos. */
+  timedOut?: boolean;
   /** `null` cuando nadie acertó y la carta se descarta. */
   awardedTo: string | null;
   answer: {
@@ -108,7 +119,7 @@ export interface RoundView {
   hint: (ClipView & { refunded: boolean }) | null;
   /** Cuántas canciones se han cambiado en este turno por fallo de audio. */
   replacements: number;
-  /** `null` hasta confirmar, y también en el resultado de una canción comprada. */
+  /** `null` hasta confirmar, y también en el resultado de una canción comprada o sin tiempo. */
   placement: { gap: GapRef } | null;
   challenges: ChallengeView[];
   passes: string[];
@@ -156,6 +167,10 @@ export const DEFAULT_CLIP_SECONDS = 10;
 /** Lo que suena la parte icónica al pagarla en el modo Primeros segundos. */
 export const DEFAULT_HINT_SECONDS = 10;
 
+/** Segundos para colocar la carta, o para hacer HITSTER, si la mesa pone contador. */
+export const MIN_TURN_SECONDS = 20;
+export const MAX_TURN_SECONDS = 120;
+
 /** Cartas para ganar, contando las de salida. */
 export const MIN_TARGET_CARDS = 3;
 export const MAX_TARGET_CARDS = 20;
@@ -183,6 +198,8 @@ export interface GameConfig {
   clipSeconds: number;
   /** Segundos de la parte icónica que se compra en el modo Primeros segundos. */
   hintSeconds: number;
+  /** Tiempo para decidir desde que acaba la canción o se acepta el HITSTER. `null` sin contador. */
+  turnSeconds: number | null;
   /** `null` cuando salen todos, también las canciones sin género asignado. */
   genres: Genre[] | null;
   /** `null` cuando salen todas, también las canciones sin índice. */
@@ -224,7 +241,10 @@ export type Command =
   | { type: 'SubmitPlacement'; gap: GapRef; answer: Answer }
   | { type: 'Challenge'; teamId: string; gap: GapRef }
   | { type: 'PassChallenge'; teamId: string }
+  /** Se acabó el tiempo y el equipo del turno no había puesto la carta en ningún hueco. */
+  | { type: 'TimeOut'; roundId: string }
   | { type: 'Reveal' }
+  /** Acepta la solución. En la última carta pasa a la pantalla final en todos los dispositivos. */
   | { type: 'Continue' }
   /** Ficha por artista y título dichos en voz alta, tras revelar. */
   | { type: 'AwardSpokenAnswer' };
@@ -270,6 +290,8 @@ export interface CreateGameInput {
   clipSeconds?: number;
   /** Por defecto, `DEFAULT_HINT_SECONDS`. Solo cuenta en el modo `intro`. */
   hintSeconds?: number;
+  /** Sin valor, se juega sin contador. */
+  turnSeconds?: number;
   /** Sin géneros, salen todos. */
   genres?: Genre[];
   /** Sin tramo, salen canciones más y menos conocidas. */

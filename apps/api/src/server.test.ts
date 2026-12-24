@@ -128,6 +128,9 @@ describe.skipIf(!url)('API con PostgreSQL', () => {
       answer: { artist: 'posible artista', title: 'posible título' },
     });
     expect((await app.inject({ url: clip, headers })).statusCode).toBe(404);
+    const hidden = (await pool.query("SELECT state->'round'->>'songId' AS id FROM games WHERE id = $1", [game.id])).rows[0].id as string;
+    const iconic = `${gamePath}/cards/${hidden}/audio`;
+    expect((await app.inject({ url: iconic, headers })).statusCode).toBe(404);
     expect(game.round?.result).toBeNull();
     expect(JSON.stringify(game)).not.toContain('posible artista');
     const [rival1, rival2] = game.round!.pendingRivals;
@@ -136,6 +139,9 @@ describe.skipIf(!url)('API con PostgreSQL', () => {
     await commit({ type: 'Reveal' });
     expect(game.round?.result?.card.year).toBeGreaterThanOrEqual(1950);
     expect(game.round?.result?.challenges).toHaveLength(1);
+    // Revelada, la parte icónica suena para este grupo y para nadie más.
+    expect((await app.inject({ url: iconic, headers })).statusCode).toBe(200);
+    expect((await app.inject(iconic)).statusCode).toBe(404);
 
     const report = { method: 'POST' as const, url: `${gamePath}/answer-reports`, headers, payload: { roundId: game.round!.id, field: 'title' } };
     expect((await app.inject(report)).statusCode).toBe(200);

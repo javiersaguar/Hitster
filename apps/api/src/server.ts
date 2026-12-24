@@ -5,7 +5,7 @@ import type { Pool } from 'pg';
 import { commandEnvelopeSchema, createGameSchema, PACKS, reportAnswerSchema, type CommandResult } from '@hitster/contracts';
 import { audioExists, sendAudio, sendCover } from './audio.ts';
 import { currentClip } from './catalog.ts';
-import { catalogInfo, createGame, getClip, getView, rejected, reportAnswer, sendCommand } from './games.ts';
+import { catalogInfo, createGame, getClip, isRevealed, getView, rejected, reportAnswer, sendCommand } from './games.ts';
 
 const sessionCookie = 'hitster_group';
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
@@ -106,6 +106,15 @@ export async function buildServer(pool: Pool, directory: string, logger = false)
     if (!group || !uuid.test(id)) return reply.code(404).send();
     const clip = await getClip(pool, group, id, ref);
     const file = clip && await currentClip(pool, clip.songId, clip.kind);
+    return file ? sendAudio(reply, directory, file, request.headers.range) : reply.code(404).send();
+  });
+
+  // Parte icónica de una carta ya revelada: suena en la solución y en la pantalla final.
+  app.get<{ Params: { id: string; songId: string } }>('/games/:id/cards/:songId/audio', async (request, reply) => {
+    const group = groupOf(request);
+    const { id, songId } = request.params;
+    if (!group || !uuid.test(id) || !await isRevealed(pool, group, id, songId)) return reply.code(404).send();
+    const file = await currentClip(pool, songId, 'iconic');
     return file ? sendAudio(reply, directory, file, request.headers.range) : reply.code(404).send();
   });
 

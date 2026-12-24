@@ -746,88 +746,6 @@
   outline-offset: 2px;
 }
 
-/* ---------- Victoria ---------- */
-
-.final {
-  isolation: isolate;
-  gap: clamp(1rem, 3vh, 2rem);
-}
-.final > .fuegos {
-  position: fixed;
-  z-index: -1;
-}
-.final-placa,
-.final[data-ganador='true'] .final-placa {
-  justify-content: center;
-  gap: 1rem clamp(2rem, 6vw, 6rem);
-  padding-block: clamp(2.5rem, 9vh, 6rem) clamp(1rem, 4vh, 3rem);
-  background: none;
-  color: var(--crema);
-}
-.final-escudo {
-  position: relative;
-  isolation: isolate;
-  display: grid;
-  width: clamp(8rem, 30vh, 17rem);
-  aspect-ratio: 1;
-}
-.final-escudo .rayos {
-  inset: -26%;
-  border-radius: 50%;
-  --rayo: var(--violeta);
-  --entre-rayos: var(--sol);
-}
-.final-placa .final-escudo .galleta {
-  position: relative;
-  width: 100%;
-  outline: 0.4rem solid var(--tinta);
-}
-.final-corona {
-  position: absolute;
-  top: -31%;
-  left: 50%;
-  width: 52%;
-  height: auto;
-  margin-left: -26%;
-  color: var(--sol);
-  stroke: var(--tinta);
-  stroke-width: 9px;
-  paint-order: stroke;
-}
-.final-titulo .titular {
-  display: grid;
-  justify-items: start;
-  gap: 0.6rem;
-}
-.final-titulo .cinta {
-  background: var(--violeta);
-  color: var(--tinta);
-  font-size: clamp(1.2rem, 1rem + 1.2vw, 2rem);
-  letter-spacing: 0;
-}
-.final-titulo .rotulo {
-  max-width: 62vw;
-  font-size: min(8rem, 58vw / (var(--letras) * 0.76));
-  letter-spacing: 0;
-}
-.final-titulo .rotulo-palabra > span > span {
-  color: var(--sol);
-}
-.final-titulo .rotulo-palabra > span:nth-child(4n + 2) > span { color: var(--cielo); }
-.final-titulo .rotulo-palabra > span:nth-child(4n + 3) > span { color: var(--lima-fondo); }
-.final-titulo .rotulo-palabra > span:nth-child(4n) > span { color: var(--crema); }
-.final-cartas {
-  gap: 0.6rem;
-}
-.final-cartas li:nth-child(odd) { transform: rotate(-2deg); }
-.final-cartas li:nth-child(even) { transform: rotate(1.6deg) translateY(0.35rem); }
-.final .entre-lineas {
-  color: var(--tinta);
-}
-.final .accion {
-  color: var(--tinta);
-}
-
 /* ---------- Configuración ---------- */
 
 .configuracion > header {
@@ -1372,26 +1290,6 @@
   }
   .resultado-dorso {
     font-size: 5rem;
-  }
-
-  .final-placa,
-  .final[data-ganador='true'] .final-placa {
-    flex-direction: column;
-    padding-block: 4.5rem 0.5rem;
-    text-align: center;
-  }
-  .final-placa .final-escudo {
-    width: 8.5rem;
-  }
-  .final-titulo .titular {
-    justify-items: center;
-  }
-  .final-titulo .rotulo {
-    max-width: none;
-    font-size: min(5rem, 84vw / (var(--letras) * 0.78));
-  }
-  .final-cartas li:nth-child(n) {
-    transform: none;
   }
 }
 
