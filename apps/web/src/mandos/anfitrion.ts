@@ -19,7 +19,8 @@ export class SharedClient implements GameClient {
   constructor(private readonly inner: GameClient) {}
 
   private seen(game: GameView | null): void {
-    if (!game) return;
+    // Sin repartir todavía no hay nada que enseñar: nadie deja la pantalla en la que está.
+    if (!game || game.phase === 'setup') return;
     if (this.current?.id === game.id && game.version < this.current.version) return;
     const changed = this.current?.id !== game.id || this.current.version !== game.version;
     this.current = game;
@@ -67,10 +68,8 @@ export class SharedClient implements GameClient {
     return () => void this.aims.delete(listener);
   }
 
-  async createGame(input: CreateGameInput): Promise<CommandResult> {
-    const result = this.result(await this.inner.createGame(input));
-    if (result.ok && result.game) for (const listener of this.started) listener(result.game.id);
-    return result;
+  createGame(input: CreateGameInput): Promise<CommandResult> {
+    return this.inner.createGame(input);
   }
 
   catalog(pack?: PackId | null): Promise<CatalogInfo> {
@@ -90,7 +89,10 @@ export class SharedClient implements GameClient {
   }
 
   async send(gameId: string, envelope: CommandEnvelope): Promise<CommandResult> {
-    return this.result(await this.inner.send(gameId, envelope));
+    const result = this.result(await this.inner.send(gameId, envelope));
+    // La partida empieza para todos cuando ya se han repartido las cartas.
+    if (result.ok && envelope.command.type === 'StartGame') for (const listener of this.started) listener(gameId);
+    return result;
   }
 
   clipUrl(gameId: string, clipRef: string): Promise<string> {
@@ -225,7 +227,7 @@ export class Host {
     if (!teams && !this.teams) return;
     // Otra sala: nadie espera a los móviles de la partida anterior.
     if (!this.teams) for (const badge of [...this.held.keys()]) this.release(badge);
-    this.teams = teams && teams.map(({ name, badge }) => ({ name, badge }));
+    this.teams = teams && teams.map(({ name, badge, headStart }) => ({ name, badge, ...(headStart && { headStart }) }));
     for (const controller of this.links.values()) {
       // Al que se le quita el equipo le toca elegir otra vez.
       if (!this.available(controller.seat)) controller.seated = false;

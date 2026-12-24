@@ -340,3 +340,50 @@ describe('contador de tiempo', () => {
     expect(() => run(run(done, { type: 'Continue' }), { type: 'Continue' })).toThrow();
   });
 });
+
+describe('ventaja y pista del año', () => {
+  const table = (extra: object, headStart?: number) => run(createState(
+    { mode: 'iconic', ...extra, teams: [{ name: 'A', badge: 0 }, { name: 'B', badge: 1, ...(headStart ? { headStart } : {}) }] },
+    { id: 'game', seed: 782 },
+  ), { type: 'StartGame' });
+  const heard: Command[] = [
+    { type: 'StartTurn' },
+    { type: 'ReportPlayback', clip: 'main', event: 'started' },
+    { type: 'ReportPlayback', clip: 'main', event: 'completed' },
+  ];
+
+  it('reparte de más solo al equipo con ventaja, en orden y sin repetir cartas', () => {
+    const { teams } = toView(table({ startingCards: 2 }, 3));
+    expect(teams.map((team) => team.cards.length)).toEqual([2, 5]);
+    expect(teams.map((team) => team.headStart)).toEqual([undefined, 3]);
+    const years = teams[1]!.cards.map((card) => card.year);
+    expect(years).toEqual([...years].sort((a, b) => a - b));
+    expect(new Set(teams.flatMap((team) => team.cards.map((card) => card.id))).size).toBe(7);
+  });
+
+  it('la ventaja no puede dar la partida ganada', () => {
+    expect(() => table({ targetCards: 4, startingCards: 1 }, 3)).toThrow('ya tendría las cartas');
+    expect(toView(table({ targetCards: 4, startingCards: 1 }, 2)).phase).toBe('between_turns');
+  });
+
+  it('la pista cuesta una ficha, sale una vez por turno y se va con él', () => {
+    const game = run(table({ clues: true }), ...heard);
+    expect(toView(game).round!.clue).toBeNull();
+    const paid = run(game, { type: 'UnlockClue' });
+    const { round, teams } = toView(paid);
+    expect(round!.clue).toBeTruthy();
+    expect(teams[paid.turn]!.tokens).toBe(1);
+    expect(teams[paid.turn]!.stats!.spent).toBe(1);
+    expect(round!.clue).toBe(toView(run(paid, { type: 'UnlockClue' })).round!.clue);
+    expect(toView(run(paid, { type: 'UnlockClue' })).teams[paid.turn]!.tokens).toBe(1);
+    expect(paid.usedClues).toHaveLength(1);
+  });
+
+  it('no hay pista si no se ha elegido, sin oír la canción o sin fichas', () => {
+    expect(() => run(table({}), ...heard, { type: 'UnlockClue' })).toThrow('sin pistas');
+    expect(() => run(table({ clues: true }), { type: 'StartTurn' }, { type: 'UnlockClue' })).toThrow('ya no toca');
+    const game = run(table({ clues: true }), ...heard);
+    const poor = { ...game, teams: game.teams.map((team) => ({ ...team, tokens: 0 })) };
+    expect(() => run(poor, { type: 'UnlockClue' })).toThrow('fichas suficientes');
+  });
+});

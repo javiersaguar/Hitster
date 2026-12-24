@@ -42,6 +42,21 @@ export function Partida({ gameId, onExit, onRematch }: Props) {
     );
   }
   if (!game) return <main className="vacio" aria-busy="true" />;
+  if (game.phase === 'setup') {
+    // Se cortó justo antes de repartir.
+    return (
+      <main className="vacio">
+        <h1>Falta repartir las cartas</h1>
+        {error && <p role="alert">{error.message}</p>}
+        <button type="button" className="boton-principal" disabled={session.busy} onClick={() => void session.send({ type: 'StartGame' })}>
+          Repartir
+        </button>
+        <button type="button" className="boton-plano" onClick={onExit}>
+          Volver al inicio
+        </button>
+      </main>
+    );
+  }
 
   const { round, phase } = game;
   const result = round?.result ?? null;

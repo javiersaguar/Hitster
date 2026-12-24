@@ -2,7 +2,7 @@
  * Motor de reglas del simulador. Es provisional: el definitivo es packages/game.
  * Sigue PLAN.md 2 para poder enseñar cada pantalla con consecuencias reales.
  */
-import { DEFAULT_STARTING_CARDS, DEFAULT_TARGET_CARDS, inPack } from '@hitster/contracts';
+import { DEFAULT_STARTING_CARDS, DEFAULT_TARGET_CARDS, inPack, pickClue } from '@hitster/contracts';
 import { gapsOf, sameGap } from '../contrato/huecos';
 import type {
   Answer,
@@ -68,6 +68,8 @@ interface Round {
   placement: { gap: GapRef; answer: Answer } | null;
   challenges: { teamId: string; gap: GapRef; order: number }[];
   passes: string[];
+  /** Las partidas guardadas de antes no la traen. */
+  clue?: string | null;
   movements: TokenMovement[];
   result: RoundResult | null;
 }
@@ -81,7 +83,7 @@ export interface SimState {
   clipMs: number;
   /** Duración de la parte icónica comprada. Las partidas antiguas no la traen. */
   hintMs?: number;
-  teams: { id: string; name: string; badge: number; tokens: number; cards: Card[]; stats?: TeamStats }[];
+  teams: { id: string; name: string; badge: number; tokens: number; cards: Card[]; headStart?: number; stats?: TeamStats }[];
   turn: number;
   deck: string[];
   purchasedThisWindow: string[];
@@ -89,6 +91,9 @@ export interface SimState {
   roundCount: number;
   round: Round | null;
   outcome: Outcome | null;
+  /** Pistas del año ya vistas, de la más antigua a la más reciente. */
+  usedClues?: string[];
+  clueSeed?: number;
   /** Comandos ya aplicados, para que un reintento no cobre dos veces. */
   applied: string[];
 }
@@ -113,13 +118,18 @@ const defaultConfig: GameConfig = {
   clipSeconds: CLIP_MS / 1_000,
   hintSeconds: CLIP_MS / 1_000,
   turnSeconds: null,
+  clues: false,
   startingTokens: 2,
   maxTokens: 5,
-  costs: { purchase: 2, challenge: 1, hint: 1 },
+  costs: { purchase: 2, challenge: 1, hint: 1, clue: 1 },
 };
 
 /** Las partidas guardadas antes de estos ajustes no los traen. */
-const configOf = (state: Pick<SimState, 'config'>): GameConfig => ({ ...defaultConfig, ...state.config });
+const configOf = (state: Pick<SimState, 'config'>): GameConfig => ({
+  ...defaultConfig,
+  ...state.config,
+  costs: { ...defaultConfig.costs, ...state.config.costs },
+});
 
 export interface SimSetup {
   id: string;
@@ -128,6 +138,8 @@ export interface SimSetup {
   clipMs?: number;
   /** Canciones ya expuestas por el grupo, de la más antigua a la más reciente. */
   recent?: readonly string[];
+  /** Pistas del año que el grupo ya ha visto, en el mismo orden. */
+  usedClues?: readonly string[];
   /** Orden exacto del mazo para ensayar un guion. Las primeras son las cartas iniciales. */
   script?: readonly string[];
 }
@@ -151,6 +163,7 @@ export function createState(input: CreateGameInput, setup: SimSetup): SimState {
     clipSeconds: input.clipSeconds ?? defaultConfig.clipSeconds,
     hintSeconds: input.hintSeconds ?? defaultConfig.hintSeconds,
     turnSeconds: input.turnSeconds ?? null,
+    clues: input.clues ?? false,
     targetCards: input.targetCards ?? defaultConfig.targetCards,
     startingCards: input.startingCards ?? defaultConfig.startingCards,
     purchaseTiming: input.purchaseTiming ?? defaultConfig.purchaseTiming,
@@ -161,8 +174,12 @@ export function createState(input: CreateGameInput, setup: SimSetup): SimState {
   if (config.startingCards < 1 || config.startingCards >= config.targetCards) {
     throw new RuleError('invalid_setup', 'Las cartas de salida tienen que ser menos que las de ganar.');
   }
+  if (input.teams.some(({ headStart = 0 }) => headStart < 0 || config.startingCards + headStart >= config.targetCards)) {
+    throw new RuleError('invalid_setup', 'Con la ventaja, un equipo ya tendría las cartas para ganar.');
+  }
   const pool = poolOf(config);
-  if (pool.length < input.teams.length * config.startingCards + config.targetCards - config.startingCards) {
+  const extra = input.teams.reduce((total, { headStart = 0 }) => total + headStart, 0);
+  if (pool.length < input.teams.length * config.startingCards + extra + config.targetCards - config.startingCards) {
     throw new RuleError('deck_empty', config.pack || years || config.genres || config.fame
       ? `Con esa selección solo hay ${pool.length} canciones. Ampliadla.`
       : 'El mazo es demasiado pequeño para que un equipo llegue a la meta.');
@@ -192,6 +209,7 @@ export function createState(input: CreateGameInput, setup: SimSetup): SimState {
       badge: t.badge,
       tokens: defaultConfig.startingTokens,
       cards: [],
+      ...(t.headStart && { headStart: t.headStart }),
       stats: { turns: 0, spent: 0 },
     })),
     // Con un guion el orden de mesa también es fijo.
@@ -202,6 +220,8 @@ export function createState(input: CreateGameInput, setup: SimSetup): SimState {
     roundCount: 0,
     round: null,
     outcome: null,
+    usedClues: [...(setup.usedClues ?? [])],
+    clueSeed: setup.seed,
     applied: [],
   };
 }
@@ -285,7 +305,7 @@ function pendingRivals(state: SimState): string[] {
 /** Aplica un comando y devuelve el estado nuevo. Lanza RuleError sin tocar nada si no procede. */
 export function apply(previous: SimState, command: Command): SimState {
   const state = structuredClone(previous);
-  const { costs, targetCards, startingCards, purchaseTiming, maxTokens, turnSeconds } = configOf(state);
+  const { costs, targetCards, startingCards, purchaseTiming, maxTokens, turnSeconds, clues } = configOf(state);
   const team = (id: string) => {
     const found = state.teams.find((t) => t.id === id);
     if (!found) throw new RuleError('not_allowed', 'Ese equipo no juega esta partida.');
@@ -315,8 +335,10 @@ export function apply(previous: SimState, command: Command): SimState {
   switch (command.type) {
     case 'StartGame': {
       inPhase('setup');
-      for (let i = 0; i < startingCards; i++) {
-        for (const t of state.teams) insertSorted(t.cards, { songId: state.deck.shift()!, source: 'initial' });
+      for (let i = 0; i < targetCards; i++) {
+        for (const t of state.teams) {
+          if (i < startingCards + (t.headStart ?? 0)) insertSorted(t.cards, { songId: state.deck.shift()!, source: 'initial' });
+        }
       }
       state.phase = 'between_turns';
       break;
@@ -407,6 +429,20 @@ export function apply(previous: SimState, command: Command): SimState {
       charge(round().teamId, costs.hint, 'hint');
       hint.paid = true;
       hint.status = 'ready';
+      break;
+    }
+
+    case 'UnlockClue': {
+      inPhase('placing');
+      if (!clues) throw new RuleError('not_allowed', 'Esta partida se juega sin pistas del año.');
+      const r = round();
+      if (r.clue) break;
+      const used = state.usedClues ?? [];
+      const clue = pickClue(songById(r.songId), used, createRandom((state.clueSeed ?? 0) + state.roundCount));
+      if (!clue) throw new RuleError('not_allowed', 'No hay ninguna pista para esta canción. Conserváis la ficha.');
+      charge(r.teamId, costs.clue, 'clue');
+      r.clue = clue.text;
+      state.usedClues = [...used, clue.id];
       break;
     }
 
@@ -637,6 +673,7 @@ export function toView(state: SimState): GameView {
       teamId: r.teamId,
       main: publicClip(r.main, 'main'),
       hint: r.hint && { ...publicClip(r.hint, 'hint'), refunded: r.hint.refunded },
+      clue: r.clue ?? null,
       replacements: r.replacements,
       placement: r.placement && { gap: r.placement.gap },
       challenges: r.challenges,

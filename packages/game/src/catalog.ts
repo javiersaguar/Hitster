@@ -21,8 +21,11 @@ export const catalogWarningSize = (teams: number, targetCards = 10, startingCard
   teams * startingCards + 3 * (targetCards - startingCards);
 
 /** Familias imprescindibles: las de salida y las que le faltan a un equipo para ganar. */
-export const minimumDeck = (teams: number, targetCards: number, startingCards: number) =>
-  teams * startingCards + targetCards - startingCards;
+export const minimumDeck = (teams: number, targetCards: number, startingCards: number, extra = 0) =>
+  teams * startingCards + extra + targetCards - startingCards;
+
+/** Cartas de ventaja de toda la mesa. */
+export const extraCards = (teams: readonly { headStart?: number }[]) => teams.reduce((total, { headStart = 0 }) => total + headStart, 0);
 
 export const inYears = (song: Pick<Song, 'year'>, years?: YearRange | null) =>
   !years || (song.year >= years.from && song.year <= years.to);

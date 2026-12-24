@@ -40,6 +40,7 @@ export function Ronda({ game, round, session }: { game: GameView; round: RoundVi
   const cost = game.config.costs.hint;
   const buys = game.config.purchaseTiming === 'during_song';
   const price = game.config.costs.purchase;
+  const clueCost = game.config.costs.clue;
   const [buying, setBuying] = useState(false);
   const buyButton = useRef<HTMLButtonElement>(null);
 
@@ -60,7 +61,7 @@ export function Ronda({ game, round, session }: { game: GameView; round: RoundVi
 
   return (
     <>
-      <div className={clsx('escenario', buys && 'con-compra')}>
+      <div className={clsx('escenario', (buys || game.config.clues) && 'con-compra')}>
         <div className="plato">
           <Focos />
           <Ecualizador />
@@ -90,11 +91,16 @@ export function Ronda({ game, round, session }: { game: GameView; round: RoundVi
 
         <div className="guia">
           {!gap && decides && <CartaOculta returned={place.returned} disabled={session.busy} dragging={drag.dragging} style={drag.ghostStyle} {...drag.bind} />}
-          <p className="nota">
+          {round.clue && (
+            <p className="pista-anio" role="status">
+              <b>Ese mismo año…</b> {round.clue}
+            </p>
+          )}
+          {!round.clue && <p className="nota">
             {decides
               ? 'El artista y el título se dicen en voz alta. Si acertáis los dos, sumáis la ficha al ver la solución.'
               : `Es el turno de ${team.name}. Cuando pongan la carta podréis hacer HITSTER.`}
-          </p>
+          </p>}
           <div className="guia-pie">
             {decides && hint && hint.status === 'locked' && (
               <div className="pista-extra">
@@ -103,6 +109,15 @@ export function Ronda({ game, round, session }: { game: GameView; round: RoundVi
                 </button>
                 {!heard && <p className="nota">Disponible cuando termine el principio.</p>}
                 {heard && team.tokens < cost && <p className="nota">No os quedan fichas.</p>}
+              </div>
+            )}
+            {decides && game.config.clues && !round.clue && (
+              <div className="pista-extra">
+                <button type="button" className="boton boton-ficha" disabled={!heard || team.tokens < clueCost || session.busy} onClick={() => void session.send({ type: 'UnlockClue' })}>
+                  Pista del año <Precio n={clueCost} />
+                </button>
+                {hint?.status !== 'locked' && !heard && <p className="nota">Disponible cuando termine la canción.</p>}
+                {hint?.status !== 'locked' && heard && team.tokens < clueCost && <p className="nota">No os quedan fichas.</p>}
               </div>
             )}
             {decides && buys && (

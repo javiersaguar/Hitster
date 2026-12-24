@@ -21,6 +21,9 @@ describe('qué puede hacer cada mando', () => {
   it('un equipo solo decide su turno y sus propios botones', () => {
     expect(refusal(team('equipo-1'), { type: 'StartTurn' }, game)).toBeNull();
     expect(refusal(team('equipo-2'), { type: 'StartTurn' }, game)).toBe('Ahora decide el equipo en turno.');
+    // Empezar la partida lo hace quien la prepara: si no, la revancha se quedaba sin repartir.
+    expect(refusal(team('equipo-2'), { type: 'StartGame' }, game)).toBeNull();
+    expect(refusal(team('equipo-2'), { type: 'UnlockClue' }, game)).toBe('Ahora decide el equipo en turno.');
     expect(refusal(team('equipo-2'), { type: 'PassChallenge', teamId: 'equipo-2' }, game)).toBeNull();
     expect(refusal(team('equipo-2'), { type: 'PassChallenge', teamId: 'equipo-1' }, game)).toBe('Ese botón es de otro equipo.');
   });

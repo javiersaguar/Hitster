@@ -470,3 +470,25 @@
 .mando-perdido {
   margin: 0.75rem 1rem;
 }
+
+/* Cartas de ventaja de cada equipo, debajo de su nombre. */
+.ventaja {
+  grid-column: 2 / -1;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.ventaja .boton {
+  flex: none;
+  width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0;
+  justify-content: center;
+}
+.ventaja output {
+  min-width: 10.5rem;
+  text-align: center;
+}
+.ventaja output[data-con] {
+  font-weight: 750;
+}

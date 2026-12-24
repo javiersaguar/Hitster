@@ -13,7 +13,7 @@ const answer = z.strictObject({ artist: z.string().trim().max(200), title: z.str
 const reason = z.string().trim().min(1).max(120);
 
 export const createGameSchema = z.strictObject({
-  teams: z.array(z.strictObject({ name: z.string().trim().min(1).max(60), badge: z.number().int().min(0).max(255) })).min(2),
+  teams: z.array(z.strictObject({ name: z.string().trim().min(1).max(60), badge: z.number().int().min(0).max(255), headStart: z.number().int().min(0).max(MAX_TARGET_CARDS).optional() })).min(2),
   mode,
   pack: z.enum(PACKS).optional(),
   years: z.strictObject({ from: z.number().int().min(1900).max(2100), to: z.number().int().min(1900).max(2100) })
@@ -22,6 +22,7 @@ export const createGameSchema = z.strictObject({
   clipSeconds: z.number().int().min(MIN_CLIP_SECONDS).max(MAX_CLIP_SECONDS).optional(),
   hintSeconds: z.number().int().min(MIN_CLIP_SECONDS).max(MAX_CLIP_SECONDS).optional(),
   turnSeconds: z.number().int().min(MIN_TURN_SECONDS).max(MAX_TURN_SECONDS).optional(),
+  clues: z.boolean().optional(),
   genres: z.array(z.enum(GENRES)).min(1, 'Marcad al menos un género.').max(GENRES.length)
     .refine((list) => new Set(list).size === list.length, 'Hay un género repetido.')
     .optional(),
@@ -32,7 +33,7 @@ export const createGameSchema = z.strictObject({
   startingCards: z.number().int().min(MIN_STARTING_CARDS).max(MAX_STARTING_CARDS).optional(),
   purchaseTiming: z.enum(['between_turns', 'during_song']).optional(),
 }).refine(
-  (input) => (input.startingCards ?? DEFAULT_STARTING_CARDS) < (input.targetCards ?? DEFAULT_TARGET_CARDS),
+  (input) => input.teams.every(({ headStart = 0 }) => (input.startingCards ?? DEFAULT_STARTING_CARDS) + headStart < (input.targetCards ?? DEFAULT_TARGET_CARDS)),
   'Las cartas de salida tienen que ser menos que las de ganar.',
 ) satisfies z.ZodType<CreateGameInput>;
 
@@ -44,6 +45,7 @@ const command = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('ReportHintFailure'), reason }),
   z.strictObject({ type: z.literal('ReplaceCard'), reason }),
   z.strictObject({ type: z.literal('UnlockHint') }),
+  z.strictObject({ type: z.literal('UnlockClue') }),
   z.strictObject({ type: z.literal('SubmitPlacement'), gap, answer }),
   z.strictObject({ type: z.literal('Challenge'), teamId: id, gap }),
   z.strictObject({ type: z.literal('PassChallenge'), teamId: id }),

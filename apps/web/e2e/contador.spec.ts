@@ -141,3 +141,23 @@ test('el final sale en todas las pantallas, sin deslizar, y la revancha conserva
   await expect(mine.getByLabel('Para colocar la carta o hacer HITSTER')).toHaveValue('90');
   expect(errors).toEqual([]);
 });
+
+for (const from of ['la tele', 'la tableta del equipo que no empieza'] as const) {
+  test(`la revancha arranca en todas las pantallas desde ${from}`, async ({ page }) => {
+    const { mesa, mine, theirs, active, errors, screens } = await table(page, 90, 2);
+    await play(mine, page);
+    const label = (await (await mesa.gap(true)).getAttribute('aria-label'))!;
+    await mine.locator('.linea').getByRole('radio', { name: label, exact: true }).check({ force: true });
+    await mine.getByRole('button', { name: 'Confirmar' }).click();
+    await theirs.getByRole('button', { name: 'No', exact: true }).click();
+    await mine.getByRole('button', { name: 'Ver el final' }).click();
+    // Con la misma semilla empieza el mismo equipo: el otro no tiene el turno al repartir.
+    const chosen = from === 'la tele' ? page : theirs;
+    await chosen.getByRole('button', { name: 'Revancha' }).click();
+    await chosen.getByRole('button', { name: 'Empezar' }).click();
+    for (const screen of screens) await expect(screen.locator('.entre-anios > li')).toHaveCount(2);
+    await expect(page.locator('.placa b')).toHaveText(active);
+    await play(mine, page);
+    expect(errors).toEqual([]);
+  });
+}

@@ -40,6 +40,8 @@ export interface TeamView {
   tokens: number;
   /** Línea temporal, de la más antigua a la más reciente. */
   cards: CardView[];
+  /** Cartas de ventaja con las que empezó. Sin ventaja no aparece. */
+  headStart?: number;
   /** Para el resumen final. Las partidas guardadas de antes no lo traen. */
   stats?: TeamStats;
 }
@@ -84,7 +86,7 @@ export interface Answer {
 export interface TokenMovement {
   teamId: string;
   amount: number;
-  reason: 'answer' | 'challenge' | 'hint' | 'hint_refund' | 'purchase';
+  reason: 'answer' | 'challenge' | 'hint' | 'hint_refund' | 'clue' | 'purchase';
 }
 
 export interface RoundResult {
@@ -117,6 +119,8 @@ export interface RoundView {
   main: ClipView;
   /** Solo existe en el modo Primeros segundos. */
   hint: (ClipView & { refunded: boolean }) | null;
+  /** Algo que pasó el año de la canción, si el equipo del turno ha pagado la pista. */
+  clue: string | null;
   /** Cuántas canciones se han cambiado en este turno por fallo de audio. */
   replacements: number;
   /** `null` hasta confirmar, y también en el resultado de una canción comprada o sin tiempo. */
@@ -204,9 +208,11 @@ export interface GameConfig {
   genres: Genre[] | null;
   /** `null` cuando salen todas, también las canciones sin índice. */
   fame: FameRange | null;
+  /** Se puede pagar una pista sobre el año de la canción. */
+  clues: boolean;
   startingTokens: number;
   maxTokens: number;
-  costs: { purchase: number; challenge: number; hint: number };
+  costs: { purchase: number; challenge: number; hint: number; clue: number };
 }
 
 export interface GameView {
@@ -238,6 +244,8 @@ export type Command =
   | { type: 'ReportHintFailure'; reason: string }
   | { type: 'ReplaceCard'; reason: string }
   | { type: 'UnlockHint' }
+  /** Paga la pista del año. Una por turno, cuando la canción ya se ha oído. */
+  | { type: 'UnlockClue' }
   | { type: 'SubmitPlacement'; gap: GapRef; answer: Answer }
   | { type: 'Challenge'; teamId: string; gap: GapRef }
   | { type: 'PassChallenge'; teamId: string }
@@ -280,7 +288,8 @@ export type CommandResult =
   | { ok: false; error: GameError; game: GameView | null };
 
 export interface CreateGameInput {
-  teams: { name: string; badge: number }[];
+  /** `headStart`: cartas de más al empezar. Con las de salida no puede llegar a `targetCards`. */
+  teams: { name: string; badge: number; headStart?: number }[];
   mode: AudioMode;
   /** Sin paquete, sale todo el catálogo. */
   pack?: PackId;
@@ -292,6 +301,8 @@ export interface CreateGameInput {
   hintSeconds?: number;
   /** Sin valor, se juega sin contador. */
   turnSeconds?: number;
+  /** Por defecto, sin pistas del año. */
+  clues?: boolean;
   /** Sin géneros, salen todos. */
   genres?: Genre[];
   /** Sin tramo, salen canciones más y menos conocidas. */

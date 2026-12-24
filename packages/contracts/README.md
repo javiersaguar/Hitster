@@ -53,6 +53,10 @@ Con `fame: { from, to }` (enteros de 0 a 10) solo se juega con canciones cuyo í
 
 Con `turnSeconds` (entero de 20 a 120) la partida lleva contador. El tiempo lo cuenta la pantalla que tiene la partida, no el servidor: empieza al terminar la canción (`placing`) o cuando un rival acepta el HITSTER, y se para mientras suena. A cero envía `SubmitPlacement` o `Challenge` con el hueco señalado. Si no hay hueco, envía `TimeOut` con el `roundId`, o `PassChallenge` en un HITSTER.
 
+Cada equipo de `teams` admite `headStart`: cartas que recibe de más al empezar. Con las de salida tiene que quedar por debajo de `targetCards`. El mínimo de familias para crear la partida sube con las cartas repartidas de más.
+
+Con `clues: true` hay pista del año. Desde que termina la canción hasta que confirma, el equipo del turno envía `UnlockClue`, paga `costs.clue` (1 ficha) y `round.clue` pasa de `null` a algo que ocurrió el año de la canción. Es una por turno: un segundo envío no cobra. Sale al azar de `clues-data.ts` sin repetir hasta agotar las del año, y se descartan las que nombran la canción o a su artista.
+
 El equipo activo se sortea. La versión inicial es 1. Para reproducir la primera ronda, crear la partida, ejecutar `StartGame` y `StartTurn`, leer `round.main.ref` y servir la URL de audio.
 
 ## Recuperación y errores

@@ -1,5 +1,5 @@
 /** Reglas de la mesa compartida, independientes del almacenamiento y de la interfaz. */
-import { DEFAULT_STARTING_CARDS, DEFAULT_TARGET_CARDS } from '@hitster/contracts';
+import { DEFAULT_STARTING_CARDS, DEFAULT_TARGET_CARDS, pickClue } from '@hitster/contracts';
 import { gapsOf, sameGap } from './gaps.ts';
 import type {
   Answer,
@@ -21,7 +21,7 @@ import type {
   TokenMovement,
 } from '@hitster/contracts';
 import { createRandom } from './random.ts';
-import { familyCount, isInPool, minimumDeck, requireSong, type Catalog, type Song } from './catalog.ts';
+import { extraCards, familyCount, isInPool, minimumDeck, requireSong, type Catalog, type Song } from './catalog.ts';
 import { buildDeck, draw, pruneDeck, type Deck } from './deck.ts';
 import { matches } from './answers.ts';
 
@@ -52,6 +52,8 @@ interface Round {
   placement: { gap: GapRef; answer: Answer } | null;
   challenges: { teamId: string; gap: GapRef; order: number }[];
   passes: string[];
+  /** Las partidas guardadas de antes no la traen. */
+  clue?: string | null;
   movements: TokenMovement[];
   result: RoundResult | null;
 }
@@ -62,7 +64,7 @@ export interface GameState {
   phase: Phase;
   mode: AudioMode;
   config: GameConfig;
-  teams: { id: string; name: string; badge: number; tokens: number; cards: Card[]; stats?: TeamStats }[];
+  teams: { id: string; name: string; badge: number; tokens: number; cards: Card[]; headStart?: number; stats?: TeamStats }[];
   turn: number;
   deck: Deck;
   tokenMovements: TokenMovement[];
@@ -71,6 +73,8 @@ export interface GameState {
   roundCount: number;
   round: Round | null;
   outcome: Outcome | null;
+  /** Pistas del año ya vistas, de la más antigua a la más reciente. */
+  usedClues?: string[];
 }
 
 export class RuleError extends Error {
@@ -93,9 +97,10 @@ const defaultConfig: GameConfig = {
   clipSeconds: CLIP_MS / 1_000,
   hintSeconds: CLIP_MS / 1_000,
   turnSeconds: null,
+  clues: false,
   startingTokens: 2,
   maxTokens: 5,
-  costs: { purchase: 2, challenge: 1, hint: 1 },
+  costs: { purchase: 2, challenge: 1, hint: 1, clue: 1 },
 };
 
 export interface Setup {
@@ -125,6 +130,7 @@ export function createState(input: CreateGameInput, setup: Setup): GameState {
     clipSeconds: input.clipSeconds ?? defaultConfig.clipSeconds,
     hintSeconds: input.hintSeconds ?? defaultConfig.hintSeconds,
     turnSeconds: input.turnSeconds ?? null,
+    clues: input.clues ?? false,
     targetCards: input.targetCards ?? defaultConfig.targetCards,
     startingCards: input.startingCards ?? defaultConfig.startingCards,
     purchaseTiming: input.purchaseTiming ?? defaultConfig.purchaseTiming,
@@ -134,6 +140,9 @@ export function createState(input: CreateGameInput, setup: Setup): GameState {
   }
   if (config.startingCards < 1 || config.startingCards >= config.targetCards) {
     throw new RuleError('invalid_setup', 'Las cartas de salida tienen que ser menos que las de ganar.');
+  }
+  if (input.teams.some(({ headStart = 0 }) => headStart < 0 || config.startingCards + headStart >= config.targetCards)) {
+    throw new RuleError('invalid_setup', 'Con la ventaja, un equipo ya tendría las cartas para ganar.');
   }
 
   const random = createRandom(setup.seed);
@@ -149,6 +158,7 @@ export function createState(input: CreateGameInput, setup: Setup): GameState {
       badge: t.badge,
       tokens: defaultConfig.startingTokens,
       cards: [],
+      ...(t.headStart && { headStart: t.headStart }),
       stats: { turns: 0, spent: 0 },
     })),
     turn: Math.floor(random() * input.teams.length),
@@ -241,7 +251,7 @@ export function apply(previous: GameState, command: Command, catalog: Catalog, e
   const state = structuredClone(previous);
   if (eligible) pruneDeck(state.deck, eligible);
   const cardView = (card: Card) => toCardView(catalog, card);
-  const { costs, targetCards, startingCards, purchaseTiming, maxTokens, turnSeconds } = configOf(state);
+  const { costs, targetCards, startingCards, purchaseTiming, maxTokens, turnSeconds, clues } = configOf(state);
   const team = (id: string) => {
     const found = state.teams.find((t) => t.id === id);
     if (!found) throw new RuleError('not_allowed', 'Ese equipo no juega esta partida.');
@@ -275,11 +285,13 @@ export function apply(previous: GameState, command: Command, catalog: Catalog, e
   switch (command.type) {
     case 'StartGame': {
       inPhase('setup');
-      if (state.deck.ids.length < minimumDeck(state.teams.length, targetCards, startingCards)) {
+      if (state.deck.ids.length < minimumDeck(state.teams.length, targetCards, startingCards, extraCards(state.teams))) {
         throw new RuleError('deck_empty', 'El mazo es demasiado pequeño para que un equipo llegue a la meta.');
       }
-      for (let i = 0; i < startingCards; i++) {
-        for (const t of state.teams) insertSorted(catalog, t.cards, { songId: draw(state.deck, catalog)!, source: 'initial' });
+      for (let i = 0; i < targetCards; i++) {
+        for (const t of state.teams) {
+          if (i < startingCards + (t.headStart ?? 0)) insertSorted(catalog, t.cards, { songId: draw(state.deck, catalog)!, source: 'initial' });
+        }
       }
       state.phase = 'between_turns';
       break;
@@ -373,6 +385,20 @@ export function apply(previous: GameState, command: Command, catalog: Catalog, e
       charge(round().teamId, costs.hint, 'hint');
       hint.paid = true;
       hint.status = 'ready';
+      break;
+    }
+
+    case 'UnlockClue': {
+      inPhase('placing');
+      if (!clues) throw new RuleError('not_allowed', 'Esta partida se juega sin pistas del año.');
+      const r = round();
+      if (r.clue) break;
+      const used = state.usedClues ?? [];
+      const clue = pickClue(requireSong(catalog, r.songId), used, createRandom(state.deck.seed + state.roundCount));
+      if (!clue) throw new RuleError('not_allowed', 'No hay ninguna pista para esta canción. Conserváis la ficha.');
+      charge(r.teamId, costs.clue, 'clue');
+      r.clue = clue.text;
+      state.usedClues = [...used, clue.id];
       break;
     }
 
@@ -568,7 +594,11 @@ export function apply(previous: GameState, command: Command, catalog: Catalog, e
 export const clipRef = (round: Pick<Round, 'id'>, clip: 'main' | 'hint') => `${round.id}-${clip === 'main' ? 'a' : 'b'}`;
 
 /** Las partidas guardadas antes de estos ajustes no los traen. */
-export const configOf = (state: Pick<GameState, 'config'>): GameConfig => ({ ...defaultConfig, ...state.config });
+export const configOf = (state: Pick<GameState, 'config'>): GameConfig => ({
+  ...defaultConfig,
+  ...state.config,
+  costs: { ...defaultConfig.costs, ...state.config.costs },
+});
 
 /** Estado público. No incluye la canción del turno hasta la revelación. */
 export function toView(state: GameState, catalog: Catalog, eligible?: ReadonlySet<string>): GameView {
@@ -604,6 +634,7 @@ export function toView(state: GameState, catalog: Catalog, eligible?: ReadonlySe
       teamId: r.teamId,
       main: publicClip(r.main, 'main'),
       hint: r.hint && { ...publicClip(r.hint, 'hint'), refunded: r.hint.refunded },
+      clue: r.clue ?? null,
       replacements: r.replacements,
       placement: r.placement && { gap: r.placement.gap },
       challenges: r.challenges,

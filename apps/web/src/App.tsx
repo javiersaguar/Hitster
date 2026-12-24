@@ -80,11 +80,12 @@ export function App({ client, tools, offline = false, controller = false }: Prop
     setPrevious({
       mode: game.mode,
       pack: game.config.pack ?? null,
-      teams: game.teams.map(({ name, badge }) => ({ name, badge })),
+      teams: game.teams.map(({ name, badge, headStart }) => ({ name, badge, headStart })),
       years: game.config.years ?? null,
       clipSeconds: game.config.clipSeconds ?? 10,
       hintSeconds: game.config.hintSeconds ?? 10,
       turnSeconds: game.config.turnSeconds ?? null,
+      clues: game.config.clues ?? false,
       genres: game.config.genres ?? null,
       fame: game.config.fame ?? null,
       targetCards: game.config.targetCards,

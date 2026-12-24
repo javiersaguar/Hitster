@@ -75,6 +75,7 @@ export class SimulatedClient implements GameClient {
         // Los 10 s de serie no pisan lo que elija la mesa. Otro valor es un ensayo del panel.
         clipMs: options.clipMs === defaultOptions.clipMs ? undefined : options.clipMs,
         recent: read<string[]>(this.keys.history, []),
+        usedClues: read<string[]>(`${this.keys.history}.pistas`, []),
         script: options.script,
       });
       this.forgetClips();
@@ -216,6 +217,9 @@ export class SimulatedClient implements GameClient {
 
   /** Memoria mínima del grupo: las cartas vistas van al final del siguiente mazo. */
   private remember(before: SimState, after: SimState): void {
+    if (after.usedClues && after.usedClues.length !== before.usedClues?.length) {
+      localStorage.setItem(`${this.keys.history}.pistas`, JSON.stringify(after.usedClues.slice(-1_000)));
+    }
     const gone = before.deck.filter((id) => !after.deck.includes(id));
     if (!gone.length) return;
     const history = read<string[]>(this.keys.history, []).filter((id) => !gone.includes(id));

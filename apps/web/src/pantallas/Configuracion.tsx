@@ -1,4 +1,4 @@
-import { ArrowLeftIcon, CheckIcon, PlayIcon, PlusIcon, TrashIcon } from '@phosphor-icons/react';
+import { ArrowLeftIcon, CheckIcon, MinusIcon, PlayIcon, PlusIcon, TrashIcon } from '@phosphor-icons/react';
 import { useContext, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import {
   GENRES, DEFAULT_CLIP_SECONDS, DEFAULT_HINT_SECONDS, DEFAULT_STARTING_CARDS, DEFAULT_TARGET_CARDS, MAX_CLIP_SECONDS,
@@ -26,6 +26,8 @@ export interface Setup {
   hintSeconds: number;
   /** Segundos para decidir. `null` sin contador. */
   turnSeconds: number | null;
+  /** Se puede pagar una pista sobre el año. */
+  clues: boolean;
   /** `null` mientras salgan todos. Vacío si la mesa los ha desmarcado todos. */
   genres: Genre[] | null;
   /** `null` mientras la mesa no acote lo conocidas que son. */
@@ -44,6 +46,7 @@ const initial: Setup = {
   clipSeconds: DEFAULT_CLIP_SECONDS,
   hintSeconds: DEFAULT_HINT_SECONDS,
   turnSeconds: null,
+  clues: false,
   genres: null,
   fame: null,
   targetCards: DEFAULT_TARGET_CARDS,
@@ -126,7 +129,11 @@ export function Configuracion({ previous, replacesSavedGame, onStart, backTo, on
   const catalog = catalogs[pack ?? 'todo'] ?? null;
   usePaleta(pack);
   const { targetCards, startingCards } = setup;
-  const warningSize = teams.length * startingCards + 3 * (targetCards - startingCards);
+  // Si la meta baja, la ventaja se recorta para que nadie empiece habiendo ganado.
+  const maxHeadStart = targetCards - 1 - startingCards;
+  const headStart = (team: TeamSetup) => Math.min(team.headStart ?? 0, maxHeadStart);
+  const ahead = teams.filter((team) => headStart(team) > 0);
+  const warningSize = teams.length * startingCards + ahead.reduce((total, team) => total + headStart(team), 0) + 3 * (targetCards - startingCards);
 
   // Años que tiene el catálogo, del más antiguo al más reciente.
   const span = useMemo<YearRange>(() => {
@@ -193,6 +200,7 @@ export function Configuracion({ previous, replacesSavedGame, onStart, backTo, on
   }, [client, pack]);
 
   const valid = teams.every((_, i) => !nameProblem(teams, i)) && !noGenre;
+  const giveCards = (i: number, by: number) => setTeams(teams.map((team, j) => (j === i ? { ...team, headStart: headStart(team) + by } : team)));
   const renameTeam = (i: number, name: string) => setTeams(teams.map((team, j) => (j === i ? { ...team, name } : team)));
 
   const start = async () => {
@@ -202,7 +210,7 @@ export function Configuracion({ previous, replacesSavedGame, onStart, backTo, on
     setError(null);
     try {
       const created = await client.createGame({
-        teams: teams.map(({ name, badge }) => ({ name, badge })),
+        teams: teams.map((team) => ({ name: team.name, badge: team.badge, ...(headStart(team) && { headStart: headStart(team) }) })),
         mode: setup.mode,
         ...(pack ? { pack } : {}),
         clipSeconds: setup.clipSeconds,
@@ -211,6 +219,7 @@ export function Configuracion({ previous, replacesSavedGame, onStart, backTo, on
         purchaseTiming: setup.purchaseTiming,
         ...(setup.mode === 'intro' ? { hintSeconds: setup.hintSeconds } : {}),
         ...(setup.turnSeconds ? { turnSeconds: setup.turnSeconds } : {}),
+        ...(setup.clues ? { clues: true } : {}),
         ...(setup.years ? { years: setup.years } : {}),
         ...(setup.genres?.length ? { genres: setup.genres } : {}),
         ...(setup.fame ? { fame: setup.fame } : {}),
@@ -273,6 +282,15 @@ export function Configuracion({ previous, replacesSavedGame, onStart, backTo, on
                   >
                     <TrashIcon aria-hidden />
                   </button>
+                  <div className="ventaja" role="group" aria-label={`Ventaja de ${team.name || `equipo ${i + 1}`}`}>
+                    <button type="button" className="boton" aria-label="Una carta menos" disabled={!headStart(team)} onClick={() => giveCards(i, -1)}>
+                      <MinusIcon weight="bold" aria-hidden />
+                    </button>
+                    <output data-con={headStart(team) > 0 || undefined}>{headStart(team) ? `+${cartas(headStart(team))} de ventaja` : 'Sin ventaja'}</output>
+                    <button type="button" className="boton" aria-label="Una carta más" disabled={headStart(team) >= maxHeadStart} onClick={() => giveCards(i, 1)}>
+                      <PlusIcon weight="bold" aria-hidden />
+                    </button>
+                  </div>
                 </li>
               );
             })}
@@ -397,6 +415,16 @@ export function Configuracion({ previous, replacesSavedGame, onStart, backTo, on
           </p>
         </fieldset>
         <fieldset className="config-segundos">
+          <legend>Pista del año</legend>
+          <label className="interruptor">
+            <input type="checkbox" checked={setup.clues} onChange={(e) => setSetup((s) => ({ ...s, clues: e.target.checked }))} />
+            <span>Jugar con pistas</span>
+          </label>
+          <p className="nota">
+            Por 1 ficha, el equipo del turno ve algo que pasó el año de la canción: un disco, una película, un partido… Una por turno.
+          </p>
+        </fieldset>
+        <fieldset className="config-segundos">
           <legend>Cómo de conocidas</legend>
           <Barra
             id="fama-minimo"
@@ -495,7 +523,7 @@ export function Configuracion({ previous, replacesSavedGame, onStart, backTo, on
               ? `${pack || setup.genres || setup.fame ? `Con esa selección hay ${families}` : setup.years ? `En esos años hay ${families}` : `Hay ${families}`} canciones. Con ${teams.length} equipos conviene tener al menos ${warningSize} para que la partida no se quede corta.`
               : replacesSavedGame
                 ? 'Al empezar se cierra la partida que teníais guardada.'
-                : `Cada equipo recibe 2 fichas y ${startingCards === 1 ? 'una carta' : cartas(startingCards)}. Gana el primero que reúna ${targetCards}.`)}
+                : `Cada equipo recibe 2 fichas y ${startingCards === 1 ? 'una carta' : cartas(startingCards)}. ${ahead.map((team) => `${team.name}, ${headStart(team)} más. `).join('')}Gana el primero que reúna ${targetCards}.`)}
         </p>
         <button type="button" className="boton-principal" disabled={starting} onClick={() => void start()}>
           <PlayIcon weight="fill" aria-hidden /> Empezar

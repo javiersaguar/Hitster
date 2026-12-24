@@ -4,6 +4,8 @@ import { BADGES } from './marca';
 export interface TeamSetup {
   name: string;
   badge: number;
+  /** Cartas de más con las que empieza. */
+  headStart?: number;
 }
 
 export const MIN_TEAMS = 2;

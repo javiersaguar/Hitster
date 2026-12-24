@@ -62,8 +62,9 @@ npm run build                    # tipos y versión de producción
 | `e2e/accesibilidad.spec.ts` | Axe AA en cada pantalla, 320 px con ocho equipos, tamaño táctil y movimiento reducido. |
 | `e2e/salida-y-vuelta.spec.ts` | Cambio de pestaña, salir y continuar, volumen en móvil, sitio elegido a la vista, aviso de respuesta y viaje de la carta. |
 | `e2e/mandos.spec.ts` | Tele y móviles: sala, equipos, carta en directo, HITSTER desde el rival y lector del QR. |
-| `e2e/contador.spec.ts` | Tele y dos tabletas: contador, tictac, bordes y decisión a cero; música de la solución; pantalla final compartida y sin deslizar. |
+| `e2e/contador.spec.ts` | Tele y dos tabletas: contador, tictac, bordes y decisión a cero; música de la solución; pantalla final compartida y sin deslizar; revancha iniciada desde la tele o desde cualquier tableta. |
 | `e2e/movil.spec.ts` | El turno y el HITSTER caben en un móvil en vertical y en apaisado. Pantalla completa. |
+| `e2e/ventaja.spec.ts` | Cartas de ventaja para un equipo y pista del año: se cobra, no dice el año, sigue al recargar y la revancha conserva ambas. |
 | `e2e/api.spec.ts` | El guion de la sección 8 contra la API: dos y tres equipos, ambos modos, fallo de audio, recarga, teclado y revancha. |
 
 `accesibilidad` y `ronda-tres` se ejecutan también con un móvil emulado. `audio`, `partida` y

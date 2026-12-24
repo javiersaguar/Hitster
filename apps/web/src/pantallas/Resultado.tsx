@@ -22,6 +22,7 @@ const reasons: Record<TokenMovement['reason'], string> = {
   answer: 'por acertar artista y título',
   challenge: 'por el HITSTER',
   hint: 'por la parte icónica',
+  clue: 'por la pista del año',
   hint_refund: 'devuelta, la pista no cargó',
   purchase: 'por comprar una carta',
 };

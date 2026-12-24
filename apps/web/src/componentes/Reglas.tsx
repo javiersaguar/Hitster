@@ -24,6 +24,7 @@ export function Reglas({ trigger }: { trigger: ReactElement }) {
           <div><dt>Comprar una carta</dt><dd>2 fichas. Al preparar la mesa elegís si se compra una del mazo antes de cada turno o la canción que está sonando</dd></div>
           <div><dt>HITSTER</dt><dd>1 ficha, aciertes o no</dd></div>
           <div><dt>Escuchar la parte icónica</dt><dd>1 ficha, en el modo Primeros segundos</dd></div>
+          <div><dt>Pedir una pista del año</dt><dd>1 ficha, si se activa al preparar la mesa. Cuenta algo que pasó el año de la canción. Una por turno, después de oírla</dd></div>
           <div><dt>Acertar artista y título</dt><dd>Se dicen en voz alta. Al ver la solución, sumáis 1 ficha, hasta un máximo de 5</dd></div>
         </dl>
         <h3>El HITSTER</h3>
@@ -33,6 +34,7 @@ export function Reglas({ trigger }: { trigger: ReactElement }) {
         </p>
         <h3>Ganar</h3>
         <p>Gana el primer equipo que reúne las cartas elegidas al preparar la mesa, contando las de salida. Si no lo cambiáis, son 10.</p>
+        <p>Para igualar la mesa, al prepararla podéis dar cartas de ventaja a los equipos que queráis.</p>
       </div>
     </Dialogo>
   );

@@ -114,8 +114,8 @@ export type ToController =
   | { t: 'clock'; clock: ClockView | null }
   | { t: 'refused'; message: string };
 
-/** Lo que solo decide quien lleva el equipo en turno. */
-const ACTIVE_TEAM: readonly Command['type'][] = ['StartGame', 'StartTurn', 'UnlockHint', 'SubmitPlacement', 'ReplaceCard', 'Reveal', 'Continue', 'AwardSpokenAnswer'];
+/** Lo que solo decide quien lleva el equipo en turno. Repartir no: el turno se sortea al crear la partida, y la crea cualquiera. */
+const ACTIVE_TEAM: readonly Command['type'][] = ['StartTurn', 'UnlockHint', 'UnlockClue', 'SubmitPlacement', 'ReplaceCard', 'Reveal', 'Continue', 'AwardSpokenAnswer'];
 /** Avisos del reproductor y del contador: solo los manda el anfitrión, que es donde suena y se cuenta. */
 const HOST_ONLY: readonly Command['type'][] = ['ReportPlayback', 'ReportHintFailure', 'TimeOut'];
 
