@@ -174,6 +174,8 @@ export const DEFAULT_HINT_SECONDS = 10;
 /** Segundos para colocar la carta, o para hacer HITSTER, si la mesa pone contador. */
 export const MIN_TURN_SECONDS = 20;
 export const MAX_TURN_SECONDS = 120;
+/** Lo que tiene cada rival para decir si hace HITSTER, si se juega con ese límite. */
+export const CHALLENGE_SECONDS = 10;
 
 /** Cartas para ganar, contando las de salida. */
 export const MIN_TARGET_CARDS = 3;
@@ -204,6 +206,8 @@ export interface GameConfig {
   hintSeconds: number;
   /** Tiempo para decidir desde que acaba la canción o se acepta el HITSTER. `null` sin contador. */
   turnSeconds: number | null;
+  /** Cada rival tiene `CHALLENGE_SECONDS` para decir si hace HITSTER. */
+  challengeLimit: boolean;
   /** `null` cuando salen todos, también las canciones sin género asignado. */
   genres: Genre[] | null;
   /** `null` cuando salen todas, también las canciones sin índice. */
@@ -301,6 +305,8 @@ export interface CreateGameInput {
   hintSeconds?: number;
   /** Sin valor, se juega sin contador. */
   turnSeconds?: number;
+  /** Por defecto, los rivales deciden sin prisa si hacen HITSTER. */
+  challengeLimit?: boolean;
   /** Por defecto, sin pistas del año. */
   clues?: boolean;
   /** Sin géneros, salen todos. */

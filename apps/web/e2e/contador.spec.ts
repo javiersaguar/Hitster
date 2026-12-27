@@ -27,7 +27,7 @@ const listenIn = (page: Page) =>
   });
 
 /** Pone el contador al mínimo en una partida guardada y une una tableta por equipo. */
-async function table(page: Page, turnSeconds: number, filled = 0) {
+async function table(page: Page, turnSeconds: number | null, filled = 0) {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(`tele: ${e.message}`));
   await listenIn(page);
@@ -36,8 +36,12 @@ async function table(page: Page, turnSeconds: number, filled = 0) {
   await page.goto('/#/nueva');
   await page.getByLabel('Equipo 1', { exact: true }).fill('Los Martes');
   await page.getByLabel('Equipo 2', { exact: true }).fill('Cara Dura');
-  await page.getByLabel('Jugar con contador').check();
-  await page.getByLabel('Para colocar la carta o hacer HITSTER').fill(String(turnSeconds));
+  if (turnSeconds) {
+    await page.getByLabel('Jugar con contador').check();
+    await page.getByLabel('Para colocar la carta o hacer HITSTER').fill(String(turnSeconds));
+  } else {
+    await page.getByLabel('Máximo 10 s para decidir si hay HITSTER').check();
+  }
   await mesa.button('Empezar').click();
   await expect(mesa.button('Empezar turno')).toBeVisible();
   if (filled) await fillLine(page, filled);
@@ -98,6 +102,32 @@ test('el contador se ve en la tele y en las tabletas, y al llegar a cero decide 
   expect((await mesa.score(active)).tokens).toBe(2);
   await expect(page.locator('.resultado-fichas')).toHaveCount(0);
   expect(rival).not.toBe(active);
+  expect(errors).toEqual([]);
+});
+
+test('con diez segundos para el HITSTER, callarse es un no en todas las pantallas', async ({ page }) => {
+  const { mesa, mine, theirs, active, rival, errors, screens } = await table(page, null);
+  await play(mine, page);
+  await expect(page.locator('.contador')).toHaveCount(0); // Para colocar no hay prisa.
+  await mine.locator('.linea').getByRole('radio').first().check({ force: true });
+  await mine.getByRole('button', { name: 'Confirmar' }).click();
+  for (const screen of screens) await expect(screen.getByRole('timer', { name: `Tiempo de ${rival}` })).toContainText(/0:(0[6-9]|10)/);
+  await expect(page.locator('.borde-urgente')).toHaveCount(0);
+  for (const screen of screens) await expect(screen.locator('.borde-urgente')).toBeAttached({ timeout: 7_000 });
+  if (process.env.FOTOS) for (const [i, screen] of screens.entries()) await screen.screenshot({ path: `${process.env.FOTOS}/hitster10-${i}.png` });
+  await expect(page.locator('.cartel-solucion')).toBeVisible({ timeout: 10_000 });
+  expect((await mesa.score(rival)).tokens).toBe(2);
+  expect(await page.evaluate(() => window.tictac)).toBeGreaterThanOrEqual(4);
+  await mine.getByRole('button', { name: 'Aceptar' }).click();
+
+  // Si acepta a tiempo, el límite desaparece y puede elegir el sitio con calma.
+  await play(theirs, page);
+  await theirs.locator('.linea').getByRole('radio').first().check({ force: true });
+  await theirs.getByRole('button', { name: 'Confirmar' }).click();
+  await mine.getByRole('button', { name: /^Sí, HITSTER/ }).click();
+  for (const screen of screens) await expect(screen.locator('.contador')).toHaveCount(0);
+  await page.waitForTimeout(11_000);
+  await expect(page.getByRole('heading', { name: `HITSTER de ${active}` })).toBeVisible();
   expect(errors).toEqual([]);
 });
 

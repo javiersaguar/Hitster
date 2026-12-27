@@ -5,7 +5,7 @@ import { Clock, leftOf } from './reloj';
 
 const gap = { leftCardId: 'a', rightCardId: null };
 const placing = (extra: object = {}) => ({
-  id: 'p1', phase: 'placing', config: { turnSeconds: 30 },
+  id: 'p1', phase: 'placing', config: { turnSeconds: 30 }, teams: [{ id: 'e1' }, { id: 'e2' }],
   round: { id: 'r1', teamId: 'e1', pendingRivals: [], result: null }, ...extra,
 }) as unknown as GameView;
 const challenging = () => placing({ phase: 'challenging', round: { id: 'r1', teamId: 'e1', pendingRivals: ['e2'], result: null } });
@@ -76,6 +76,36 @@ describe('contador de la mesa', () => {
     expect(t.left()).toBe(18);
     await vi.advanceTimersByTimeAsync(18_050);
     expect(t.sent).toEqual([{ type: 'PassChallenge', teamId: 'e2' }]);
+  });
+
+  it('con límite, cada rival tiene diez segundos para decir si hace HITSTER', async () => {
+    const teams = ['e1', 'e2', 'e3'].map((id) => ({ id }));
+    const asking = (pendingRivals: string[], turnSeconds: number | null = null) =>
+      placing({ phase: 'challenging', teams, config: { turnSeconds, challengeLimit: true }, round: { id: 'r1', teamId: 'e2', pendingRivals, result: null } });
+    // Se pregunta primero al que va detrás del turno, aunque la lista venga en otro orden.
+    const t = table(asking(['e1', 'e3']));
+    expect(t.clock.getState()).toMatchObject({ teamId: 'e3', totalMs: 10_000 });
+    await vi.advanceTimersByTimeAsync(10_050);
+    expect(t.sent).toEqual([{ type: 'PassChallenge', teamId: 'e3' }]);
+    // El siguiente empieza con los diez enteros. Al aceptar, elige sitio sin prisa si no hay contador.
+    t.now.game = asking(['e1']);
+    t.clock.update();
+    expect([t.clock.getState()?.teamId, t.left()]).toEqual(['e1', 10]);
+    await vi.advanceTimersByTimeAsync(4_000);
+    t.now.aim = aim({ teamId: 'e1' });
+    t.clock.update();
+    expect(t.clock.getState()).toBeNull();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(t.sent).toHaveLength(1);
+    // Echarse atrás sigue donde estaba.
+    t.now.aim = aim({ teamId: 'e1', placing: false });
+    t.clock.update();
+    expect(t.left()).toBe(6);
+    t.stop();
+    const both = table(asking(['e3', 'e1'], 30));
+    both.now.aim = aim({ teamId: 'e3' });
+    both.clock.update();
+    expect(both.clock.getState()).toMatchObject({ teamId: 'e3', totalMs: 30_000 });
   });
 
   it('un HITSTER en un hueco que ya no vale cuenta como un no', async () => {

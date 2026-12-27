@@ -8,7 +8,9 @@ import { useClient } from './Cliente';
 import { HostContext } from './Mandos';
 
 /** Desde aquí suena el tictac y laten los bordes. */
-export const URGENT_SECONDS = 10;
+const URGENT_SECONDS = 10;
+/** En los contadores que ya son así de cortos, solo la mitad final. */
+const urgentFrom = (clock: ClockState) => (clock.totalMs > URGENT_SECONDS * 1_000 ? URGENT_SECONDS : URGENT_SECONDS / 2);
 /** Los golpes finales suenan más agudos. */
 const LAST_TICKS = 3;
 
@@ -38,7 +40,7 @@ export function Contador({ teams }: { teams: readonly TeamView[] }) {
   const host = useContext(HostContext);
   const countdown = useCountdown();
   const ticked = useRef('');
-  const urgent = !!countdown && countdown.seconds <= URGENT_SECONDS;
+  const urgent = !!countdown && countdown.seconds <= urgentFrom(countdown.clock);
   const running = !!countdown?.clock.running;
   const seconds = countdown?.seconds ?? 0;
   const key = countdown?.clock.key;
@@ -60,7 +62,7 @@ export function Contador({ teams }: { teams: readonly TeamView[] }) {
       <TimerIcon weight="fill" aria-hidden />
       <b>{reading(seconds)}</b>
       <span className="contador-barra" aria-hidden="true" />
-      <span className="solo-lector" role="status">{urgent ? `Quedan ${URGENT_SECONDS} segundos o menos` : ''}</span>
+      <span className="solo-lector" role="status">{urgent ? `Quedan ${urgentFrom(clock)} segundos o menos` : ''}</span>
     </div>
   );
 }
@@ -68,6 +70,6 @@ export function Contador({ teams }: { teams: readonly TeamView[] }) {
 /** Los bordes de la pantalla se encienden en rojo mientras se acaba el tiempo. */
 export function BordeUrgente() {
   const countdown = useCountdown();
-  if (!countdown?.clock.running || countdown.seconds > URGENT_SECONDS) return null;
+  if (!countdown?.clock.running || countdown.seconds > urgentFrom(countdown.clock)) return null;
   return <div className="borde-urgente" aria-hidden="true" />;
 }

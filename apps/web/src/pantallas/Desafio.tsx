@@ -12,16 +12,15 @@ import { useArrastre } from '../componentes/useArrastre';
 import { gapLabel, lowerFirst } from '../contrato/huecos';
 import type { GameView, RoundView } from '../contrato/tipos';
 import { badgeColor } from '../marca';
+import { nextRival } from '../partida/reloj';
 import { useColocacion } from '../partida/useColocacion';
 import type { GameSession } from '../partida/usePartida';
 
 /** Tras colocar, cada rival decide si hace HITSTER con la línea delante. */
 export function Desafio({ game, round, session }: { game: GameView; round: RoundView; session: GameSession }) {
   const active = game.teams.find((t) => t.id === round.teamId)!;
-  const at = game.teams.indexOf(active);
-  const rivals = [...game.teams.slice(at + 1), ...game.teams.slice(0, at)];
   const pending = round.pendingRivals;
-  const rival = rivals.find((t) => pending.includes(t.id)) ?? null;
+  const rival = nextRival(game);
   const cost = game.config.costs.challenge;
   const revealing = useRef(false);
   const place = useColocacion(useClient(), round.id, rival?.id ?? null);

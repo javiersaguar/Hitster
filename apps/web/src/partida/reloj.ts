@@ -1,5 +1,6 @@
+import { CHALLENGE_SECONDS } from '@hitster/contracts';
 import type { Aim } from '../contrato/cliente';
-import type { Command, GameView } from '../contrato/tipos';
+import type { Command, GameView, TeamView } from '../contrato/tipos';
 
 /** El contador tal y como se cuenta a los mandos: sin relojes absolutos, que no coinciden entre aparatos. */
 export interface ClockView {
@@ -55,14 +56,29 @@ export class ClockStore implements ClockSource {
   }
 }
 
-/** Quién está decidiendo contra el reloj, si toca. */
-export function deciding(game: GameView | null, aim: Aim | null): { key: string; teamId: string } | null {
+/** El rival al que se le pregunta ahora: van de uno en uno, desde el siguiente al del turno. */
+export function nextRival(game: GameView): TeamView | null {
+  const { teams, round } = game;
+  if (!round) return null;
+  const at = teams.findIndex((team) => team.id === round.teamId);
+  return [...teams.slice(at + 1), ...teams.slice(0, at)].find((team) => round.pendingRivals.includes(team.id)) ?? null;
+}
+
+/** Quién está decidiendo contra el reloj, si toca, y de cuánto dispone. */
+export function deciding(game: GameView | null, aim: Aim | null): { key: string; teamId: string; totalMs: number } | null {
   const round = game?.round;
-  if (!game?.config.turnSeconds || !round || round.result) return null;
+  if (!game || !round || round.result) return null;
+  const { turnSeconds, challengeLimit } = game.config;
+  const totalMs = (turnSeconds ?? 0) * 1_000;
   // `placing` empieza justo cuando la canción se ha oído entera.
-  if (game.phase === 'placing') return { key: round.id, teamId: round.teamId };
-  if (game.phase !== 'challenging' || aim?.roundId !== round.id || !aim.placing) return null;
-  return round.pendingRivals.includes(aim.teamId) ? { key: `${round.id}/${aim.teamId}`, teamId: aim.teamId } : null;
+  if (game.phase === 'placing') return totalMs ? { key: round.id, teamId: round.teamId, totalMs } : null;
+  if (game.phase !== 'challenging') return null;
+  if (aim?.roundId === round.id && aim.placing && round.pendingRivals.includes(aim.teamId)) {
+    return totalMs ? { key: `${round.id}/${aim.teamId}`, teamId: aim.teamId, totalMs } : null;
+  }
+  // Nadie ha aceptado: el rival al que se le pregunta tiene que decir sí o no.
+  const rival = nextRival(game);
+  return challengeLimit && rival ? { key: `${round.id}/${rival.id}/decide`, teamId: rival.id, totalMs: CHALLENGE_SECONDS * 1_000 } : null;
 }
 
 /** Lo que se decide solo al llegar a cero: la carta donde esté puesta, o nada si no lo está. */
@@ -129,9 +145,8 @@ export class Clock extends ClockStore {
     }
     const running = !this.table.sounding() && !document.hidden;
     if (state?.key === target.key && state.running === running) return;
-    const totalMs = game!.config.turnSeconds! * 1_000;
-    const leftMs = state?.key === target.key ? leftOf(state) : (this.saved.get(target.key) ?? totalMs);
-    this.set({ ...target, totalMs, leftMs, running, at: now() });
+    const leftMs = state?.key === target.key ? leftOf(state) : (this.saved.get(target.key) ?? target.totalMs);
+    this.set({ ...target, leftMs, running, at: now() });
     this.plan();
   };
 

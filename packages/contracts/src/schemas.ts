@@ -22,6 +22,7 @@ export const createGameSchema = z.strictObject({
   clipSeconds: z.number().int().min(MIN_CLIP_SECONDS).max(MAX_CLIP_SECONDS).optional(),
   hintSeconds: z.number().int().min(MIN_CLIP_SECONDS).max(MAX_CLIP_SECONDS).optional(),
   turnSeconds: z.number().int().min(MIN_TURN_SECONDS).max(MAX_TURN_SECONDS).optional(),
+  challengeLimit: z.boolean().optional(),
   clues: z.boolean().optional(),
   genres: z.array(z.enum(GENRES)).min(1, 'Marcad al menos un género.').max(GENRES.length)
     .refine((list) => new Set(list).size === list.length, 'Hay un género repetido.')

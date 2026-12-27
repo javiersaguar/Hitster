@@ -1,7 +1,7 @@
 import { ArrowLeftIcon, CheckIcon, MinusIcon, PlayIcon, PlusIcon, TrashIcon } from '@phosphor-icons/react';
 import { useContext, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import {
-  GENRES, DEFAULT_CLIP_SECONDS, DEFAULT_HINT_SECONDS, DEFAULT_STARTING_CARDS, DEFAULT_TARGET_CARDS, MAX_CLIP_SECONDS,
+  GENRES, CHALLENGE_SECONDS, DEFAULT_CLIP_SECONDS, DEFAULT_HINT_SECONDS, DEFAULT_STARTING_CARDS, DEFAULT_TARGET_CARDS, MAX_CLIP_SECONDS,
   MAX_FAME, MAX_STARTING_CARDS, MAX_TARGET_CARDS, MAX_TURN_SECONDS, MIN_CLIP_SECONDS, MIN_FAME, MIN_STARTING_CARDS, MIN_TARGET_CARDS, MIN_TURN_SECONDS,
 } from '@hitster/contracts';
 import { useClient } from '../componentes/Cliente';
@@ -27,6 +27,8 @@ export interface Setup {
   hintSeconds: number;
   /** Segundos para decidir. `null` sin contador. */
   turnSeconds: number | null;
+  /** Los rivales tienen un máximo para decir si hacen HITSTER. */
+  challengeLimit: boolean;
   /** Se puede pagar una pista sobre el año. */
   clues: boolean;
   /** `null` mientras salgan todos. Vacío si la mesa los ha desmarcado todos. */
@@ -47,6 +49,7 @@ const initial: Setup = {
   clipSeconds: DEFAULT_CLIP_SECONDS,
   hintSeconds: DEFAULT_HINT_SECONDS,
   turnSeconds: null,
+  challengeLimit: false,
   clues: false,
   genres: null,
   fame: null,
@@ -220,6 +223,7 @@ export function Configuracion({ previous, replacesSavedGame, onStart, backTo, on
         purchaseTiming: setup.purchaseTiming,
         ...(setup.mode === 'intro' ? { hintSeconds: setup.hintSeconds } : {}),
         ...(setup.turnSeconds ? { turnSeconds: setup.turnSeconds } : {}),
+        ...(setup.challengeLimit ? { challengeLimit: true } : {}),
         ...(setup.clues ? { clues: true } : {}),
         ...(setup.years ? { years: setup.years } : {}),
         ...(setup.genres?.length ? { genres: setup.genres } : {}),
@@ -416,6 +420,18 @@ export function Configuracion({ previous, replacesSavedGame, onStart, backTo, on
             {setup.turnSeconds === null
               ? 'Sin contador, cada equipo se toma el tiempo que quiera.'
               : 'Empieza al terminar la canción o al aceptar el HITSTER. Al acabarse, la carta se queda donde esté; si no está puesta, se pierde el turno.'}
+          </p>
+        </fieldset>
+        <fieldset className="config-segundos">
+          <legend>Tiempo para el HITSTER</legend>
+          <label className="interruptor">
+            <input type="checkbox" checked={setup.challengeLimit} onChange={(e) => setSetup((s) => ({ ...s, challengeLimit: e.target.checked }))} />
+            <span>Máximo {CHALLENGE_SECONDS} s para decidir si hay HITSTER</span>
+          </label>
+          <p className="nota">
+            {setup.challengeLimit
+              ? 'Cada rival tiene ese tiempo para decir sí o no. Si se acaba, es un no y no gasta ficha.'
+              : 'Sin límite, cada rival se lo piensa lo que quiera.'}
           </p>
         </fieldset>
         <fieldset className="config-segundos">
