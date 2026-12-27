@@ -35,9 +35,11 @@ test('cartas de ventaja y pista del año, y la revancha las conserva', async ({ 
   await mesa.button(/^Pista del año/).click();
   await expect(page.locator('.pista-anio')).toContainText('Ese mismo año…');
   await expect(mesa.button(/^Pista del año/)).toHaveCount(0);
-  // Tiene que leerse sobre su recuadro claro.
-  const { violations } = await new AxeBuilder({ page }).include('.pista-anio').withRules(['color-contrast']).analyze();
-  expect(violations).toEqual([]);
+  // Tiene que leerse sobre su recuadro claro, cuando el telón del turno se ha ido del todo.
+  await expect(async () => {
+    const { violations } = await new AxeBuilder({ page }).include('.pista-anio').withRules(['color-contrast']).analyze();
+    expect(violations).toEqual([]);
+  }).toPass({ timeout: 10_000 });
   expect((await mesa.score(team)).tokens).toBe(1);
   const { year, title } = await mesa.song();
   await expect(page.locator('.pista-anio')).not.toContainText(String(year));
