@@ -19,7 +19,7 @@ export function Reglas({ trigger }: { trigger: ReactElement }) {
           rival acepta el HITSTER, y se para mientras suena. Al llegar a cero, la carta se queda donde esté puesta. Si no está puesta, el equipo pierde
           el turno; en un HITSTER, pierde la ficha.
         </p>
-        <p>Aparte, podéis poner un límite de 5 segundos a 1 minuto para decir si se hace HITSTER. Si se acaba, es un no y no gasta ficha.</p>
+        <p>Aparte, podéis poner un límite de 10 a 30 segundos para decir si se hace HITSTER. Si se acaba, es un no y no gasta ficha.</p>
         <h3>Las fichas</h3>
         <dl>
           <div><dt>Comprar una carta</dt><dd>2 fichas. Al preparar la mesa elegís si se compra una del mazo antes de cada turno o la canción que está sonando</dd></div>

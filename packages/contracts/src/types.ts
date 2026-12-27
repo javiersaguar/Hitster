@@ -177,8 +177,8 @@ export const DEFAULT_HINT_SECONDS = 10;
 export const MIN_TURN_SECONDS = 20;
 export const MAX_TURN_SECONDS = 120;
 /** Segundos que tiene cada rival para decir si hace HITSTER, si la mesa pone límite. */
-export const MIN_CHALLENGE_SECONDS = 5;
-export const MAX_CHALLENGE_SECONDS = 60;
+export const MIN_CHALLENGE_SECONDS = 10;
+export const MAX_CHALLENGE_SECONDS = 30;
 
 /** Cartas para ganar, contando las de salida. */
 export const MIN_TARGET_CARDS = 3;

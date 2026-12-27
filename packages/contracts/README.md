@@ -55,7 +55,7 @@ Con `turnSeconds` (entero de 20 a 120) la partida lleva contador. El tiempo lo c
 
 Un rival acepta con `AcceptChallenge`: paga `costs.challenge` en el momento y `round.accepted` pasa a su `id` hasta que envía `Challenge` con el hueco. No se puede cancelar: un `PassChallenge` normal se rechaza, y `forfeit` solo vale en partidas con `turnSeconds`. `Challenge` sin aceptar antes también vale y cobra entonces.
 
-Con `challengeSeconds` (entero de 5 a 60) cada rival tiene ese tiempo para decir si hace HITSTER. También lo cuenta la pantalla: a cero envía `PassChallenge`. No depende de `turnSeconds`, que sigue marcando el tiempo para elegir hueco una vez aceptado.
+Con `challengeSeconds` (entero de 10 a 30) cada rival tiene ese tiempo para decir si hace HITSTER. También lo cuenta la pantalla: a cero envía `PassChallenge`. No depende de `turnSeconds`, que sigue marcando el tiempo para elegir hueco una vez aceptado.
 
 Cada equipo de `teams` admite `headStart`: cartas que recibe de más al empezar. Con las de salida tiene que quedar por debajo de `targetCards`. El mínimo de familias para crear la partida sube con las cartas repartidas de más.
 

@@ -42,6 +42,8 @@ async function table(page: Page, turnSeconds: number | null, filled = 0) {
   } else {
     await page.getByLabel('Poner límite para decidirlo').check();
     await expect(page.getByLabel('Para decir sí o no')).toHaveValue('10');
+    await expect(page.getByLabel('Para decir sí o no')).toHaveAttribute('min', '10');
+    await expect(page.getByLabel('Para decir sí o no')).toHaveAttribute('max', '30');
     await page.getByLabel('Para decir sí o no').fill('15');
   }
   await mesa.button('Empezar').click();
