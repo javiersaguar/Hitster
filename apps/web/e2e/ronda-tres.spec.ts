@@ -20,8 +20,11 @@ test('tres equipos: con dos desafíos, la carta es del rival que acierta', async
   await expect(page.locator('.cartel-kicker')).toHaveText('Sofá Rojo');
   await mesa.button(/^Sí, HITSTER/).click();
   await expect(mesa.gaps()).toHaveCount(1);
-  await mesa.button('Cancelar').click();
-  await mesa.challenge('Sofá Rojo', 'Entre 1963 y 1994');
+  // La ficha se paga al aceptar y no hay forma de cancelarlo.
+  expect((await mesa.score('Sofá Rojo')).tokens).toBe(1);
+  await expect(mesa.button('Cancelar')).toHaveCount(0);
+  await page.getByRole('radio', { name: 'Entre 1963 y 1994', exact: true }).check();
+  await mesa.button(/^Confirmar HITSTER/).click();
 
   await expect(mesa.heading('Carta para Sofá Rojo')).toBeVisible();
   await expect(page.getByText('Es de 1978 y estaba puesta antes de 1963. No encaja.')).toBeVisible();

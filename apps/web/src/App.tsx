@@ -85,7 +85,7 @@ export function App({ client, tools, offline = false, controller = false }: Prop
       clipSeconds: game.config.clipSeconds ?? 10,
       hintSeconds: game.config.hintSeconds ?? 10,
       turnSeconds: game.config.turnSeconds ?? null,
-      challengeLimit: game.config.challengeLimit ?? false,
+      challengeSeconds: game.config.challengeSeconds ?? null,
       clues: game.config.clues ?? false,
       genres: game.config.genres ?? null,
       fame: game.config.fame ?? null,

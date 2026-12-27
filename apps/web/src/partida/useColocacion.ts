@@ -23,8 +23,6 @@ export interface Placing extends Spot {
   hover: (gap: GapRef | null) => void;
   /** Estuvo puesta y ha vuelto al principio. */
   returned: boolean;
-  start: () => void;
-  stop: () => void;
 }
 
 /**
@@ -92,7 +90,5 @@ export function useColocacion(client: GameClient, roundId: string, teamId: strin
     returned: placedFor.current === key && !current.spot.gap,
     choose: useCallback((gap) => change({ gap, over: null }), [change]),
     hover: useCallback((over) => change({ over }), [change]),
-    start: useCallback(() => change({ gap: null, over: null }), [change]),
-    stop: useCallback(() => change({ placing: false, gap: null, over: null }), [change]),
   };
 }

@@ -9,8 +9,8 @@ import { HostContext } from './Mandos';
 
 /** Desde aquí suena el tictac y laten los bordes. */
 const URGENT_SECONDS = 10;
-/** En los contadores que ya son así de cortos, solo la mitad final. */
-const urgentFrom = (clock: ClockState) => (clock.totalMs > URGENT_SECONDS * 1_000 ? URGENT_SECONDS : URGENT_SECONDS / 2);
+/** En los contadores cortos, solo la mitad final. */
+const urgentFrom = (clock: ClockState) => Math.min(URGENT_SECONDS, Math.floor(clock.totalMs / 2_000));
 /** Los golpes finales suenan más agudos. */
 const LAST_TICKS = 3;
 

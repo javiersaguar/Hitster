@@ -213,6 +213,24 @@ describe('motor de partida', () => {
     })).toThrow('ya no toca');
   });
 
+  it('aceptar el HITSTER gasta la ficha y no se puede cancelar', () => {
+    let game = run(start(), { type: 'StartTurn' }, ...hear);
+    const line = view(game).teams[game.turn]!.cards;
+    const rival = game.teams.find((_, i) => i !== game.turn)!.id;
+    const free = { leftCardId: line[0]!.id, rightCardId: null };
+    game.teams.find((team) => team.id === rival)!.tokens = 1;
+    game = run(game, { type: 'SubmitPlacement', gap: { leftCardId: null, rightCardId: line[0]!.id }, answer: blank }, { type: 'AcceptChallenge', teamId: rival });
+    const tokens = (state: GameState) => state.teams.find((team) => team.id === rival)!.tokens;
+    expect(tokens(game)).toBe(0);
+    expect(view(game).round).toMatchObject({ accepted: rival, pendingRivals: [rival] });
+    expect(() => run(game, { type: 'PassChallenge', teamId: rival })).toThrow('no se puede cancelar');
+    expect(() => run(game, { type: 'Reveal' })).toThrow('Faltan rivales');
+    expect(tokens(run(game, { type: 'Challenge', teamId: rival, gap: free }, { type: 'Reveal' }))).toBe(0);
+    game.config.turnSeconds = 30;
+    const late = run(game, { type: 'PassChallenge', teamId: rival, forfeit: true });
+    expect([tokens(late), view(late).round!.pendingRivals]).toEqual([0, []]);
+  });
+
   it('si el activo falla y un rival acierta, la carta y la victoria pueden ir al desafiante', () => {
     const game = run(start(3), { type: 'StartTurn' }, ...hear);
     const active = game.teams[game.turn]!;

@@ -25,6 +25,8 @@ export function Desafio({ game, round, session }: { game: GameView; round: Round
   const revealing = useRef(false);
   const place = useColocacion(useClient(), round.id, rival?.id ?? null);
   const { gap } = place;
+  // Aceptar ya ha costado la ficha: desde ahí solo queda elegir hueco.
+  const accepted = !!rival && round.accepted === rival.id;
   // En los móviles de los demás equipos se ve lo que decide el rival, sin tocarlo.
   const decides = useDecides(rival);
 
@@ -39,11 +41,14 @@ export function Desafio({ game, round, session }: { game: GameView; round: Round
   const confirm = async () => {
     if (rival && gap) await session.send({ type: 'Challenge', teamId: rival.id, gap });
   };
+  const accept = async () => {
+    if (rival) await session.send({ type: 'AcceptChallenge', teamId: rival.id });
+  };
   const pass = async () => {
     if (rival) await session.send({ type: 'PassChallenge', teamId: rival.id });
   };
   const drag = useArrastre({
-    enabled: place.placing && decides && !session.busy,
+    enabled: accepted && decides && !session.busy,
     onHover: place.hover,
     onDrop: place.choose,
   });
@@ -60,7 +65,7 @@ export function Desafio({ game, round, session }: { game: GameView; round: Round
 
   const color = { '--equipo': badgeColor(rival.badge) } as CSSProperties;
 
-  if (!place.placing) {
+  if (!accepted) {
     return (
       <div className="fase">
         <div className="cartel cartel-hitster" style={color}>
@@ -80,7 +85,7 @@ export function Desafio({ game, round, session }: { game: GameView; round: Round
           </Titular>
           {decides ? (
             <div className="cartel-botones">
-              <button type="button" className="boton-principal boton-coral" disabled={session.busy || rival.tokens < cost} onClick={place.start}>
+              <button type="button" className="boton-principal boton-coral" disabled={session.busy || rival.tokens < cost} onClick={() => void accept()}>
                 <LightningIcon weight="fill" aria-hidden /> Sí, HITSTER <Precio n={cost} desafio />
               </button>
               <button type="button" className="boton" disabled={session.busy} onClick={() => void pass()}>
@@ -90,7 +95,11 @@ export function Desafio({ game, round, session }: { game: GameView; round: Round
           ) : (
             <p className="nota">Lo decide {rival.name}.</p>
           )}
-          {decides && rival.tokens < cost && <p className="nota">No os quedan fichas para el HITSTER.</p>}
+          {decides && (
+            <p className="nota">
+              {rival.tokens < cost ? 'No os quedan fichas para el HITSTER.' : 'Si decís que sí, gastáis la ficha y no se puede cancelar.'}
+            </p>
+          )}
         </div>
 
         <Linea team={active} teams={game.teams} round={round} note={`Puesta ${lowerFirst(gapLabel(active.cards, round.placement!.gap))}`} />
@@ -144,14 +153,9 @@ export function Desafio({ game, round, session }: { game: GameView; round: Round
           )}
         </p>
         {decides && (
-          <>
-            <button type="button" className="boton" onClick={place.stop}>
-              Cancelar
-            </button>
-            <button type="button" className="boton-principal boton-coral" disabled={!gap || place.held || session.busy} onClick={() => void confirm()}>
-              Confirmar HITSTER <Precio n={cost} desafio />
-            </button>
-          </>
+          <button type="button" className="boton-principal boton-coral" disabled={!gap || place.held || session.busy} onClick={() => void confirm()}>
+            Confirmar HITSTER
+          </button>
         )}
       </footer>
     </div>

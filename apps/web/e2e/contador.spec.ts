@@ -38,9 +38,11 @@ async function table(page: Page, turnSeconds: number | null, filled = 0) {
   await page.getByLabel('Equipo 2', { exact: true }).fill('Cara Dura');
   if (turnSeconds) {
     await page.getByLabel('Jugar con contador').check();
-    await page.getByLabel('Para colocar la carta o hacer HITSTER').fill(String(turnSeconds));
+    await page.getByLabel('Para colocar la carta').fill(String(turnSeconds));
   } else {
-    await page.getByLabel('Máximo 10 s para decidir si hay HITSTER').check();
+    await page.getByLabel('Poner límite para decidirlo').check();
+    await expect(page.getByLabel('Para decir sí o no')).toHaveValue('10');
+    await page.getByLabel('Para decir sí o no').fill('15');
   }
   await mesa.button('Empezar').click();
   await expect(mesa.button('Empezar turno')).toBeVisible();
@@ -90,7 +92,7 @@ test('el contador se ve en la tele y en las tabletas, y al llegar a cero decide 
   expect(await mine.evaluate(() => window.sonado)).toEqual([]);
   await mine.getByRole('button', { name: 'Aceptar' }).click();
 
-  // Con la carta puesta sin confirmar, se queda ahí. El rival acepta el HITSTER y no elige hueco: cuenta como un no.
+  // Con la carta puesta sin confirmar, se queda ahí. El rival acepta el HITSTER y no elige hueco: pierde la ficha.
   await play(theirs, page);
   await theirs.locator('.linea').getByRole('radio').first().check({ force: true });
   await expect(mine.getByRole('button', { name: /^Sí, HITSTER/ })).toBeVisible({ timeout: 23_000 });
@@ -99,25 +101,25 @@ test('el contador se ve en la tele y en las tabletas, y al llegar a cero decide 
   for (const screen of screens) await expect(screen.getByRole('timer', { name: `Tiempo de ${active}` })).toBeVisible();
   await expect(page.locator('.cartel-solucion')).toBeVisible({ timeout: 23_000 });
   const mesa = new Mesa(page);
-  expect((await mesa.score(active)).tokens).toBe(2);
-  await expect(page.locator('.resultado-fichas')).toHaveCount(0);
+  expect((await mesa.score(active)).tokens).toBe(1);
+  await expect(page.locator('.resultado-fichas')).toContainText(`${active}, por el HITSTER`);
   expect(rival).not.toBe(active);
   expect(errors).toEqual([]);
 });
 
-test('con diez segundos para el HITSTER, callarse es un no en todas las pantallas', async ({ page }) => {
+test('con límite para el HITSTER, callarse es un no en todas las pantallas', async ({ page }) => {
   const { mesa, mine, theirs, active, rival, errors, screens } = await table(page, null);
   await play(mine, page);
   await expect(page.locator('.contador')).toHaveCount(0); // Para colocar no hay prisa.
   await mine.locator('.linea').getByRole('radio').first().check({ force: true });
   await mine.getByRole('button', { name: 'Confirmar' }).click();
-  for (const screen of screens) await expect(screen.getByRole('timer', { name: `Tiempo de ${rival}` })).toContainText(/0:(0[6-9]|10)/);
+  for (const screen of screens) await expect(screen.getByRole('timer', { name: `Tiempo de ${rival}` })).toContainText(/0:1[0-5]/);
   await expect(page.locator('.borde-urgente')).toHaveCount(0);
-  for (const screen of screens) await expect(screen.locator('.borde-urgente')).toBeAttached({ timeout: 7_000 });
+  for (const screen of screens) await expect(screen.locator('.borde-urgente')).toBeAttached({ timeout: 12_000 });
   if (process.env.FOTOS) for (const [i, screen] of screens.entries()) await screen.screenshot({ path: `${process.env.FOTOS}/hitster10-${i}.png` });
   await expect(page.locator('.cartel-solucion')).toBeVisible({ timeout: 10_000 });
   expect((await mesa.score(rival)).tokens).toBe(2);
-  expect(await page.evaluate(() => window.tictac)).toBeGreaterThanOrEqual(4);
+  expect(await page.evaluate(() => window.tictac)).toBeGreaterThanOrEqual(6);
   await mine.getByRole('button', { name: 'Aceptar' }).click();
 
   // Si acepta a tiempo, el límite desaparece y puede elegir el sitio con calma.
@@ -126,8 +128,13 @@ test('con diez segundos para el HITSTER, callarse es un no en todas las pantalla
   await theirs.getByRole('button', { name: 'Confirmar' }).click();
   await mine.getByRole('button', { name: /^Sí, HITSTER/ }).click();
   for (const screen of screens) await expect(screen.locator('.contador')).toHaveCount(0);
-  await page.waitForTimeout(11_000);
+  await page.waitForTimeout(16_000);
   await expect(page.getByRole('heading', { name: `HITSTER de ${active}` })).toBeVisible();
+  // La ficha se ha ido al aceptar y no hay vuelta atrás, tampoco recargando la tableta.
+  expect((await mesa.score(active)).tokens).toBe(1);
+  await mine.reload();
+  await expect(mine.getByRole('button', { name: 'Confirmar HITSTER' })).toBeVisible({ timeout: 25_000 });
+  await expect(mine.getByRole('button', { name: /^(No|Cancelar)$/ })).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
@@ -168,7 +175,7 @@ test('el final sale en todas las pantallas, sin deslizar, y la revancha conserva
 
   await mine.getByRole('button', { name: 'Revancha' }).click();
   await expect(mine.getByLabel('Jugar con contador')).toBeChecked();
-  await expect(mine.getByLabel('Para colocar la carta o hacer HITSTER')).toHaveValue('90');
+  await expect(mine.getByLabel('Para colocar la carta')).toHaveValue('90');
   expect(errors).toEqual([]);
 });
 

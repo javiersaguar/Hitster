@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import { PACKS } from './packs.ts';
 import {
-  DEFAULT_STARTING_CARDS, DEFAULT_TARGET_CARDS, GENRES, MAX_CLIP_SECONDS, MAX_FAME, MAX_STARTING_CARDS, MAX_TARGET_CARDS, MAX_TURN_SECONDS,
-  MIN_CLIP_SECONDS, MIN_FAME, MIN_STARTING_CARDS, MIN_TARGET_CARDS, MIN_TURN_SECONDS,
+  DEFAULT_STARTING_CARDS, DEFAULT_TARGET_CARDS, GENRES, MAX_CHALLENGE_SECONDS, MAX_CLIP_SECONDS, MAX_FAME, MAX_STARTING_CARDS, MAX_TARGET_CARDS, MAX_TURN_SECONDS,
+  MIN_CHALLENGE_SECONDS, MIN_CLIP_SECONDS, MIN_FAME, MIN_STARTING_CARDS, MIN_TARGET_CARDS, MIN_TURN_SECONDS,
   type Command, type CommandEnvelope, type CreateGameInput,
 } from './types.ts';
 
@@ -22,7 +22,7 @@ export const createGameSchema = z.strictObject({
   clipSeconds: z.number().int().min(MIN_CLIP_SECONDS).max(MAX_CLIP_SECONDS).optional(),
   hintSeconds: z.number().int().min(MIN_CLIP_SECONDS).max(MAX_CLIP_SECONDS).optional(),
   turnSeconds: z.number().int().min(MIN_TURN_SECONDS).max(MAX_TURN_SECONDS).optional(),
-  challengeLimit: z.boolean().optional(),
+  challengeSeconds: z.number().int().min(MIN_CHALLENGE_SECONDS).max(MAX_CHALLENGE_SECONDS).optional(),
   clues: z.boolean().optional(),
   genres: z.array(z.enum(GENRES)).min(1, 'Marcad al menos un género.').max(GENRES.length)
     .refine((list) => new Set(list).size === list.length, 'Hay un género repetido.')
@@ -49,7 +49,8 @@ const command = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('UnlockClue') }),
   z.strictObject({ type: z.literal('SubmitPlacement'), gap, answer }),
   z.strictObject({ type: z.literal('Challenge'), teamId: id, gap }),
-  z.strictObject({ type: z.literal('PassChallenge'), teamId: id }),
+  z.strictObject({ type: z.literal('AcceptChallenge'), teamId: id }),
+  z.strictObject({ type: z.literal('PassChallenge'), teamId: id, forfeit: z.literal(true).optional() }),
   z.strictObject({ type: z.literal('TimeOut'), roundId: id }),
   z.strictObject({ type: z.literal('Reveal') }),
   z.strictObject({ type: z.literal('Continue') }),

@@ -72,7 +72,7 @@ describe('la carta que se está colocando', () => {
   });
 
   it('en el HITSTER la mueve el rival que aún no ha decidido', () => {
-    const challenging = { ...placing, phase: 'challenging', round: { ...round, placement: { gap }, pendingRivals: ['equipo-2'] } } as unknown as GameView;
+    const challenging = { ...placing, phase: 'challenging', round: { ...round, placement: { gap }, pendingRivals: ['equipo-2'], accepted: 'equipo-2' } } as unknown as GameView;
     const rival = { ...aim, teamId: 'equipo-2' };
     expect(acceptAim(team('equipo-2'), rival, challenging)).toEqual(rival);
     expect(acceptAim(team('equipo-1'), aim, challenging)).toBeNull();

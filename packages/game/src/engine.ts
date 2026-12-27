@@ -52,6 +52,8 @@ interface Round {
   placement: { gap: GapRef; answer: Answer } | null;
   challenges: { teamId: string; gap: GapRef; order: number }[];
   passes: string[];
+  /** Las partidas guardadas de antes no lo traen. */
+  accepted?: string | null;
   /** Las partidas guardadas de antes no la traen. */
   clue?: string | null;
   movements: TokenMovement[];
@@ -97,7 +99,7 @@ const defaultConfig: GameConfig = {
   clipSeconds: CLIP_MS / 1_000,
   hintSeconds: CLIP_MS / 1_000,
   turnSeconds: null,
-  challengeLimit: false,
+  challengeSeconds: null,
   clues: false,
   startingTokens: 2,
   maxTokens: 5,
@@ -131,7 +133,7 @@ export function createState(input: CreateGameInput, setup: Setup): GameState {
     clipSeconds: input.clipSeconds ?? defaultConfig.clipSeconds,
     hintSeconds: input.hintSeconds ?? defaultConfig.hintSeconds,
     turnSeconds: input.turnSeconds ?? null,
-    challengeLimit: input.challengeLimit ?? false,
+    challengeSeconds: input.challengeSeconds ?? null,
     clues: input.clues ?? false,
     targetCards: input.targetCards ?? defaultConfig.targetCards,
     startingCards: input.startingCards ?? defaultConfig.startingCards,
@@ -241,7 +243,8 @@ function pendingRivals(state: GameState): string[] {
     .filter(
       (t) =>
         t.id !== round.teamId &&
-        t.tokens >= state.config.costs.challenge &&
+        // Quien ya ha aceptado ha pagado, aunque fuera su última ficha.
+        (t.tokens >= state.config.costs.challenge || round.accepted === t.id) &&
         !round.passes.includes(t.id) &&
         !round.challenges.some((c) => c.teamId === t.id),
     )
@@ -443,6 +446,21 @@ export function apply(previous: GameState, command: Command, catalog: Catalog, e
       break;
     }
 
+    case 'AcceptChallenge': {
+      inPhase('challenging');
+      const r = round();
+      const rival = team(command.teamId);
+      if (r.accepted === rival.id) break;
+      if (r.accepted) throw new RuleError('not_allowed', `${team(r.accepted).name} está eligiendo sitio.`);
+      if (rival.id === r.teamId) throw new RuleError('not_allowed', 'El equipo del turno no puede desafiarse.');
+      if (rival.tokens >= costs.challenge && !pendingRivals(state).includes(rival.id)) {
+        throw new RuleError('already_decided', `La decisión de ${rival.name} ya está tomada.`);
+      }
+      charge(rival.id, costs.challenge, 'challenge');
+      r.accepted = rival.id;
+      break;
+    }
+
     case 'Challenge': {
       inPhase('challenging');
       const r = round();
@@ -458,7 +476,9 @@ export function apply(previous: GameState, command: Command, catalog: Catalog, e
       if (sameGap(r.placement!.gap, command.gap) || r.challenges.some((c) => sameGap(c.gap, command.gap))) {
         throw new RuleError('gap_taken', 'Ese hueco ya está elegido. Probad con otro.');
       }
-      charge(rival.id, costs.challenge, 'challenge');
+      if (r.accepted && r.accepted !== rival.id) throw new RuleError('not_allowed', `${team(r.accepted).name} está eligiendo sitio.`);
+      if (!r.accepted) charge(rival.id, costs.challenge, 'challenge');
+      r.accepted = null;
       r.challenges.push({ teamId: rival.id, gap: command.gap, order: r.challenges.length + 1 });
       break;
     }
@@ -467,6 +487,11 @@ export function apply(previous: GameState, command: Command, catalog: Catalog, e
       inPhase('challenging');
       if (!pendingRivals(state).includes(command.teamId)) {
         throw new RuleError('already_decided', `La decisión de ${team(command.teamId).name} ya está tomada.`);
+      }
+      if (round().accepted === command.teamId) {
+        // Solo el contador puede cerrar un HITSTER aceptado.
+        if (!command.forfeit || !turnSeconds) throw new RuleError('not_allowed', 'El HITSTER ya está aceptado y no se puede cancelar.');
+        round().accepted = null;
       }
       round().passes.push(command.teamId);
       break;
@@ -641,6 +666,7 @@ export function toView(state: GameState, catalog: Catalog, eligible?: ReadonlySe
       placement: r.placement && { gap: r.placement.gap },
       challenges: r.challenges,
       passes: r.passes,
+      accepted: r.accepted ?? null,
       pendingRivals: pendingRivals(state),
       result: r.result,
     },

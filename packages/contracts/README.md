@@ -51,9 +51,11 @@ La cookie `hitster_group` se establece en la primera creación. Para que el nave
 
 Con `fame: { from, to }` (enteros de 0 a 10) solo se juega con canciones cuyo índice de conocida en España caiga en ese tramo, ambos extremos incluidos. Sin el campo, o con `null`, entran todas, también las que no tienen índice. `GET /catalog` devuelve en `byFame` cuántas familias hay por índice, género y año.
 
-Con `turnSeconds` (entero de 20 a 120) la partida lleva contador. El tiempo lo cuenta la pantalla que tiene la partida, no el servidor: empieza al terminar la canción (`placing`) o cuando un rival acepta el HITSTER, y se para mientras suena. A cero envía `SubmitPlacement` o `Challenge` con el hueco señalado. Si no hay hueco, envía `TimeOut` con el `roundId`, o `PassChallenge` en un HITSTER.
+Con `turnSeconds` (entero de 20 a 120) la partida lleva contador. El tiempo lo cuenta la pantalla que tiene la partida, no el servidor: empieza al terminar la canción (`placing`) o cuando un rival acepta el HITSTER, y se para mientras suena. A cero envía `SubmitPlacement` o `Challenge` con el hueco señalado. Si no hay hueco, envía `TimeOut` con el `roundId`, o `PassChallenge` con `forfeit: true` en un HITSTER, que no devuelve la ficha.
 
-Con `challengeLimit: true` cada rival tiene 10 segundos (`CHALLENGE_SECONDS`) para decir si hace HITSTER. También lo cuenta la pantalla: a cero envía `PassChallenge`. No depende de `turnSeconds`, que sigue marcando el tiempo para elegir hueco una vez aceptado.
+Un rival acepta con `AcceptChallenge`: paga `costs.challenge` en el momento y `round.accepted` pasa a su `id` hasta que envía `Challenge` con el hueco. No se puede cancelar: un `PassChallenge` normal se rechaza, y `forfeit` solo vale en partidas con `turnSeconds`. `Challenge` sin aceptar antes también vale y cobra entonces.
+
+Con `challengeSeconds` (entero de 5 a 60) cada rival tiene ese tiempo para decir si hace HITSTER. También lo cuenta la pantalla: a cero envía `PassChallenge`. No depende de `turnSeconds`, que sigue marcando el tiempo para elegir hueco una vez aceptado.
 
 Cada equipo de `teams` admite `headStart`: cartas que recibe de más al empezar. Con las de salida tiene que quedar por debajo de `targetCards`. El mínimo de familias para crear la partida sube con las cartas repartidas de más.
 

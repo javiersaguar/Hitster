@@ -250,7 +250,7 @@ for (const way of ['directo', 'por internet'] as const) {
     await expect(mine.getByText(`Lo decide ${rival}.`)).toBeVisible();
     await expect(mine.getByRole('button', { name: 'No', exact: true })).toHaveCount(0);
 
-    // También se ve dónde la cambia él, y si lo cancela se vuelve a la pregunta.
+    // También se ve dónde la cambia él, y ya no puede cancelarlo.
     await theirs.getByRole('button', { name: /^Sí, HITSTER/ }).click();
     await expect(page.getByRole('heading', { name: `HITSTER de ${rival}` })).toBeVisible();
     // La carta se arrastra a la línea y ahí se queda.
@@ -283,8 +283,9 @@ for (const way of ['directo', 'por internet'] as const) {
     await expect(mine.locator('.accion p')).toHaveText(`${rival} está pensando dónde va.`);
     await drag(loose, spots.first());
     await expect(page.locator('.linea').getByRole('radio').first()).toBeChecked();
-    await theirs.getByRole('button', { name: 'Cancelar' }).click();
-    await expect(page.getByRole('heading', { name: '¿HITSTER?' })).toBeVisible();
+    await expect(theirs.getByRole('button', { name: 'Cancelar' })).toHaveCount(0);
+    await theirs.getByRole('button', { name: /^Confirmar HITSTER/ }).click();
+    await expect(page.locator('.cartel-solucion')).toBeVisible({ timeout: 15_000 });
   });
 }
 

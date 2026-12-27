@@ -1,4 +1,3 @@
-import { CHALLENGE_SECONDS } from '@hitster/contracts';
 import type { Aim } from '../contrato/cliente';
 import type { Command, GameView, TeamView } from '../contrato/tipos';
 
@@ -60,32 +59,34 @@ export class ClockStore implements ClockSource {
 export function nextRival(game: GameView): TeamView | null {
   const { teams, round } = game;
   if (!round) return null;
+  if (round.accepted) return teams.find((team) => team.id === round.accepted) ?? null;
   const at = teams.findIndex((team) => team.id === round.teamId);
   return [...teams.slice(at + 1), ...teams.slice(0, at)].find((team) => round.pendingRivals.includes(team.id)) ?? null;
 }
 
 /** Quién está decidiendo contra el reloj, si toca, y de cuánto dispone. */
-export function deciding(game: GameView | null, aim: Aim | null): { key: string; teamId: string; totalMs: number } | null {
+export function deciding(game: GameView | null): { key: string; teamId: string; totalMs: number } | null {
   const round = game?.round;
   if (!game || !round || round.result) return null;
-  const { turnSeconds, challengeLimit } = game.config;
+  const { turnSeconds, challengeSeconds } = game.config;
   const totalMs = (turnSeconds ?? 0) * 1_000;
   // `placing` empieza justo cuando la canción se ha oído entera.
   if (game.phase === 'placing') return totalMs ? { key: round.id, teamId: round.teamId, totalMs } : null;
-  if (game.phase !== 'challenging') return null;
-  if (aim?.roundId === round.id && aim.placing && round.pendingRivals.includes(aim.teamId)) {
-    return totalMs ? { key: `${round.id}/${aim.teamId}`, teamId: aim.teamId, totalMs } : null;
-  }
-  // Nadie ha aceptado: el rival al que se le pregunta tiene que decir sí o no.
-  const rival = nextRival(game);
-  return challengeLimit && rival ? { key: `${round.id}/${rival.id}/decide`, teamId: rival.id, totalMs: CHALLENGE_SECONDS * 1_000 } : null;
+  const rival = game.phase === 'challenging' ? nextRival(game) : null;
+  if (!rival) return null;
+  // Quien ha aceptado elige hueco con el tiempo de la ronda; antes, tiene el suyo para decir sí o no.
+  if (round.accepted) return totalMs ? { key: `${round.id}/${rival.id}`, teamId: rival.id, totalMs } : null;
+  return challengeSeconds ? { key: `${round.id}/${rival.id}/decide`, teamId: rival.id, totalMs: challengeSeconds * 1_000 } : null;
 }
 
 /** Lo que se decide solo al llegar a cero: la carta donde esté puesta, o nada si no lo está. */
 export function verdict(game: GameView, aim: Aim | null, teamId: string): Command {
   const round = game.round!;
   const gap = aim?.roundId === round.id && aim.teamId === teamId && aim.placing ? aim.gap : null;
-  if (game.phase === 'challenging') return gap ? { type: 'Challenge', teamId, gap } : { type: 'PassChallenge', teamId };
+  if (game.phase === 'challenging') {
+    if (round.accepted !== teamId) return { type: 'PassChallenge', teamId };
+    return gap ? { type: 'Challenge', teamId, gap } : { type: 'PassChallenge', teamId, forfeit: true };
+  }
   return gap ? { type: 'SubmitPlacement', gap, answer: { artist: '', title: '' } } : { type: 'TimeOut', roundId: round.id };
 }
 
@@ -108,7 +109,7 @@ const RETRY_MS = 400;
 export class Clock extends ClockStore {
   private gameId: string | null = null;
   private timer: ReturnType<typeof setTimeout> | undefined;
-  /** Tiempo que le quedaba a quien se echó atrás: cancelar un HITSTER no regala otro entero. */
+  /** Tiempo que quedaba al dejar de ver la partida: salir y volver no regala otro entero. */
   private saved = new Map<string, number>();
   private roundId: string | null = null;
   private sending = false;
@@ -131,7 +132,7 @@ export class Clock extends ClockStore {
 
   update = (): void => {
     const game = this.table.game();
-    const target = this.gameId && game?.id === this.gameId ? deciding(game, this.table.aim()) : null;
+    const target = this.gameId && game?.id === this.gameId ? deciding(game) : null;
     const { state } = this;
     if (state && state.key !== target?.key) this.saved.set(state.key, leftOf(state));
     const roundId = game?.round?.id ?? null;
@@ -165,9 +166,9 @@ export class Clock extends ClockStore {
     this.sending = true;
     const command = verdict(game, this.table.aim(), state.teamId);
     let done = await this.table.send(command).catch(() => false);
-    // El hueco puede haber dejado de valer: entonces cuenta como no haber puesto la carta.
+    // El hueco puede haber dejado de valer: entonces cuenta como no haberlo elegido.
     if (!done && command.type === 'Challenge' && this.state?.key === state.key) {
-      done = await this.table.send({ type: 'PassChallenge', teamId: state.teamId }).catch(() => false);
+      done = await this.table.send({ type: 'PassChallenge', teamId: state.teamId, forfeit: true }).catch(() => false);
     }
     this.sending = false;
     if (this.state?.key === state.key) this.plan(RETRY_MS);

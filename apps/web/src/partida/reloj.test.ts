@@ -8,7 +8,8 @@ const placing = (extra: object = {}) => ({
   id: 'p1', phase: 'placing', config: { turnSeconds: 30 }, teams: [{ id: 'e1' }, { id: 'e2' }],
   round: { id: 'r1', teamId: 'e1', pendingRivals: [], result: null }, ...extra,
 }) as unknown as GameView;
-const challenging = () => placing({ phase: 'challenging', round: { id: 'r1', teamId: 'e1', pendingRivals: ['e2'], result: null } });
+const challenging = (accepted: string | null = 'e2') =>
+  placing({ phase: 'challenging', round: { id: 'r1', teamId: 'e1', pendingRivals: ['e2'], accepted, result: null } });
 const aim = (extra: Partial<Aim> = {}): Aim => ({ roundId: 'r1', teamId: 'e1', placing: true, gap: null, held: false, ...extra });
 
 function table(game: GameView) {
@@ -62,49 +63,41 @@ describe('contador de la mesa', () => {
     expect(t.left()).toBe(15);
   });
 
-  it('en el HITSTER cuenta desde que se acepta, y echarse atrás no regala tiempo', async () => {
-    const t = table(challenging());
+  it('en el HITSTER cuenta desde que se acepta, y salir de la partida no regala tiempo', async () => {
+    const t = table(challenging(null));
     expect(t.clock.getState()).toBeNull();
-    t.now.aim = aim({ teamId: 'e2' });
+    t.now.game = challenging();
     t.clock.update();
     await vi.advanceTimersByTimeAsync(12_000);
-    t.now.aim = aim({ teamId: 'e2', placing: false });
-    t.clock.update();
+    t.stop();
     expect(t.clock.getState()).toBeNull();
-    t.now.aim = aim({ teamId: 'e2' });
-    t.clock.update();
+    t.clock.start('p1');
     expect(t.left()).toBe(18);
     await vi.advanceTimersByTimeAsync(18_050);
-    expect(t.sent).toEqual([{ type: 'PassChallenge', teamId: 'e2' }]);
+    expect(t.sent).toEqual([{ type: 'PassChallenge', teamId: 'e2', forfeit: true }]);
   });
 
-  it('con límite, cada rival tiene diez segundos para decir si hace HITSTER', async () => {
+  it('con límite, cada rival tiene su tiempo para decir si hace HITSTER', async () => {
     const teams = ['e1', 'e2', 'e3'].map((id) => ({ id }));
-    const asking = (pendingRivals: string[], turnSeconds: number | null = null) =>
-      placing({ phase: 'challenging', teams, config: { turnSeconds, challengeLimit: true }, round: { id: 'r1', teamId: 'e2', pendingRivals, result: null } });
+    const asking = (pendingRivals: string[], turnSeconds: number | null = null, accepted: string | null = null) =>
+      placing({ phase: 'challenging', teams, config: { turnSeconds, challengeSeconds: 15 }, round: { id: 'r1', teamId: 'e2', pendingRivals, accepted, result: null } });
     // Se pregunta primero al que va detrás del turno, aunque la lista venga en otro orden.
     const t = table(asking(['e1', 'e3']));
-    expect(t.clock.getState()).toMatchObject({ teamId: 'e3', totalMs: 10_000 });
-    await vi.advanceTimersByTimeAsync(10_050);
+    expect(t.clock.getState()).toMatchObject({ teamId: 'e3', totalMs: 15_000 });
+    await vi.advanceTimersByTimeAsync(15_050);
     expect(t.sent).toEqual([{ type: 'PassChallenge', teamId: 'e3' }]);
-    // El siguiente empieza con los diez enteros. Al aceptar, elige sitio sin prisa si no hay contador.
+    // El siguiente empieza con el suyo entero. Al aceptar, elige sitio sin prisa si no hay contador.
     t.now.game = asking(['e1']);
     t.clock.update();
-    expect([t.clock.getState()?.teamId, t.left()]).toEqual(['e1', 10]);
+    expect([t.clock.getState()?.teamId, t.left()]).toEqual(['e1', 15]);
     await vi.advanceTimersByTimeAsync(4_000);
-    t.now.aim = aim({ teamId: 'e1' });
+    t.now.game = asking(['e1'], null, 'e1');
     t.clock.update();
     expect(t.clock.getState()).toBeNull();
     await vi.advanceTimersByTimeAsync(60_000);
     expect(t.sent).toHaveLength(1);
-    // Echarse atrás sigue donde estaba.
-    t.now.aim = aim({ teamId: 'e1', placing: false });
-    t.clock.update();
-    expect(t.left()).toBe(6);
     t.stop();
-    const both = table(asking(['e3', 'e1'], 30));
-    both.now.aim = aim({ teamId: 'e3' });
-    both.clock.update();
+    const both = table(asking(['e3', 'e1'], 30, 'e3'));
     expect(both.clock.getState()).toMatchObject({ teamId: 'e3', totalMs: 30_000 });
   });
 
@@ -114,7 +107,7 @@ describe('contador de la mesa', () => {
     t.now.aim = aim({ teamId: 'e2', gap });
     t.clock.update();
     await vi.advanceTimersByTimeAsync(30_050);
-    expect(t.sent.slice(0, 2)).toEqual([{ type: 'Challenge', teamId: 'e2', gap }, { type: 'PassChallenge', teamId: 'e2' }]);
+    expect(t.sent.slice(0, 2)).toEqual([{ type: 'Challenge', teamId: 'e2', gap }, { type: 'PassChallenge', teamId: 'e2', forfeit: true }]);
   });
 
   it('sin contador, o sin la partida en pantalla, no cuenta', () => {

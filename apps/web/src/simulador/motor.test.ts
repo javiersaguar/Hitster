@@ -92,6 +92,28 @@ describe('desafíos', () => {
     expect(done.teams[1]!.tokens).toBe(1);
     expect(done.teams[0]!.cards.map((c) => c.year)).toEqual([1984, 1991, 2000]);
   });
+  it('al aceptar se gasta la ficha y ya no se puede cancelar', () => {
+    const s = ready(1991);
+    const accept = (n: number): Command => ({ type: 'AcceptChallenge', teamId: `equipo-${n}` });
+    const poor = structuredClone(s);
+    poor.teams[1]!.tokens = 1; // Es su última ficha y aun así puede elegir hueco.
+    const accepted = run(poor, place(s, 1), accept(2));
+    expect(toView(accepted).round).toMatchObject({ accepted: 'equipo-2', pendingRivals: ['equipo-2', 'equipo-3'] });
+    expect(toView(accepted).teams[1]!.tokens).toBe(0);
+    expect(code(() => run(accepted, pass(2)))).toBe('not_allowed');
+    expect(code(() => run(accepted, { type: 'PassChallenge', teamId: 'equipo-2', forfeit: true }))).toBe('not_allowed');
+    expect(code(() => run(accepted, accept(3)))).toBe('not_allowed');
+    expect(code(() => run(accepted, challenge(3, gap(s, 2))))).toBe('not_allowed');
+    // Elegir el hueco no vuelve a cobrar.
+    const done = toView(run(accepted, accept(2), challenge(2, gap(s, 2)), pass(3), { type: 'Reveal' }));
+    expect(done.teams[1]!.tokens).toBe(0);
+    expect(done.round!.result!.movements.filter((m) => m.reason === 'challenge')).toHaveLength(1);
+    // Con contador, si se acaba el tiempo pierde la ficha y se sigue.
+    const timed = structuredClone(accepted);
+    timed.config.turnSeconds = 30;
+    const late = toView(run(timed, { type: 'PassChallenge', teamId: 'equipo-2', forfeit: true }));
+    expect([late.teams[1]!.tokens, late.round!.accepted, late.round!.pendingRivals]).toEqual([0, null, ['equipo-3']]);
+  });
   it('si aciertan dos rivales gana el primero que confirmó', () => {
     // Otra canción de 1984 cabe a los dos lados de la que ya está en la línea.
     const s = ready(1984);

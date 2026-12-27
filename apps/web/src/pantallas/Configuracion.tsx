@@ -1,7 +1,7 @@
 import { ArrowLeftIcon, CheckIcon, MinusIcon, PlayIcon, PlusIcon, TrashIcon } from '@phosphor-icons/react';
 import { useContext, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import {
-  GENRES, CHALLENGE_SECONDS, DEFAULT_CLIP_SECONDS, DEFAULT_HINT_SECONDS, DEFAULT_STARTING_CARDS, DEFAULT_TARGET_CARDS, MAX_CLIP_SECONDS,
+  GENRES, MAX_CHALLENGE_SECONDS, MIN_CHALLENGE_SECONDS, DEFAULT_CLIP_SECONDS, DEFAULT_HINT_SECONDS, DEFAULT_STARTING_CARDS, DEFAULT_TARGET_CARDS, MAX_CLIP_SECONDS,
   MAX_FAME, MAX_STARTING_CARDS, MAX_TARGET_CARDS, MAX_TURN_SECONDS, MIN_CLIP_SECONDS, MIN_FAME, MIN_STARTING_CARDS, MIN_TARGET_CARDS, MIN_TURN_SECONDS,
 } from '@hitster/contracts';
 import { useClient } from '../componentes/Cliente';
@@ -27,8 +27,8 @@ export interface Setup {
   hintSeconds: number;
   /** Segundos para decidir. `null` sin contador. */
   turnSeconds: number | null;
-  /** Los rivales tienen un máximo para decir si hacen HITSTER. */
-  challengeLimit: boolean;
+  /** Máximo para decir si se hace HITSTER. `null` sin límite. */
+  challengeSeconds: number | null;
   /** Se puede pagar una pista sobre el año. */
   clues: boolean;
   /** `null` mientras salgan todos. Vacío si la mesa los ha desmarcado todos. */
@@ -49,7 +49,7 @@ const initial: Setup = {
   clipSeconds: DEFAULT_CLIP_SECONDS,
   hintSeconds: DEFAULT_HINT_SECONDS,
   turnSeconds: null,
-  challengeLimit: false,
+  challengeSeconds: null,
   clues: false,
   genres: null,
   fame: null,
@@ -86,6 +86,7 @@ const purchases: { value: PurchaseTiming; title: string; text: string }[] = [
 
 /** Con lo que arranca el contador al activarlo. */
 const SUGGESTED_TURN_SECONDS = 60;
+const SUGGESTED_CHALLENGE_SECONDS = 10;
 const TURN_STEP = 5;
 
 const tiempo = (seconds: number) => {
@@ -223,7 +224,7 @@ export function Configuracion({ previous, replacesSavedGame, onStart, backTo, on
         purchaseTiming: setup.purchaseTiming,
         ...(setup.mode === 'intro' ? { hintSeconds: setup.hintSeconds } : {}),
         ...(setup.turnSeconds ? { turnSeconds: setup.turnSeconds } : {}),
-        ...(setup.challengeLimit ? { challengeLimit: true } : {}),
+        ...(setup.challengeSeconds ? { challengeSeconds: setup.challengeSeconds } : {}),
         ...(setup.clues ? { clues: true } : {}),
         ...(setup.years ? { years: setup.years } : {}),
         ...(setup.genres?.length ? { genres: setup.genres } : {}),
@@ -407,7 +408,7 @@ export function Configuracion({ previous, replacesSavedGame, onStart, backTo, on
           {setup.turnSeconds !== null && (
             <Barra
               id="segundos-turno"
-              label="Para colocar la carta o hacer HITSTER"
+              label="Para colocar la carta"
               min={MIN_TURN_SECONDS}
               max={MAX_TURN_SECONDS}
               step={TURN_STEP}
@@ -419,17 +420,33 @@ export function Configuracion({ previous, replacesSavedGame, onStart, backTo, on
           <p className="nota">
             {setup.turnSeconds === null
               ? 'Sin contador, cada equipo se toma el tiempo que quiera.'
-              : 'Empieza al terminar la canción o al aceptar el HITSTER. Al acabarse, la carta se queda donde esté; si no está puesta, se pierde el turno.'}
+              : 'Empieza al terminar la canción. Al acabarse, la carta se queda donde esté; si no está puesta, se pierde el turno. Quien acepta un HITSTER tiene lo mismo para elegir sitio.'}
           </p>
         </fieldset>
         <fieldset className="config-segundos">
           <legend>Tiempo para el HITSTER</legend>
           <label className="interruptor">
-            <input type="checkbox" checked={setup.challengeLimit} onChange={(e) => setSetup((s) => ({ ...s, challengeLimit: e.target.checked }))} />
-            <span>Máximo {CHALLENGE_SECONDS} s para decidir si hay HITSTER</span>
+            <input
+              type="checkbox"
+              checked={setup.challengeSeconds !== null}
+              onChange={(e) => setSetup((s) => ({ ...s, challengeSeconds: e.target.checked ? SUGGESTED_CHALLENGE_SECONDS : null }))}
+            />
+            <span>Poner límite para decidirlo</span>
           </label>
+          {setup.challengeSeconds !== null && (
+            <Barra
+              id="segundos-hitster"
+              label="Para decir sí o no"
+              min={MIN_CHALLENGE_SECONDS}
+              max={MAX_CHALLENGE_SECONDS}
+              step={TURN_STEP}
+              value={setup.challengeSeconds}
+              text={tiempo(setup.challengeSeconds)}
+              onChange={(challengeSeconds) => setSetup((s) => ({ ...s, challengeSeconds }))}
+            />
+          )}
           <p className="nota">
-            {setup.challengeLimit
+            {setup.challengeSeconds !== null
               ? 'Cada rival tiene ese tiempo para decir sí o no. Si se acaba, es un no y no gasta ficha.'
               : 'Sin límite, cada rival se lo piensa lo que quiera.'}
           </p>

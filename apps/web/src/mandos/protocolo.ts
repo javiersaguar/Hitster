@@ -143,7 +143,7 @@ export function acceptAim(seat: Seat, aim: Aim, game: GameView | null, free: rea
   const round = game?.round;
   if (!round || round.result || round.id !== aim.roundId) return null;
   if (!leads(seat, aim.teamId, game.teams, free)) return null;
-  const placing = game.phase === 'challenging' ? round.pendingRivals.includes(aim.teamId) : aim.teamId === round.teamId && !round.placement;
+  const placing = game.phase === 'challenging' ? round.accepted === aim.teamId : aim.teamId === round.teamId && !round.placement;
   if (!placing) return null;
   // Un rival coloca su carta en la línea del equipo en turno.
   const cards = game.teams.find((team) => team.id === round.teamId)?.cards ?? [];

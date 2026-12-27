@@ -17,13 +17,13 @@ export function Reglas({ trigger }: { trigger: ReactElement }) {
         <p>
           Es opcional: al preparar la mesa elegís entre 20 segundos y 2 minutos. Cuenta desde que termina la canción o desde que un
           rival acepta el HITSTER, y se para mientras suena. Al llegar a cero, la carta se queda donde esté puesta. Si no está puesta, el equipo pierde
-          el turno; en un HITSTER, cuenta como un no y no gasta ficha.
+          el turno; en un HITSTER, pierde la ficha.
         </p>
-        <p>Aparte, podéis dar 10 segundos como máximo a cada rival para decir si hace HITSTER. Si se acaban, es un no.</p>
+        <p>Aparte, podéis poner un límite de 5 segundos a 1 minuto para decir si se hace HITSTER. Si se acaba, es un no y no gasta ficha.</p>
         <h3>Las fichas</h3>
         <dl>
           <div><dt>Comprar una carta</dt><dd>2 fichas. Al preparar la mesa elegís si se compra una del mazo antes de cada turno o la canción que está sonando</dd></div>
-          <div><dt>HITSTER</dt><dd>1 ficha, aciertes o no</dd></div>
+          <div><dt>HITSTER</dt><dd>1 ficha, aciertes o no. Se gasta al decir que sí y no se puede cancelar</dd></div>
           <div><dt>Escuchar la parte icónica</dt><dd>1 ficha, en el modo Primeros segundos</dd></div>
           <div><dt>Pedir una pista del año</dt><dd>1 ficha, si se activa al preparar la mesa. Cuenta algo que pasó el año de la canción. Una por turno, después de oírla</dd></div>
           <div><dt>Acertar artista y título</dt><dd>Se dicen en voz alta. Al ver la solución, sumáis 1 ficha, hasta un máximo de 5</dd></div>

@@ -127,6 +127,8 @@ export interface RoundView {
   placement: { gap: GapRef } | null;
   challenges: ChallengeView[];
   passes: string[];
+  /** El rival que ha aceptado el HITSTER, ya pagado, y está eligiendo hueco. */
+  accepted: string | null;
   /** Rivales que aún pueden desafiar y no han decidido, en orden de mesa. */
   pendingRivals: string[];
   result: RoundResult | null;
@@ -174,8 +176,9 @@ export const DEFAULT_HINT_SECONDS = 10;
 /** Segundos para colocar la carta, o para hacer HITSTER, si la mesa pone contador. */
 export const MIN_TURN_SECONDS = 20;
 export const MAX_TURN_SECONDS = 120;
-/** Lo que tiene cada rival para decir si hace HITSTER, si se juega con ese límite. */
-export const CHALLENGE_SECONDS = 10;
+/** Segundos que tiene cada rival para decir si hace HITSTER, si la mesa pone límite. */
+export const MIN_CHALLENGE_SECONDS = 5;
+export const MAX_CHALLENGE_SECONDS = 60;
 
 /** Cartas para ganar, contando las de salida. */
 export const MIN_TARGET_CARDS = 3;
@@ -206,8 +209,8 @@ export interface GameConfig {
   hintSeconds: number;
   /** Tiempo para decidir desde que acaba la canción o se acepta el HITSTER. `null` sin contador. */
   turnSeconds: number | null;
-  /** Cada rival tiene `CHALLENGE_SECONDS` para decir si hace HITSTER. */
-  challengeLimit: boolean;
+  /** Tiempo de cada rival para decir si hace HITSTER. `null` sin límite. */
+  challengeSeconds: number | null;
   /** `null` cuando salen todos, también las canciones sin género asignado. */
   genres: Genre[] | null;
   /** `null` cuando salen todas, también las canciones sin índice. */
@@ -252,7 +255,10 @@ export type Command =
   | { type: 'UnlockClue' }
   | { type: 'SubmitPlacement'; gap: GapRef; answer: Answer }
   | { type: 'Challenge'; teamId: string; gap: GapRef }
-  | { type: 'PassChallenge'; teamId: string }
+  /** Acepta el HITSTER: paga la ficha en el momento y ya no se puede echar atrás. */
+  | { type: 'AcceptChallenge'; teamId: string }
+  /** `forfeit`: se acabó el tiempo de elegir hueco tras aceptar. La ficha no vuelve. */
+  | { type: 'PassChallenge'; teamId: string; forfeit?: true }
   /** Se acabó el tiempo y el equipo del turno no había puesto la carta en ningún hueco. */
   | { type: 'TimeOut'; roundId: string }
   | { type: 'Reveal' }
@@ -305,8 +311,8 @@ export interface CreateGameInput {
   hintSeconds?: number;
   /** Sin valor, se juega sin contador. */
   turnSeconds?: number;
-  /** Por defecto, los rivales deciden sin prisa si hacen HITSTER. */
-  challengeLimit?: boolean;
+  /** Sin valor, los rivales deciden sin prisa si hacen HITSTER. */
+  challengeSeconds?: number;
   /** Por defecto, sin pistas del año. */
   clues?: boolean;
   /** Sin géneros, salen todos. */
