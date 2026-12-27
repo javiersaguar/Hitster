@@ -10,6 +10,7 @@ import { Galleta } from '../componentes/Galleta';
 import { HostContext, useHost } from '../componentes/Mandos';
 import { SelectorPaquete, usePaleta } from '../componentes/Paquetes';
 import { PruebaSonido } from '../componentes/PruebaSonido';
+import { BotonSorteo } from '../componentes/Sorteo';
 import { Volumen } from '../componentes/Volumen';
 import type { AudioMode, CatalogInfo, FameRange, Genre, PackId, PurchaseTiming, YearRange } from '../contrato/tipos';
 import { addTeam, DEFAULT_TEAMS, MAX_NAME, MAX_TEAMS, MIN_TEAMS, nameProblem, type TeamSetup } from '../equipos';
@@ -104,7 +105,7 @@ const thousands = new Intl.NumberFormat('es-ES');
 interface Props {
   previous: Setup | null;
   replacesSavedGame: boolean;
-  onStart: (gameId: string) => void;
+  onStart: (gameId: string, setup: Setup) => void;
   /** A dónde lleva el botón de volver. */
   backTo: string;
   /** Se devuelve lo elegido por si solo se vuelve un momento a la sala. */
@@ -228,7 +229,7 @@ export function Configuracion({ previous, replacesSavedGame, onStart, backTo, on
       const { id, version } = created.game;
       const dealt = await deliver(client, id, { commandId: `inicio-${id}`, expectedVersion: version, command: { type: 'StartGame' } });
       if (!dealt.ok) return setError(dealt.error.message);
-      onStart(id);
+      onStart(id, { ...setup, teams });
     } catch {
       setError('No se ha podido crear la partida. Probad otra vez.');
     } finally {
@@ -267,6 +268,7 @@ export function Configuracion({ previous, replacesSavedGame, onStart, backTo, on
                       aria-describedby={message ? `error-${team.badge}` : undefined}
                       onChange={(e) => renameTeam(i, e.target.value)}
                     />
+                    {!!team.members?.length && <p className="integrantes">{team.members.join(', ')}</p>}
                     {message && (
                       <p className="campo-error" id={`error-${team.badge}`}>
                         {message}
@@ -295,13 +297,15 @@ export function Configuracion({ previous, replacesSavedGame, onStart, backTo, on
               );
             })}
           </ul>
-          {teams.length < MAX_TEAMS ? (
-            <button type="button" className="boton" onClick={() => setTeams(addTeam(teams))}>
-              <PlusIcon aria-hidden /> Añadir equipo
-            </button>
-          ) : (
-            <p className="nota">Seis equipos es el máximo.</p>
-          )}
+          <div className="equipos-botones">
+            {teams.length < MAX_TEAMS && (
+              <button type="button" className="boton" onClick={() => setTeams(addTeam(teams))}>
+                <PlusIcon aria-hidden /> Añadir equipo
+              </button>
+            )}
+            <BotonSorteo teams={teams} onDone={setTeams} />
+          </div>
+          {teams.length >= MAX_TEAMS && <p className="nota">Seis equipos es el máximo.</p>}
         </section>
 
         <section className="config-cartas" aria-label="Cartas">

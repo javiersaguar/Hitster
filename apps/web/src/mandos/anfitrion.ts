@@ -227,7 +227,7 @@ export class Host {
     if (!teams && !this.teams) return;
     // Otra sala: nadie espera a los móviles de la partida anterior.
     if (!this.teams) for (const badge of [...this.held.keys()]) this.release(badge);
-    this.teams = teams && teams.map(({ name, badge, headStart }) => ({ name, badge, ...(headStart && { headStart }) }));
+    this.teams = teams && teams.map(({ name, badge, headStart, members }) => ({ name, badge, ...(headStart && { headStart }), ...(members && { members }) }));
     for (const controller of this.links.values()) {
       // Al que se le quita el equipo le toca elegir otra vez.
       if (!this.available(controller.seat)) controller.seated = false;

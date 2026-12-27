@@ -4,6 +4,7 @@ import { Galleta } from '../componentes/Galleta';
 import { HostContext, Qr, useHost, useSala } from '../componentes/Mandos';
 import { usePaleta } from '../componentes/Paquetes';
 import { BotonPantalla } from '../componentes/PantallaCompleta';
+import { BotonSorteo } from '../componentes/Sorteo';
 import { Rayos, Rotulo } from '../componentes/Rotulo';
 import { addTeam, DEFAULT_TEAMS, MAX_TEAMS, MIN_TEAMS } from '../equipos';
 import type { Controller } from '../mandos/anfitrion';
@@ -85,6 +86,7 @@ export function Tele({ onBack, onReady }: Props) {
             <li key={team.badge} data-dentro={team.phones > 0 || shared || undefined} style={{ '--equipo': badgeColor(team.badge) } as CSSProperties}>
               <Galleta badge={team.badge} />
               <b>{team.name || 'Sin nombre'}</b>
+              {!!team.members?.length && <span className="tele-integrantes">{team.members.join(', ')}</span>}
               <span className="tele-moviles">
                 {(team.phones > 0 || shared) && <DeviceMobileIcon weight="fill" aria-hidden />}
                 {team.phones ? moviles(team.phones) : shared ? 'Comparte móvil' : 'Sin móvil'}
@@ -97,11 +99,14 @@ export function Tele({ onBack, onReady }: Props) {
             </li>
           ))}
         </ul>
-        {teams.length < MAX_TEAMS && (
-          <button type="button" className="boton" onClick={() => host?.setLobby(addTeam(teams))}>
-            <PlusIcon aria-hidden /> Añadir equipo
-          </button>
-        )}
+        <div className="equipos-botones">
+          {teams.length < MAX_TEAMS && (
+            <button type="button" className="boton" onClick={() => host?.setLobby(addTeam(teams))}>
+              <PlusIcon aria-hidden /> Añadir equipo
+            </button>
+          )}
+          {teams.length > 0 && <BotonSorteo teams={teams} onDone={(next) => host?.setLobby(next)} />}
+        </div>
       </section>
 
       <footer className="accion">

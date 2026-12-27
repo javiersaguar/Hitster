@@ -6,6 +6,8 @@ export interface TeamSetup {
   badge: number;
   /** Cartas de más con las que empieza. */
   headStart?: number;
+  /** Quiénes lo forman, si se han sorteado. Solo se enseña al preparar la mesa. */
+  members?: string[];
 }
 
 export const MIN_TEAMS = 2;

@@ -492,3 +492,156 @@
 .ventaja output[data-con] {
   font-weight: 750;
 }
+
+/* Quiénes van en cada equipo, según la ruleta. */
+.config-equipos .integrantes {
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.equipos-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+/* Sorteo de equipos: la ruleta a un lado, los nombres y los equipos al otro. */
+.dialogo-ancho {
+  width: min(64rem, calc(100vw - 2rem));
+}
+.sorteo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1.25rem 1.75rem;
+}
+.sorteo > .dialogo-botones {
+  grid-column: 1 / -1;
+}
+.sorteo-ruleta {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 0.9rem;
+}
+.ruleta {
+  width: min(100%, 27rem, 58dvh);
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--pulsar) var(--salida);
+}
+.ruleta:active:not([aria-disabled]) {
+  transform: scale(0.98);
+}
+.ruleta[aria-disabled] {
+  cursor: default;
+}
+.ruleta svg {
+  display: block;
+  width: 100%;
+}
+.ruleta text {
+  fill: var(--tinta);
+  font-family: var(--titular);
+  font-weight: 750;
+}
+.ruleta-sector {
+  transition: opacity var(--entrar) ease;
+}
+.ruleta-sector[data-fuera] {
+  opacity: 0.35;
+}
+.ruleta-flecha {
+  fill: var(--crema);
+  stroke: var(--tinta);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+.sorteo-estado {
+  display: grid;
+  place-content: center;
+  min-height: 3.4rem;
+  font: 700 1.35rem/1.2 var(--titular);
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.sorteo-estado[data-sale] {
+  padding: 0.4rem 1rem;
+  border: 2px solid var(--tinta);
+  border-radius: var(--radio);
+  background: var(--sol);
+}
+.sorteo-lado {
+  display: grid;
+  align-content: start;
+  gap: 1.1rem;
+  min-width: 0;
+}
+.sorteo-lado h3 {
+  margin-bottom: 0.5rem;
+  font-size: 1.1rem;
+}
+.sorteo-meter {
+  display: flex;
+  gap: 0.6rem;
+}
+.sorteo-nombres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.sorteo-nombres li {
+  display: flex;
+  align-items: center;
+  padding-left: 0.8rem;
+  border: 2px solid var(--raya);
+  border-radius: 999px;
+  font-weight: 650;
+}
+.sorteo-nombres button {
+  display: grid;
+  place-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+.sorteo-equipos {
+  display: grid;
+  gap: 0.6rem;
+}
+.sorteo-equipos li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 0.8rem;
+  border: 2px solid var(--raya);
+  border-radius: var(--radio);
+}
+.sorteo-equipos li.toca {
+  border-color: var(--tinta);
+  background: color-mix(in srgb, var(--equipo) 45%, var(--papel));
+}
+.sorteo-equipos .galleta {
+  flex: none;
+  width: 2.5rem;
+}
+.sorteo-equipos p {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 760px) {
+  .sorteo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ruleta {
+    width: min(100%, 19rem);
+  }
+}

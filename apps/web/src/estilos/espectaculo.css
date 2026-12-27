@@ -1007,7 +1007,7 @@
 .tele-equipos li {
   position: relative;
   display: grid;
-  grid-template: 'escudo nombre quitar' auto 'escudo moviles quitar' auto / auto minmax(0, 1fr) auto;
+  grid-template: 'escudo nombre quitar' auto 'escudo integrantes quitar' auto 'escudo moviles quitar' auto / auto minmax(0, 1fr) auto;
   align-items: center;
   column-gap: 0.9rem;
   padding: 0.55rem 0.5rem 0.55rem 0.7rem;
@@ -1046,6 +1046,11 @@
   grid-area: nombre;
   align-self: end;
   font: 800 var(--nombre, clamp(1.15rem, 0.8rem + 0.8vw, 1.9rem)) / 1.15 var(--titular);
+  overflow-wrap: anywhere;
+}
+.tele-integrantes {
+  grid-area: integrantes;
+  font-weight: 650;
   overflow-wrap: anywhere;
 }
 .tele-moviles {

@@ -80,7 +80,7 @@ export function App({ client, tools, offline = false, controller = false }: Prop
     setPrevious({
       mode: game.mode,
       pack: game.config.pack ?? null,
-      teams: game.teams.map(({ name, badge, headStart }) => ({ name, badge, headStart })),
+      teams: game.teams.map(({ name, badge, headStart }) => ({ name, badge, headStart, members: previous?.teams.find((team) => team.badge === badge)?.members })),
       years: game.config.years ?? null,
       clipSeconds: game.config.clipSeconds ?? 10,
       hintSeconds: game.config.hintSeconds ?? 10,
@@ -106,7 +106,10 @@ export function App({ client, tools, offline = false, controller = false }: Prop
         <Configuracion
           previous={previous}
           replacesSavedGame={!!saved}
-          onStart={(id) => go(routes.game(id))}
+          onStart={(id, setup) => {
+            setPrevious(setup);
+            go(routes.game(id));
+          }}
           backTo={lobby ? 'Móviles' : 'Inicio'}
           onBack={(setup) => {
             setPrevious(setup);
